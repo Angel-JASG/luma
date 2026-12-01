@@ -36,7 +36,7 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 180,
     glowMs: 4200,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.13,
     rowRadius: 9,
     rowText: "foreground",
@@ -73,7 +73,7 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 120,
     glowMs: 0,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.10,
     rowRadius: 7,
     rowText: "foreground",
@@ -110,7 +110,7 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 150,
     glowMs: 0,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.10,
     rowRadius: 7,
     rowText: "foreground",
@@ -147,7 +147,7 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 160,
     glowMs: 6000,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.12,
     rowRadius: 7,
     rowText: "foreground",
@@ -184,7 +184,7 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 130,
     glowMs: 0,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.06,
     rowRadius: 6,
     rowText: "foreground",
@@ -221,7 +221,7 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 170,
     glowMs: 5200,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.07,
     rowRadius: 8,
     rowText: "foreground",
@@ -262,10 +262,11 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 0,
     glowMs: 0,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.08,
     rowRadius: 0,
     rowText: "accent",
+    rowBorderAlpha: 0.0,
     canvasTint: "",
     canvasMix: 0,
     inkTint: "",
@@ -299,10 +300,11 @@ var THEMES = {
     borderWidth: 1,
     entranceMs: 0,
     glowMs: 0,
-    rowInset: 0.006,
+    rowBorderAlpha: 0.30,
     rowAlpha: 0.07,
     rowRadius: 0,
     rowText: "accent",
+    rowBorderAlpha: 0.0,
     canvasTint: "#f5f5f4",
     canvasMix: 1.0,
     inkTint: "#141414",
@@ -330,13 +332,35 @@ var LIMITS = {
   surfaceTint: [0, 1], surfaceDarken: [0, 1], surfaceAlpha: [0, 1],
   opaqueAlpha: [0, 1], fieldAlpha: [0, 1], fieldBorderAlpha: [0, 1],
   borderAlpha: [0, 1], specularAlpha: [0, 1], innerBevelAlpha: [0, 1],
-  rowAlpha: [0, 1], volumeAlpha: [0, 1], canvasMix: [0, 1], inkMix: [0, 1],
+  rowAlpha: [0, 1], rowBorderAlpha: [0, 1], volumeAlpha: [0, 1],
+  canvasMix: [0, 1], inkMix: [0, 1],
   radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4],
   entranceMs: [0, 1000], exitMs: [0, 600], glowMs: [0, 60000],
-  selectionMs: [0, 600], rowStaggerMs: [0, 200], rowInset: [0, 0.5]
+  selectionMs: [0, 600], rowStaggerMs: [0, 200]
 }
 
-var TOKENS = Object.keys(THEMES.glass)
+// The material tokens, written out instead of derived from a theme: adding one
+// is a deliberate act, and every theme has to answer for it (the tests enforce
+// that). `id` and `name` are identity, not material.
+var TOKENS = [
+  "surfaceTint", "surfaceDarken", "surfaceAlpha", "opaqueAlpha",
+  "fieldAlpha", "fieldBorderAlpha", "borderAlpha", "specularAlpha",
+  "innerBevelAlpha", "sheen", "glow", "radius", "borderWidth",
+  "entranceMs", "glowMs", "rowAlpha", "rowRadius", "rowText",
+  "rowBorderAlpha", "canvasTint", "canvasMix", "inkTint", "inkMix",
+  "accentTint", "rimTint", "stripeTint", "volumeAlpha", "selectionMs",
+  "rowStaggerMs", "borderStyle", "entranceStyle", "exitStyle", "exitMs"
+]
+
+// Built-ins are literals, but a literal can have a typo ("9" instead of 9) and
+// used to reach QML unchecked. They are normalised once, at load, with the same
+// coercion presets get.
+for (var builtInId in THEMES) {
+  var builtIn = mergeTokens(THEMES[builtInId], null)
+  builtIn.id = THEMES[builtInId].id
+  builtIn.name = THEMES[builtInId].name
+  THEMES[builtInId] = builtIn
+}
 
 function own(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key)

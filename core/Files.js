@@ -47,10 +47,11 @@ function buildArgv(query, home) {
   var pattern = list.length > 0 ? list[0] : "."
   var argv = [
     "fd", "--color=never", "--no-ignore", "--type=f", "--type=d",
-    "--max-results", String(MAX_RESULTS), "--fixed-strings", pattern
+    "--max-results", String(MAX_RESULTS), "--fixed-strings"
   ]
   for (var i = 0; i < EXCLUDES.length; i++) argv.push("--exclude", EXCLUDES[i])
-  argv.push(home)
+  // `--`: a query that starts with a dash is a pattern, never an fd option.
+  argv.push("--", pattern, home)
   return argv
 }
 

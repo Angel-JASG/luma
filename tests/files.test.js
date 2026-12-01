@@ -7,9 +7,17 @@ const Files = loadLibrary("core/Files.js")
 test("el patrón va escapado y con límites", () => {
   const argv = Files.buildArgv("a(b).txt", "/home/x")
   eq(argv.indexOf("--fixed-strings") !== -1, true)
-  eq(argv[argv.indexOf("--fixed-strings") + 1], "a(b).txt")
+  const at = argv.indexOf("--")
+  eq(argv[at + 1], "a(b).txt")
   eq(argv[argv.length - 1], "/home/x")
   eq(argv.includes("--max-results"), true)
+})
+
+test("un patrón que empieza por guion no es una opción de fd", () => {
+  const argv = Files.buildArgv("--exec=rm", "/home/x")
+  const at = argv.indexOf("--")
+  eq(at > argv.indexOf("--fixed-strings"), true)
+  eq(argv[at + 1], "--exec=rm")
 })
 
 test("exclusiones de ruido", () => {

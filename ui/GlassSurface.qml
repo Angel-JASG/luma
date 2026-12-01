@@ -30,6 +30,9 @@ Item {
   // hairline: one thin lit edge. soft: two pixels, no bevel. double: edge plus
   // an inner line. none: no border at all, the surface ends where the tint ends.
   property string borderStyle: "hairline"
+  // The refracted accent line belongs to themes with light tricks; a flat theme
+  // must not get an extra coloured ring it never asked for.
+  property bool rimVisible: false
 
   // The light fades in and out across the lap (sin), so the loop restart is
   // invisible and the band never sits parked on an edge.
@@ -142,7 +145,7 @@ Item {
     anchors.margins: Math.max(1, Style.space(1))
     radius: Math.max(0, root.radius - Style.space(1))
     color: "transparent"
-    visible: root.borderStyle !== "none" && root.bevelAlpha > 0
+    visible: root.borderStyle !== "none" && root.borderStyle !== "soft" && root.bevelAlpha > 0
     border.width: 1
     border.color: Util.alpha("#000000", root.bevelAlpha)
   }
@@ -153,7 +156,7 @@ Item {
     anchors.margins: Math.max(2, Style.space(2))
     radius: Math.max(0, root.radius - Style.space(2))
     color: "transparent"
-    visible: root.borderStyle !== "none"
+    visible: root.borderStyle !== "none" && root.rimVisible
     border.width: 1
     border.color: Util.alpha(root.rimColor,
       root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10)

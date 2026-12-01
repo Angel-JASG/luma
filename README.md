@@ -80,12 +80,15 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
 }
 ```
 
-- **theme**: seis materiales con el mismo árbol de QML — `glass` (vidrio translúcido,
+- **theme**: ocho materiales con el mismo árbol de QML — `glass` (vidrio translúcido,
   especular y respiración del acento), `graphite` (negro sólido, sin efectos), `linear`
   (canvas casi negro, acento índigo, radio corto), `raycast` (carbón, filo rojo, selección con
-  muelle), `vercel` (papel blanco, acento azul, hairline) y `notion` (papel cálido, violeta,
-  bordes suaves). Cambian radio, borde, tiempos de entrada, deslizamiento de la selección y
-  escalonado de filas; el tema activo se elige en Ajustes › Apariencia.
+  muelle), `vercel` (papel blanco, acento azul, hairline), `notion` (papel cálido, violeta,
+  bordes suaves), `omarchy` (el menú de Omarchy: opaco, esquinas rectas, texto en acento sobre
+  la selección, sin animación) y `omarchy-light` (lo mismo en papel). Cada tema declara todos
+  sus tokens: radio y radio de fila, estilo y grosor de borde, transparencia, brillos,
+  `entranceStyle`/`exitStyle` (fade, rise, scale, fall, shrink, none) con sus duraciones,
+  deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
 - **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (ancho fijo cuando
   buscas: nada se mueve) u `off` (sin previews).
 - **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.

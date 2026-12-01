@@ -49,7 +49,7 @@ test("cada tema define todos los tokens (un preset viejo no queda a medias)", ()
   // Built-in themes are written whole in the file: no token may come from a
   // neighbour by accident.
   for (const id of Themes.ids()) {
-    eq(Object.keys(Themes.THEMES[id]).sort(), Themes.TOKENS.slice().sort())
+    eq(Object.keys(Themes.THEMES[id]).sort(), ["id", "name"].concat(Themes.TOKENS).sort())
   }
   const legacy = { viejo: { base: "graphite", name: "Viejo", overrides: { radius: 20 } } }
   eq(Themes.resolve("viejo", legacy).rowStaggerMs, 0)
@@ -102,6 +102,33 @@ test("cada tema elige borde y entrada/salida", () => {
     eq(entradas.includes(t.entranceStyle), true)
     eq(entradas.includes(t.exitStyle), true)
     eq(t.exitMs >= 0, true)
+  }
+})
+
+test("los built-in también se validan: mismo tipo que glass", () => {
+  for (const id of Themes.ids()) {
+    const t = Themes.resolve(id)
+    for (const token of Themes.TOKENS) {
+      eq(typeof t[token], typeof Themes.resolve("glass")[token])
+    }
+  }
+})
+
+test("rowText sólo admite acento o primer plano", () => {
+  for (const id of Themes.ids())
+    eq(["accent", "foreground"].includes(Themes.resolve(id).rowText), true)
+})
+
+test("Omarchy es instantáneo y sin anillo en la selección", () => {
+  for (const id of ["omarchy", "omarchy-light"]) {
+    const t = Themes.resolve(id)
+    eq(t.entranceStyle, "none")
+    eq(t.exitStyle, "none")
+    eq(t.entranceMs, 0)
+    eq(t.exitMs, 0)
+    eq(t.rowBorderAlpha, 0)
+    eq(t.rowRadius, 0)
+    eq(t.rowText, "accent")
   }
 })
 

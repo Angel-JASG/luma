@@ -73,8 +73,11 @@ function merge(raw) {
   if (parsed.themes && typeof parsed.themes === "object") {
     for (var preset in parsed.themes) {
       if (reserved(preset)) continue
+      // resolve() matches ids case-insensitively; store them the same way or a
+      // hand-written "Oscuro" would never be found again.
+      var key = String(preset).toLowerCase()
       var value = parsed.themes[preset]
-      if (value && typeof value === "object") config.themes[preset] = value
+      if (value && typeof value === "object") config.themes[key] = value
     }
   }
 

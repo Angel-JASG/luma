@@ -24,6 +24,7 @@ Item {
   property real selectionMs: 120
   property real rowAlpha: 0.13
   property real rowRadius: 9
+  property real rowBorderAlpha: 0.30
   // Set by the launcher right after opening: only the delegates born in that
   // window stagger in, so typing does not make the list flicker.
   property bool revealBurst: false
@@ -36,7 +37,8 @@ Item {
 
   readonly property bool empty: root.rows.length === 0
   readonly property int inset: 0
-  readonly property int radius: Math.min(Style.space(9), Math.max(0, root.rowRadius))
+  readonly property int radius: isFinite(root.rowRadius) && root.rowRadius > 0
+    ? Math.min(Math.round(root.delegateHeight / 2), Math.round(root.rowRadius)) : 0
   readonly property int delegateHeight: root.rowHeight - Style.space(2)
   readonly property bool motion: root.animations && !Style.reduceMotion
 
@@ -88,8 +90,8 @@ Item {
       height: root.delegateHeight
       radius: root.radius
       color: Util.alpha(root.foreground, root.rowAlpha)
-      border.width: 1
-      border.color: Util.alpha(root.accent, 0.30)
+      border.width: root.rowBorderAlpha > 0 ? 1 : 0
+      border.color: Util.alpha(root.accent, root.rowBorderAlpha)
       visible: view.count > 0 && root.selectedIndex >= 0 && root.selectedIndex < view.count
 
       Behavior on y {

@@ -274,7 +274,8 @@ Item {
   }
 
   function open(payloadJson) {
-    root.cardMs = root.motion(Number(root.theme.entranceMs) || 160)
+    var enter = Number(root.theme.entranceMs)
+    root.cardMs = root.motion(isFinite(enter) ? enter : 160)
     var payload = ({})
     try { payload = JSON.parse(payloadJson || "{}") } catch (e) { payload = ({}) }
 
@@ -316,7 +317,8 @@ Item {
     if (!root.opened || root.closing) return
     // The exit may be longer than the fixed 130 ms of before: give the window
     // the time the theme asked for, before the binding starts animating.
-    root.cardMs = root.motion(Number(root.theme.exitMs) || 120)
+    var leave = Number(root.theme.exitMs)
+    root.cardMs = root.motion(isFinite(leave) ? leave : 120)
     root.closing = true
     closeTimer.interval = Math.max(0, root.cardMs)
     closeTimer.restart()
@@ -779,7 +781,8 @@ Item {
   function makeQr(payload) {
     if (root.cacheDir.length === 0) return
     var path = root.cacheDir + "/qr.png"
-    qrProbe.command = ["qrencode", "-o", path, "-s", "8", "-m", "2", payload]
+    // `--`: the text is data, never a flag, even if it starts with a dash.
+    qrProbe.command = ["qrencode", "-o", path, "-s", "8", "-m", "2", "--", payload]
     qrProbe.running = true
   }
 
@@ -2176,6 +2179,8 @@ Item {
         accent: root.accent
         rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
         stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
+        rimVisible: root.theme.glow || root.theme.sheen
+          || Themes.text(root.theme.rimTint).length > 0
         volumeAlpha: root.theme.volumeAlpha
         borderAlpha: root.theme.borderAlpha
         borderStyle: String(root.theme.borderStyle || "hairline")
@@ -2354,6 +2359,7 @@ Item {
           selectionMs: root.motion(root.theme.selectionMs)
           rowAlpha: root.theme.rowAlpha
           rowRadius: root.theme.rowRadius
+          rowBorderAlpha: root.theme.rowBorderAlpha
           revealBurst: root.revealBurst
           staggerMs: root.motion(root.theme.rowStaggerMs)
           animations: root.config.animations !== false
