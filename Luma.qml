@@ -330,6 +330,7 @@ Item {
 
     var next = root.classify(root.query)
     root.intent = next
+    root.previewIconSource = root.providerIconSource()
 
     root.fileRows = []
     root.searchGen++
@@ -844,6 +845,7 @@ Item {
   }
 
   property string timeNow: ""
+  property string previewIconSource: ""
 
   function lookupTime(zone) {
     root.timeNow = ""
@@ -905,7 +907,7 @@ Item {
     if (it.kind === "units") return it.amount + " " + it.from + " → " + it.to
     if (it.kind === "time") return it.city
     if (it.kind === "quicklink") return it.alias
-    if (it.kind === "shell") return it.command
+    if (it.kind === "shell") return "> " + it.command
     if (it.kind === "qr") return it.payload
     if (it.kind === "color") return strings.t("intent.colorPicker")
     if (it.kind === "calc") return it.expression
@@ -928,42 +930,6 @@ Item {
       var rate = root.ratesDate.length > 0 ? strings.t("intent.rate").replace("%1", root.ratesDate) : ""
       return "→ " + it.to + (rate.length > 0 ? " · " + rate : "")
     }
-    if (it.kind === "units") {
-      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "time" && root.timeNow.length > 0) {
-      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "quicklink") {
-      Quickshell.execDetached(["xdg-open", it.url])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "shell") {
-      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "qr") {
-      root.makeQr(it.payload)
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "color") {
-      Quickshell.execDetached(["hyprpicker", "-a"])
-      root.finishClose()
-      return
-    }
-
     if (it.kind === "web") {
       var browser = root.browserName.length > 0 ? root.browserName : strings.t("intent.defaultBrowser")
       if (it.private) {
@@ -976,8 +942,8 @@ Item {
     if (it.kind === "ai") {
       var lives = root.agentAvailable(it.agent)
       var dir = (Quickshell.env("HOME") || "").split("/").pop()
-      return root.agentLabel(it.agent) + " · " + (lives ? strings.t("intent.newSession") : strings.t("intent.notInstalled"))
-        + " · " + dir
+      return root.agentLabel(it.agent) + " · "
+        + (lives ? strings.t("intent.newSession") : strings.t("intent.notInstalled")) + " · " + dir
     }
     return ""
   }
@@ -995,42 +961,6 @@ Item {
       if (isNaN(root.converted)) return root.ratesError.length > 0 ? root.ratesError : "…"
       return Currency.formatAmount(root.converted) + " " + it.to
     }
-    if (it.kind === "units") {
-      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "time" && root.timeNow.length > 0) {
-      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "quicklink") {
-      Quickshell.execDetached(["xdg-open", it.url])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "shell") {
-      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "qr") {
-      root.makeQr(it.payload)
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "color") {
-      Quickshell.execDetached(["hyprpicker", "-a"])
-      root.finishClose()
-      return
-    }
-
     if (it.kind === "web") {
       var match = String(it.url || "").match(/^https?:\/\/([^\/]+)/)
       return match ? match[1] : ""
@@ -1039,54 +969,8 @@ Item {
     return ""
   }
 
-  function fileGlyph(kind) {
-    if (kind === "image") return "󰋩"
-    if (kind === "video") return "󰕧"
-    if (kind === "audio") return "󰝚"
-    if (kind === "pdf") return "󰈦"
-    if (kind === "code") return "󰅩"
-    if (kind === "text") return "󰈙"
-    return "󰈔"
-  }
-
   function providerIconSource() {
     var it = root.intent
-    if (it.kind === "units") {
-      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "time" && root.timeNow.length > 0) {
-      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "quicklink") {
-      Quickshell.execDetached(["xdg-open", it.url])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "shell") {
-      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "qr") {
-      root.makeQr(it.payload)
-      root.finishClose()
-      return
-    }
-
-    if (it.kind === "color") {
-      Quickshell.execDetached(["hyprpicker", "-a"])
-      root.finishClose()
-      return
-    }
-
     if (it.kind === "web") {
       if (it.provider === "brave") return Quickshell.iconPath("brave-desktop", true)
       if (it.provider === "google") return Quickshell.iconPath("google-chrome", true)
@@ -1096,6 +980,7 @@ Item {
     if (it.kind === "ai" && it.agent === "opencode") return Quickshell.iconPath("opencode", true)
     return ""
   }
+
 
   function previewValueIcon() {
     return root.intent.kind === "web" ? "󰖟" : ""
@@ -2132,7 +2017,7 @@ Item {
           height: root.actionHeight
           visible: height > 0
           glyph: root.previewGlyph()
-          iconSource: root.providerIconSource()
+          iconSource: root.previewIconSource
           valueIcon: root.previewValueIcon()
           title: root.previewTitle()
           subtitle: root.previewSubtitle()
