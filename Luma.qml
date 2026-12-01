@@ -20,7 +20,7 @@ import "core/Highlight.js" as Highlight
 import "core/Themes.js" as Themes
 import "core/Config.js" as Config
 import "core/System.js" as SystemTargets
-import "core/Menu.js" as Menu
+import "core/OmarchyMenu.js" as OmarchyMenu
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -71,6 +71,8 @@ Item {
   property bool settingsOpen: false
   property var menuStack: []
   property bool writingConfig: false
+  property var menuDefinition: ({})
+  property var menuTranslations: ({})
   readonly property var theme: Themes.resolve(root.config.theme || root.themeId)
   readonly property bool previewAllowed: root.config.preview !== "off"
 
@@ -290,7 +292,12 @@ Item {
 
   function classify(text) {
     if (/^(menu|menú|m)$/i.test(String(text).trim()))
-      return { kind: "menu", query: text }
+      return { kind: "menu", query: text, rows: root.menuRows(["root"]) }
+
+    var menuHits = OmarchyMenu.search(root.menuDefinition, root.menuTranslations,
+      String(text).trim(), root.language === "en" ? "en" : "es", ["apps"])
+    if (menuHits.length > 0 && Config.enabled(root.config, "system"))
+      return { kind: "menu", query: text, rows: menuHits }
 
     var next = Router.classify(text, Calc)
     if (next.kind !== "apps" && !Config.enabled(root.config, root.featureKey(next.kind)))
@@ -322,7 +329,7 @@ Item {
       root.appRows = []
       root.fileRows = []
       root.menuStack = ["root"]
-      root.rows = Menu.rowsFor(root.menuStack, root.language === "en" ? "en" : "es")
+      root.rows = next.rows && next.rows.length > 0 ? next.rows : root.menuRows(["root"])
       root.selectedIndex = 0
       root.updatePreview()
       return
@@ -397,41 +404,21 @@ Item {
     if (!row) return
 
     if (row.kind === "menu") {
-      var lang = root.language === "en" ? "en" : "es"
-
       if (row.hasChildren) {
         root.menuStack = root.menuStack.concat([String(row.id).replace("menu:", "")])
-        root.rows = Menu.rowsFor(root.menuStack, lang)
+        root.rows = root.menuRows(root.menuStack)
         root.selectedIndex = 0
         return
       }
 
-      if (row.action === "apps") {
-        root.menuStack = []
-        root.setQuery("")
-        root.rows = root.queryApps("")
-        root.rebuildRows()
+      if (row.action) {
+        // Omarchy's own action string, dispatched the same way a keybinding
+        // would. It comes from Omarchy's menu file, never from user input.
+        Quickshell.execDetached(["hyprctl", "dispatch", "exec", String(row.action)])
+        root.finishClose()
         return
       }
 
-      if (row.action === "settings") { root.openSettings(); return }
-
-      if (row.action === "themes") {
-        root.rows = SystemTargets.themeRows("tema", lang,
-          { themes: root.themeNames, currentTheme: root.currentTheme })
-        root.selectedIndex = 0
-        return
-      }
-
-      if (row.action === "about") {
-        root.rows = [{ kind: "about", id: "about", name: "Luma 0.1.0",
-          subtext: "MIT · Angel-JASG · Omarchy plugin", icon: "󰋽" }]
-        root.selectedIndex = 0
-        return
-      }
-
-      if (row.url) { Quickshell.execDetached(["xdg-open", String(row.url)]); root.finishClose(); return }
-      if (row.command) { Quickshell.execDetached(row.command); root.finishClose(); return }
       return
     }
 
@@ -619,6 +606,27 @@ Item {
     root.writingConfig = true
     userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
     configWriteTimer.restart()
+  }
+
+  function menuRows(path) {
+    var lang = root.language === "en" ? "en" : "es"
+    var rows = OmarchyMenu.rowsFor(root.menuDefinition, root.menuTranslations,
+      path && path.length > 0 ? path : ["root"], lang, ["apps"])
+    if (rows.length > 0) return rows
+
+    // The definition is read asynchronously; until it lands, offer the sections
+    // Luma would show anyway instead of an empty menu.
+    if (!path || path.length <= 1) {
+      return [
+        { kind: "menu", id: "menu:appearance", name: lang === "en" ? "Appearance" : "Apariencia",
+          subtext: "", icon: "", glyph: "\u{f0464}", hasChildren: true, action: "", target: "", provider: "" },
+        { kind: "menu", id: "menu:setup", name: lang === "en" ? "Setup" : "Configurar",
+          subtext: "", icon: "", glyph: "\u{f0493}", hasChildren: true, action: "", target: "", provider: "" },
+        { kind: "menu", id: "menu:system", name: lang === "en" ? "System" : "Sistema",
+          subtext: "", icon: "", glyph: "\u{f0425}", hasChildren: true, action: "", target: "", provider: "" }
+      ]
+    }
+    return rows
   }
 
   function settingsRows() {
@@ -1024,6 +1032,43 @@ Item {
     }
   }
 
+  // Omarchy's own menu definition and its translation catalog: labels and icons
+  // come from there, so Luma never invents a name for an action.
+  FileView {
+    id: menuDefinitionFile
+    path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy")
+      + "/default/omarchy/omarchy-menu.jsonc"
+    printErrors: false
+    watchChanges: true
+    onLoaded: {
+      root.menuDefinition = OmarchyMenu.parseDefinition(text())
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+      else if (root.hasQuery) root.refreshRows()
+    }
+    onFileChanged: {
+      root.menuDefinition = OmarchyMenu.parseDefinition(text())
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+    }
+  }
+
+  FileView {
+    id: menuTranslationsFile
+    path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy")
+      + "/default/i18n/" + root.language + "/menu.json"
+    printErrors: false
+    watchChanges: true
+    onLoaded: {
+      root.menuTranslations = OmarchyMenu.parseTranslations(text())
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+      else if (root.hasQuery) root.refreshRows()
+    }
+    onFileChanged: {
+      root.menuTranslations = OmarchyMenu.parseTranslations(text())
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+    }
+    onLoadFailed: root.menuTranslations = ({})
+  }
+
   FileView {
     id: userConfigFile
     path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
@@ -1299,7 +1344,7 @@ Item {
             if (event.key === Qt.Key_Escape) {
               if (root.menuStack.length > 1) {
                 root.menuStack = root.menuStack.slice(0, root.menuStack.length - 1)
-                root.rows = Menu.rowsFor(root.menuStack, root.language === "en" ? "en" : "es")
+                root.rows = root.menuRows(root.menuStack)
                 root.selectedIndex = 0
               } else if (root.settingsOpen && !root.hasQuery) root.closeSettings()
               else if (root.hasQuery) root.setQuery("")

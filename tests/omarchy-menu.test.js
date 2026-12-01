@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+// node tests/omarchy-menu.test.js
+
+const { loadLibrary, test, eq, summary } = require("./harness")
+const OmarchyMenu = loadLibrary("core/OmarchyMenu.js")
+
+const JSONC = `{
+  // comentario con // dentro de una url http://x
+  "root": {"label": "Go"},
+  "apps": {"icon":"A","label":"Apps","provider":"apps"},
+  "system": {"icon":"S","label":"System"},
+  "system.shutdown": {"icon":"T","label":"Shutdown","action":"omarchy system shutdown"},
+  "system.lock": {"icon":"L","label":"Lock","action":"omarchy system lock"},
+}`
+
+test("quita comentarios y comas finales sin romper URLs", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  eq(parsed.root.label, "Go")
+  eq(JSON.stringify(parsed).indexOf("//") , -1)
+  eq(Object.keys(parsed).length, 5)
+})
+
+test("las etiquetas salen de la traducción de Omarchy", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  const es = { "system": { label: "Sistema" }, "system.shutdown": { label: "Apagar" } }
+  const rows = OmarchyMenu.rowsFor(parsed, es, ["root"], "es", ["apps"])
+  const system = rows.find((r) => r.id === "menu:system")
+  eq(system.name, "Sistema")
+  eq(system.hasChildren, true)
+  const sub = OmarchyMenu.rowsFor(parsed, es, ["root", "system"], "es", ["apps"])
+  eq(sub.find((r) => r.id === "menu:system.shutdown").name, "Apagar")
+  eq(sub.find((r) => r.id === "menu:system.shutdown").action, "omarchy system shutdown")
+})
+
+test("sin traducción cae a la etiqueta del menú", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  const rows = OmarchyMenu.rowsFor(parsed, {}, ["root", "system"], "en", ["apps"])
+  eq(rows.find((r) => r.id === "menu:system.lock").name, "Lock")
+})
+
+test("apps se puede omitir", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  const rows = OmarchyMenu.rowsFor(parsed, {}, ["root"], "es", ["apps"])
+  eq(rows.some((r) => r.id === "menu:apps"), false)
+  eq(rows.some((r) => r.id === "menu:system"), true)
+})
+
+test("json roto no revienta", () => {
+  eq(JSON.stringify(OmarchyMenu.parseDefinition("{{{")), "{}")
+})
+
+test("buscar por etiqueta traducida", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  const es = { "system.shutdown": { label: "Apagar" } }
+  eq(OmarchyMenu.search(parsed, es, "apagar", "es", ["apps"])[0].name, "Apagar")
+  eq(OmarchyMenu.search(parsed, es, "shutdown", "es", ["apps"]).length, 0)
+  eq(OmarchyMenu.search(parsed, {}, "shutdown", "en", ["apps"])[0].name, "Shutdown")
+  eq(OmarchyMenu.search(parsed, es, "apa", "es", ["apps"]).length, 1)
+})
+
+test("una ruta no busca en el menú", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  eq(OmarchyMenu.search(parsed, {}, "main.py", "es", []).length, 0)
+})
+
+summary("omarchy-menu.test.js")
