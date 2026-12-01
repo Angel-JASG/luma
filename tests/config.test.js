@@ -41,4 +41,11 @@ test("los quicklinks sólo aceptan http(s)", () => {
   eq(Object.keys(c.quicklinks), ["@ok"])
 })
 
+test("__proto__ en themes o quicklinks no reescribe prototipos", () => {
+  const c = Config.merge('{"themes":{"__proto__":{"base":"glass"}},"quicklinks":{"__proto__":"https://x.dev"}}')
+  eq(Object.prototype.hasOwnProperty.call(c.themes, "__proto__"), false)
+  eq(Object.keys(c.themes).length, 0)
+  eq(Object.keys(c.quicklinks).length, 0)
+})
+
 summary("config.test.js")

@@ -5,7 +5,7 @@
 // metadata probe with argv, never the file itself.
 
 var TEXT_MAX_BYTES = 65536
-var TEXT_MAX_LINES = 400
+var TEXT_MAX_LINES = 140
 
 var KIND_BY_EXT = {
   image: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico", "avif", "tif", "tiff", "heic", "jxl"],

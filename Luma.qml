@@ -72,6 +72,8 @@ Item {
   property string currentTheme: ""
   property var privateBrowsers: []
   property bool settingsOpen: false
+  property bool revealBurst: false
+  property bool burstPending: false
   property var menuStack: []
   property bool menuNavigating: false
   property bool writingConfig: false
@@ -98,12 +100,22 @@ Item {
 
   // ---------------------------------------------------------------- theme
 
-  readonly property color foreground: Commons.Color.foreground
-  readonly property color accent: Commons.Color.accent
-  readonly property color surfaceBase: root.mix(Commons.Color.background,
-    Commons.Color.foreground, 0.14)
+  // A theme may bring its own canvas, ink and accent: a paper card has to keep
+  // its text dark even when Omarchy's theme is dark. An empty token means "use
+  // the desktop palette", which is what glass and graphite do.
+  readonly property bool ownCanvas: Themes.isOwnCanvas(root.theme)
+  readonly property bool ownInk: Themes.text(root.theme.inkTint).length > 0
+  readonly property bool ownAccent: Themes.text(root.theme.accentTint).length > 0
+  readonly property color canvas: root.ownCanvas
+    ? root.mix(Commons.Color.background, root.tintOf(root.theme.canvasTint), root.theme.canvasMix)
+    : Commons.Color.background
+  readonly property color foreground: root.ownInk
+    ? root.mix(Commons.Color.foreground, root.tintOf(root.theme.inkTint), root.theme.inkMix)
+    : Commons.Color.foreground
+  readonly property color accent: root.ownAccent
+    ? root.tintOf(root.theme.accentTint) : Commons.Color.accent
   readonly property color surfaceColor: Util.alpha(
-    root.mix(root.mix(Commons.Color.background, Commons.Color.foreground, root.theme.surfaceTint),
+    root.mix(root.mix(root.canvas, root.foreground, root.theme.surfaceTint),
       "#000000", root.theme.surfaceDarken),
     root.blurEnabled ? root.theme.surfaceAlpha : root.theme.opaqueAlpha)
   readonly property color fieldFill: Util.alpha(root.foreground, root.theme.fieldAlpha)
@@ -229,11 +241,26 @@ Item {
     return root.config.animations === false ? 0 : Style.duration(ms)
   }
 
+  // Token colours travel as strings ("#fafafa") so they survive JSON; mix()
+  // needs real colour values, and Qt.rgba(NaN) is a silent black.
+  function tintOf(hex) {
+    var s = String(hex || "")
+    if (!/^#[0-9a-fA-F]{6}$/.test(s)) return "transparent"
+    return Qt.rgba(parseInt(s.slice(1, 3), 16) / 255,
+      parseInt(s.slice(3, 5), 16) / 255,
+      parseInt(s.slice(5, 7), 16) / 255, 1)
+  }
+
   function mix(base, tint, amount) {
     var t = Math.max(0, Math.min(1, Number(amount) || 0))
-    return Qt.rgba(base.r + (tint.r - base.r) * t,
-      base.g + (tint.g - base.g) * t,
-      base.b + (tint.b - base.b) * t,
+    // Either side may arrive as a hex string (theme tokens, "#000000"): a
+    // string has no .r, and Qt.rgba(NaN) is a silent black.
+    var b = typeof base === "string" ? Qt.color(base) : base
+    var c = typeof tint === "string" ? Qt.color(tint) : tint
+    if (!b || !c) return b || c || "transparent"
+    return Qt.rgba(b.r + (c.r - b.r) * t,
+      b.g + (c.g - b.g) * t,
+      b.b + (c.b - b.b) * t,
       1)
   }
 
@@ -262,6 +289,9 @@ Item {
     if (root.libraryReady && typeof root.appLibrary.refreshIcons === "function")
       root.appLibrary.refreshIcons()
 
+    root.revealBurst = false
+    root.burstPending = true
+
     root.greetProgress = 0
     root.menuStack = []
     root.menuNavigating = false
@@ -279,6 +309,8 @@ Item {
   }
 
   function finishClose() {
+    revealTimer.stop()
+    root.revealBurst = false
     root.menuStack = []
     root.menuNavigating = false
     root.settingsOpen = false
@@ -392,6 +424,7 @@ Item {
       // reclassify would replace the submenu with the search results again.
       var searching = root.menuStack.length <= 1 && String(next.query).trim().length > 0
         && !/^(menu|menú|m)$/i.test(String(next.query).trim())
+      root.armBurst(next.rows)
       root.rows = searching && next.rows && next.rows.length > 0
         ? next.rows : root.menuRows(root.menuStack)
       root.selectedIndex = 0
@@ -403,6 +436,7 @@ Item {
       root.appRows = []
       root.fileRows = []
       root.rows = next.rows
+      root.armBurst(root.rows)
       if (root.selectedIndex >= root.rows.length) root.selectedIndex = Math.max(0, root.rows.length - 1)
       root.updatePreview()
       return
@@ -434,10 +468,21 @@ Item {
       function(icon) { return lib.iconSource(icon) })
   }
 
+  // The entrance is a greeting for the first list after opening: arming it at
+  // open() would be useless (no rows are painted yet) and would make every
+  // keystroke restart the stagger.
+  function armBurst(rows) {
+    if (!root.burstPending || !rows || rows.length === 0) return
+    root.burstPending = false
+    root.revealBurst = true
+    revealTimer.restart()
+  }
+
   function rebuildRows() {
     var rows = root.appRows.slice()
     if (root.fileRows.length > 0) rows = rows.concat(root.fileRows)
     root.rows = rows
+    root.armBurst(rows)
     if (root.selectedIndex >= rows.length) root.selectedIndex = Math.max(0, rows.length - 1)
     root.updatePreview()
   }
@@ -665,7 +710,7 @@ Item {
   }
 
   function themeCardIds() {
-    return ["glass", "graphite"].concat(root.presetIds)
+    return Themes.ids().concat(root.presetIds)
   }
 
   function applyTheme(id) {
@@ -680,7 +725,7 @@ Item {
     var name = "preset-" + (root.presetIds.length + 1)
     var config = Config.merge(JSON.stringify(root.config))
     config.themes[name] = {
-      base: (base === "glass" || base === "graphite") ? base : "glass",
+      base: Themes.THEMES[base] ? base : "glass",
       name: name,
       overrides: Themes.snapshot(root.theme)
     }
@@ -1427,6 +1472,15 @@ Item {
     running: root.cacheDir.length > 0
   }
 
+  // The staggered entrance is a greeting, not a transition: after this window
+  // every new row appears at once, so typing never flickers.
+  Timer {
+    id: revealTimer
+    interval: Style.duration(260)
+    repeat: false
+    onTriggered: root.revealBurst = false
+  }
+
   Timer {
     interval: 60000
     repeat: true
@@ -1484,7 +1538,7 @@ Item {
       anchors.fill: parent
       radius: root.cornerRadius
       color: root.blurEnabled
-        ? Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor : root.mix(Commons.Color.background, Commons.Color.foreground, 0.12), 0.92)
+        ? Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor : root.mix(root.canvas, root.foreground, 0.12), 0.92)
         : root.surfaceColor
       border.width: 1
       border.color: Util.alpha(root.foreground, root.theme.borderAlpha)
@@ -1628,11 +1682,22 @@ Item {
               required property string modelData
               readonly property var cardTheme: Themes.resolve(modelData, root.config.themes)
               readonly property bool current: root.config.theme === modelData
+              // The swatch paints the theme with its own palette, so six cards
+              // read as six different materials instead of six borders.
+              // Themes that borrow the desktop palette must be previewed with
+              // that palette, not with the palette of the active theme.
+              readonly property color paint: Themes.isOwnCanvas(cardTheme)
+                ? root.mix(Commons.Color.background, root.tintOf(cardTheme.canvasTint), cardTheme.canvasMix)
+                : root.mix(Commons.Color.background, Commons.Color.foreground, cardTheme.surfaceTint)
+              readonly property color ink: Themes.text(cardTheme.inkTint).length > 0
+                ? root.tintOf(cardTheme.inkTint) : Commons.Color.foreground
+              readonly property color tone: Themes.text(cardTheme.accentTint).length > 0
+                ? root.tintOf(cardTheme.accentTint) : Commons.Color.accent
 
               width: Math.floor((settingsContent.width - Style.space(24)) / 3)
-              height: Style.space(96)
+              height: Style.space(104)
               radius: Style.space(12)
-              color: Util.alpha(Commons.Color.background, 0.6)
+              color: Util.alpha(root.canvas, 0.6)
               border.width: current ? 2 : 1
               border.color: current ? root.accent : Util.alpha(root.foreground, 0.12)
 
@@ -1640,19 +1705,47 @@ Item {
                 x: Style.space(10)
                 y: Style.space(10)
                 width: parent.width - Style.space(20)
-                height: Style.space(42)
-                radius: Style.space(8)
-                color: Util.alpha(root.mix(Commons.Color.background, Commons.Color.foreground, cardTheme.surfaceTint),
-                  cardTheme.surfaceAlpha > 0.9 ? 0.95 : 0.55)
+                height: Style.space(50)
+                radius: Math.min(Style.space(8), cardTheme.radius)
+                color: cardTheme.surfaceAlpha > 0.9 ? paint : Util.alpha(paint, 0.72)
                 border.width: 1
-                border.color: Util.alpha(root.foreground, cardTheme.borderAlpha)
+                border.color: Util.alpha(ink, cardTheme.borderAlpha)
+
+                // A selection pill and an accent dot: the two things the eye
+                // reads first in the real launcher.
+                Rectangle {
+                  x: Style.space(6)
+                  y: Style.space(8)
+                  width: parent.width * 0.52
+                  height: Style.space(14)
+                  radius: Style.space(4)
+                  color: Util.alpha(ink, cardTheme.rowAlpha)
+                  border.width: 1
+                  border.color: Util.alpha(tone, 0.30)
+                }
+                Rectangle {
+                  x: Style.space(6)
+                  y: Style.space(28)
+                  width: Style.space(7)
+                  height: width
+                  radius: width / 2
+                  color: tone
+                }
+                Rectangle {
+                  x: Style.space(17)
+                  y: Style.space(31)
+                  width: parent.width * 0.42
+                  height: Math.max(1, Style.space(2))
+                  radius: 1
+                  color: Util.alpha(ink, 0.45)
+                }
               }
 
               Text {
                 x: Style.space(12)
-                y: Style.space(58)
+                y: Style.space(64)
                 textFormat: Text.PlainText
-                text: modelData
+                text: cardTheme.name
                 color: root.foreground
                 font.family: Style.font.menuFamily
                 font.pixelSize: Style.font.body
@@ -1660,11 +1753,11 @@ Item {
 
               Text {
                 x: Style.space(12)
-                y: Style.space(74)
+                y: Style.space(82)
                 textFormat: Text.PlainText
-                text: cardTheme.id === modelData ? strings.t("settings.themeActive") : ""
-                visible: current
-                color: root.accent
+                text: current ? strings.t("settings.themeActive") : modelData
+                color: current ? root.accent : root.foreground
+                opacity: current ? 1 : 0.4
                 font.family: Style.font.menuFamily
                 font.pixelSize: Style.font.caption
               }
@@ -2016,6 +2109,9 @@ Item {
         tint: root.surfaceColor
         highlight: root.foreground
         accent: root.accent
+        rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
+        stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
+        volumeAlpha: root.theme.volumeAlpha
         borderAlpha: root.theme.borderAlpha
         specularAlpha: root.theme.specularAlpha
         bevelAlpha: root.theme.innerBevelAlpha
@@ -2171,6 +2267,12 @@ Item {
           emptyText: root.emptyLabel()
           foreground: root.foreground
           accent: root.accent
+          selectedText: root.foreground
+          selectionMs: root.motion(root.theme.selectionMs)
+          rowAlpha: root.theme.rowAlpha
+          revealBurst: root.revealBurst
+          staggerMs: root.motion(root.theme.rowStaggerMs)
+          animations: root.config.animations !== false
           Behavior on opacity {
             NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
           }

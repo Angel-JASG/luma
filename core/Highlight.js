@@ -52,7 +52,9 @@ var FAMILY_BY_EXT = {
   sql: "other", nix: "other", dockerfile: "shell", mk: "shell", cmake: "other"
 }
 
-var MAX_LINES = 220
+// 140 lines is more than the preview pane can ever show; the rest was decoded,
+// escaped and laid out for nothing on every keystroke.
+var MAX_LINES = 140
 var MAX_LINE_LENGTH = 240
 
 function familyFor(ext) {

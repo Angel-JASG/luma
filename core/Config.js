@@ -33,6 +33,15 @@ function defaults() {
   return copy
 }
 
+// Keys that would rewrite a prototype instead of storing a value. They are not
+// data, they are a way to poison every object that reads the config. (An object
+// literal cannot hold these as own keys: "__proto__" would set the prototype of
+// the map itself, so they are compared as text.)
+function reserved(key) {
+  var k = String(key)
+  return k === "__proto__" || k === "constructor" || k === "prototype"
+}
+
 function merge(raw) {
   var config = defaults()
   var parsed
@@ -53,12 +62,14 @@ function merge(raw) {
     for (var alias in parsed.quicklinks) {
       var target = parsed.quicklinks[alias]
       // A quicklink opens a URL, never a local file or a flag.
+      if (reserved(alias)) continue
       if (typeof target === "string" && alias.charAt(0) === "@" && /^https?:\/\//i.test(target))
         config.quicklinks[alias.toLowerCase()] = target
     }
   }
   if (parsed.themes && typeof parsed.themes === "object") {
     for (var preset in parsed.themes) {
+      if (reserved(preset)) continue
       var value = parsed.themes[preset]
       if (value && typeof value === "object") config.themes[preset] = value
     }
