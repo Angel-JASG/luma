@@ -26,12 +26,13 @@ test("ids listados", () => {
 })
 
 test("los temas con canvas propio traen tinta y acento", () => {
-  for (const id of ["linear", "raycast", "vercel", "notion", "omarchy", "omarchy-light"]) {
+  for (const id of ["linear", "raycast", "vercel", "notion", "omarchy-light"]) {
     const t = Themes.resolve(id)
     eq(Themes.isOwnCanvas(t), true)
     eq(t.inkTint.length > 0, true)
   }
-  // Los Omarchy toman el acento del escritorio a propósito.
+  // Omarchy usa la paleta del escritorio tal cual: es su tema, no una marca.
+  eq(Themes.isOwnCanvas(Themes.resolve("omarchy")), false)
   eq(Themes.resolve("omarchy").accentTint, "")
   for (const id of ["linear", "raycast", "vercel", "notion"])
     eq(Themes.resolve(id).accentTint.length > 0, true)
@@ -44,6 +45,11 @@ test("cada tema define todos los tokens (un preset viejo no queda a medias)", ()
     for (const token of Themes.TOKENS) {
       eq(Object.prototype.hasOwnProperty.call(t, token), true)
     }
+  }
+  // Built-in themes are written whole in the file: no token may come from a
+  // neighbour by accident.
+  for (const id of Themes.ids()) {
+    eq(Object.keys(Themes.THEMES[id]).sort(), Themes.TOKENS.slice().sort())
   }
   const legacy = { viejo: { base: "graphite", name: "Viejo", overrides: { radius: 20 } } }
   eq(Themes.resolve("viejo", legacy).rowStaggerMs, 0)

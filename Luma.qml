@@ -314,10 +314,10 @@ Item {
 
   function close() {
     if (!root.opened || root.closing) return
-    root.closing = true
     // The exit may be longer than the fixed 130 ms of before: give the window
-    // the time the theme asked for.
+    // the time the theme asked for, before the binding starts animating.
     root.cardMs = root.motion(Number(root.theme.exitMs) || 120)
+    root.closing = true
     closeTimer.interval = Math.max(0, root.cardMs)
     closeTimer.restart()
   }
@@ -2350,9 +2350,10 @@ Item {
           emptyText: root.emptyLabel()
           foreground: root.foreground
           accent: root.accent
-          selectedText: root.foreground
+          selectedText: String(root.theme.rowText) === "accent" ? root.accent : root.foreground
           selectionMs: root.motion(root.theme.selectionMs)
           rowAlpha: root.theme.rowAlpha
+          rowRadius: root.theme.rowRadius
           revealBurst: root.revealBurst
           staggerMs: root.motion(root.theme.rowStaggerMs)
           animations: root.config.animations !== false

@@ -1,18 +1,21 @@
-// Appearance presets. A theme is a bundle of numbers (and, when it needs to,
-// three colours), not a stylesheet: the QML keeps one tree and only reads
-// tokens, so every theme is the same launcher in a different material.
+// Appearance presets. A theme is a complete bundle: every material token is
+// written here, never inherited from a previous one, so a theme can be read,
+// compared and tuned without guessing what it borrows.
 //
 // The panel tokens (surfaceTint, surfaceAlpha, specular...) are mixed over the
 // Omarchy palette. `canvasTint` / `inkTint` / `accentTint` are an escape hatch
 // for themes that must hold their own identity on any Omarchy theme (a light
 // paper card on a dark desktop, an indigo accent on a green theme).
 //
-// glass    — the house look: colour through the card, breathing rim.
-// graphite — black slab, hairline border, no motion at all.
-// linear   — near-black canvas, indigo accent, tight radius, crisp motion.
-// raycast  — charcoal palette, red rim stripe, spring selection.
-// vercel   — flat white paper, blue accent, hairline, no light tricks.
-// notion   — warm paper, violet accent, soft edges, quiet reveal.
+// glass         — the house look: colour through the card, breathing rim, rises.
+// graphite      — black slab, hairline border, no motion at all.
+// linear        — near-black canvas, indigo accent, tight radius, crisp fade.
+// raycast       — charcoal palette, red rim stripe, spring scale in/out.
+// vercel        — flat white paper, blue accent, hairline, no light tricks.
+// notion        — warm paper, violet accent, soft edges, quiet rise.
+// omarchy       — Omarchy's own menu: opaque, square, accent text on the
+//                 selection, instant in and out.
+// omarchy-light — the same rules on paper.
 
 var THEMES = {
   glass: {
@@ -35,6 +38,8 @@ var THEMES = {
     glowMs: 4200,
     rowInset: 0.006,
     rowAlpha: 0.13,
+    rowRadius: 9,
+    rowText: "foreground",
     canvasTint: "",
     canvasMix: 0,
     inkTint: "",
@@ -70,6 +75,8 @@ var THEMES = {
     glowMs: 0,
     rowInset: 0.006,
     rowAlpha: 0.10,
+    rowRadius: 7,
+    rowText: "foreground",
     canvasTint: "",
     canvasMix: 0,
     inkTint: "",
@@ -105,6 +112,8 @@ var THEMES = {
     glowMs: 0,
     rowInset: 0.006,
     rowAlpha: 0.10,
+    rowRadius: 7,
+    rowText: "foreground",
     canvasTint: "#0f1011",
     canvasMix: 1.0,
     inkTint: "#f7f8f8",
@@ -140,6 +149,8 @@ var THEMES = {
     glowMs: 6000,
     rowInset: 0.006,
     rowAlpha: 0.12,
+    rowRadius: 7,
+    rowText: "foreground",
     canvasTint: "#07080a",
     canvasMix: 1.0,
     inkTint: "#f4f4f6",
@@ -160,7 +171,7 @@ var THEMES = {
     name: "Vercel",
     surfaceTint: 0.0,
     surfaceDarken: 0.0,
-    surfaceAlpha: 1.0,
+    surfaceAlpha: 0.99,
     opaqueAlpha: 1.0,
     fieldAlpha: 0.04,
     fieldBorderAlpha: 0.12,
@@ -175,6 +186,8 @@ var THEMES = {
     glowMs: 0,
     rowInset: 0.006,
     rowAlpha: 0.06,
+    rowRadius: 6,
+    rowText: "foreground",
     canvasTint: "#fafafa",
     canvasMix: 1.0,
     inkTint: "#171717",
@@ -185,78 +198,6 @@ var THEMES = {
     volumeAlpha: 0.04,
     selectionMs: 120,
     rowStaggerMs: 12,
-    borderStyle: "hairline",
-    entranceStyle: "fade",
-    exitStyle: "fade",
-    exitMs: 90
-  },
-  omarchy: {
-    id: "omarchy",
-    name: "Omarchy",
-    // Flat slab, hairline border, the desktop accent, no light tricks: the
-    // launcher looks like the menu that already ships with the system.
-    surfaceTint: 0.0,
-    surfaceDarken: 0.0,
-    surfaceAlpha: 1.0,
-    opaqueAlpha: 1.0,
-    fieldAlpha: 0.05,
-    fieldBorderAlpha: 0.09,
-    borderAlpha: 0.10,
-    specularAlpha: 0.0,
-    innerBevelAlpha: 0.0,
-    sheen: false,
-    glow: false,
-    radius: 10,
-    borderWidth: 1,
-    entranceMs: 120,
-    glowMs: 0,
-    rowInset: 0.006,
-    rowAlpha: 0.07,
-    canvasTint: "#111111",
-    canvasMix: 1.0,
-    inkTint: "#f2f2f2",
-    inkMix: 1.0,
-    accentTint: "",
-    rimTint: "",
-    stripeTint: "",
-    volumeAlpha: 0.0,
-    selectionMs: 80,
-    rowStaggerMs: 0,
-    borderStyle: "hairline",
-    entranceStyle: "fade",
-    exitStyle: "fade",
-    exitMs: 90
-  },
-  "omarchy-light": {
-    id: "omarchy-light",
-    name: "Omarchy claro",
-    surfaceTint: 0.0,
-    surfaceDarken: 0.0,
-    surfaceAlpha: 0.99,
-    opaqueAlpha: 1.0,
-    fieldAlpha: 0.04,
-    fieldBorderAlpha: 0.10,
-    borderAlpha: 0.08,
-    specularAlpha: 0.0,
-    innerBevelAlpha: 0.0,
-    sheen: false,
-    glow: false,
-    radius: 10,
-    borderWidth: 1,
-    entranceMs: 120,
-    glowMs: 0,
-    rowInset: 0.006,
-    rowAlpha: 0.06,
-    canvasTint: "#f5f5f4",
-    canvasMix: 1.0,
-    inkTint: "#141414",
-    inkMix: 1.0,
-    accentTint: "",
-    rimTint: "",
-    stripeTint: "",
-    volumeAlpha: 0.0,
-    selectionMs: 80,
-    rowStaggerMs: 0,
     borderStyle: "hairline",
     entranceStyle: "fade",
     exitStyle: "fade",
@@ -282,6 +223,8 @@ var THEMES = {
     glowMs: 5200,
     rowInset: 0.006,
     rowAlpha: 0.07,
+    rowRadius: 8,
+    rowText: "foreground",
     canvasTint: "#fbfaf7",
     canvasMix: 1.0,
     inkTint: "#191919",
@@ -296,6 +239,84 @@ var THEMES = {
     entranceStyle: "rise",
     exitStyle: "fall",
     exitMs: 120
+  },
+  omarchy: {
+    id: "omarchy",
+    name: "Omarchy",
+    // Copied from Omarchy's own menu, which is the reference: an opaque panel
+    // in the theme background, square corners (Hyprland's rounding is 0),
+    // a hairline border from the foreground, selection at 8% of the foreground
+    // with the accent as text, and no opening animation at all.
+    surfaceTint: 0.0,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 1.0,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.0,
+    fieldBorderAlpha: 0.0,
+    borderAlpha: 0.12,
+    specularAlpha: 0.0,
+    innerBevelAlpha: 0.0,
+    sheen: false,
+    glow: false,
+    radius: 0,
+    borderWidth: 1,
+    entranceMs: 0,
+    glowMs: 0,
+    rowInset: 0.006,
+    rowAlpha: 0.08,
+    rowRadius: 0,
+    rowText: "accent",
+    canvasTint: "",
+    canvasMix: 0,
+    inkTint: "",
+    inkMix: 0,
+    accentTint: "",
+    rimTint: "",
+    stripeTint: "",
+    volumeAlpha: 0.0,
+    selectionMs: 0,
+    rowStaggerMs: 0,
+    borderStyle: "hairline",
+    entranceStyle: "none",
+    exitStyle: "none",
+    exitMs: 0
+  },
+  "omarchy-light": {
+    id: "omarchy-light",
+    name: "Omarchy claro",
+    surfaceTint: 0.0,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 1.0,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.0,
+    fieldBorderAlpha: 0.0,
+    borderAlpha: 0.14,
+    specularAlpha: 0.0,
+    innerBevelAlpha: 0.0,
+    sheen: false,
+    glow: false,
+    radius: 0,
+    borderWidth: 1,
+    entranceMs: 0,
+    glowMs: 0,
+    rowInset: 0.006,
+    rowAlpha: 0.07,
+    rowRadius: 0,
+    rowText: "accent",
+    canvasTint: "#f5f5f4",
+    canvasMix: 1.0,
+    inkTint: "#141414",
+    inkMix: 1.0,
+    accentTint: "#0055cc",
+    rimTint: "",
+    stripeTint: "",
+    volumeAlpha: 0.0,
+    selectionMs: 0,
+    rowStaggerMs: 0,
+    borderStyle: "hairline",
+    entranceStyle: "none",
+    exitStyle: "none",
+    exitMs: 0
   }
 }
 
@@ -310,10 +331,12 @@ var LIMITS = {
   opaqueAlpha: [0, 1], fieldAlpha: [0, 1], fieldBorderAlpha: [0, 1],
   borderAlpha: [0, 1], specularAlpha: [0, 1], innerBevelAlpha: [0, 1],
   rowAlpha: [0, 1], volumeAlpha: [0, 1], canvasMix: [0, 1], inkMix: [0, 1],
-  radius: [0, 64], borderWidth: [0, 4], entranceMs: [0, 1000], exitMs: [0, 600],
-  glowMs: [0, 60000], selectionMs: [0, 600], rowStaggerMs: [0, 200],
-  rowInset: [0, 0.5]
+  radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4],
+  entranceMs: [0, 1000], exitMs: [0, 600], glowMs: [0, 60000],
+  selectionMs: [0, 600], rowStaggerMs: [0, 200], rowInset: [0, 0.5]
 }
+
+var TOKENS = Object.keys(THEMES.glass)
 
 function own(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key)
@@ -345,10 +368,6 @@ function mergeTokens(base, overrides) {
   }
   return out
 }
-
-// Every token a theme is expected to carry. Used both to fill presets that were
-// written before a token existed and to keep the settings gallery honest.
-var TOKENS = Object.keys(THEMES.glass)
 
 // A user preset is a base theme plus token overrides, stored in config.json as
 // `themes: { "mi-tema": { base: "glass", overrides: { radius: 14 } } }`.
