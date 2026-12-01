@@ -14,6 +14,7 @@ Item {
   property string subtitle: ""
   property string value: ""
   property string state: "ok"
+  property bool selected: false
   property color foreground: "white"
   property color accent: "white"
   property int rowHeight: 52
@@ -21,6 +22,16 @@ Item {
   readonly property bool dim: root.state === "loading" || root.state === "error" || root.state === "soon"
 
   implicitHeight: root.rowHeight
+
+  // It is the only actionable row when it shows, so it wears the same selected
+  // treatment as the result rows instead of looking like a label.
+  Rectangle {
+    anchors.fill: parent
+    radius: Style.space(9)
+    color: root.selected ? Util.alpha(root.foreground, 0.13) : "transparent"
+    border.width: root.selected ? 1 : 0
+    border.color: Util.alpha(root.accent, 0.30)
+  }
 
   Item {
     id: glyphSlot

@@ -241,6 +241,9 @@ Item {
 
     closeTimer.stop()
     root.closing = false
+    root.menuStack = []
+    root.menuNavigating = false
+    root.settingsOpen = false
     root.opened = true
     root.greeted = false
     root.currentHour = new Date().getHours()
@@ -249,7 +252,10 @@ Item {
     if (input.text.length > 0) input.text = ""
     root.refreshRows()
 
-    if (typeof payload.query === "string") root.setQuery(payload.query)
+    // A query arriving over IPC must not be able to arm a shell escape: `>` is
+    // something a person types, with the preview in front of them.
+    if (typeof payload.query === "string" && !/^\s*[>%!]/.test(payload.query))
+      root.setQuery(payload.query)
 
     if (root.libraryReady && typeof root.appLibrary.refreshIcons === "function")
       root.appLibrary.refreshIcons()
@@ -271,11 +277,22 @@ Item {
   }
 
   function finishClose() {
+    root.menuStack = []
+    root.menuNavigating = false
+    root.settingsOpen = false
     root.opened = false
     root.closing = false
     root.query = ""
     if (input.text.length > 0) input.text = ""
+
+    // Release what the preview was holding: 220 lines of highlighted text, the
+    // decoded thumbnail and the image source. keepLoaded keeps the tree, not
+    // its contents.
     root.rows = []
+    root.appRows = []
+    root.fileRows = []
+    root.previewPath = ""
+    root.previewData = ({ mode: "empty" })
     root.selectedIndex = 0
   }
 
@@ -310,6 +327,24 @@ Item {
     if (next.kind !== "apps" && Config.enabled(root.config, root.featureKey(next.kind)))
       return next
 
+    if (/^(ajustes|ajustes de luma|luma settings|settings|configurar luma)$/i.test(trimmed))
+      return { kind: "settings", query: text }
+
+    var themeMatch = trimmed.match(/^(?:temas?|themes?)\s*(.*)$/i)
+    if (themeMatch) {
+      var rows = []
+      for (var t = 0; t < root.themeNames.length; t++) {
+        var name = String(root.themeNames[t])
+        if (themeMatch[1].length > 0
+          && name.toLowerCase().indexOf(themeMatch[1].toLowerCase()) === -1) continue
+        rows.push({ kind: "menu", id: "theme:" + name,
+          name: name, subtext: name === root.currentTheme ? strings.t("settings.themeActive") : "",
+          icon: "", glyph: "󰏘", hasChildren: false,
+          action: "omarchy theme set " + name, target: "", provider: "" })
+      }
+      if (rows.length > 0) return { kind: "menu", query: text, rows: rows }
+    }
+
     if (/^(menu|menú|m)$/i.test(trimmed))
       return { kind: "menu", query: text, rows: root.menuRows(["root"]) }
 
@@ -337,6 +372,13 @@ Item {
 
     root.fileRows = []
     root.searchGen++
+
+    if (next.kind === "settings") {
+      root.appRows = []
+      root.rows = []
+      root.openSettings()
+      return
+    }
 
     if (next.kind === "menu") {
       root.appRows = []
@@ -553,7 +595,7 @@ Item {
       pdfProbe.running = true
     } else if (kind === "video") {
       mediaProbe.target = row.path
-      mediaProbe.command = ["ffprobe", "-v", "error", "-show_entries",
+      mediaProbe.command = ["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries",
         "stream=width,height:format=duration", "-of", "default=noprint_wrappers=1", row.path]
       mediaProbe.running = true
       root.buildThumb(row.path)
@@ -564,11 +606,11 @@ Item {
   // the user's own player (Enter), so it never grows a second keymap for
   // seeking and volume.
   function buildThumb(path) {
-    var stamp = path.replace(/[^A-Za-z0-9]/g, "_")
+    var stamp = path.replace(/[^A-Za-z0-9]/g, "_") + "-" + path.length
     var out = root.cacheDir + "/thumbs/" + stamp + ".jpg"
     thumbProbe.target = path
     thumbProbe.output = out
-    thumbProbe.command = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", path,
+    thumbProbe.command = ["ffmpeg", "-y", "-loglevel", "error", "-protocol_whitelist", "file", "-ss", "1", "-i", path,
       "-frames:v", "1", "-vf", "scale=640:-1", out]
     thumbProbe.running = true
     root.patchPreview({ thumb: "file://" + out })
@@ -822,14 +864,18 @@ Item {
     }
 
     if (it.kind === "quicklink") {
+      if (!/^https?:\/\//.test(String(it.url))) return
       root.finishClose()
-      root.runLater(["xdg-open", it.url])
+      root.runLater(["xdg-open", "--", it.url])
       return
     }
 
     if (it.kind === "shell") {
+      // A shell escape is exactly that: the user typed the command, the preview
+      // showed it verbatim, and Enter runs it in a terminal that stays open so
+      // the output is readable. Nothing from files or the network lands here.
       root.finishClose()
-      root.runLater(["omarchy-launch-terminal", it.command])
+      root.runLater(["omarchy-launch-terminal", "bash", "-c", String(it.command) + "; exec bash -i"])
       return
     }
 
@@ -1012,6 +1058,19 @@ Item {
     return ""
   }
 
+  function agentLabel(agent) {
+    if (agent === "opencode") return "OpenCode"
+    if (agent === "claude") return "Claude Code"
+    if (agent === "codex") return "Codex"
+    if (agent === "pi") return "Pi"
+    return strings.t("intent.defaultAgent")
+  }
+
+  function agentAvailable(agent) {
+    if (agent === "opencode") return root.opencodeAvailable
+    return true
+  }
+
   function providerIconSource() {
     var it = root.intent
     if (it.kind === "web") {
@@ -1140,7 +1199,7 @@ Item {
     stdout: StdioCollector { id: textOut; waitForEnd: true }
     onExited: function(code) {
       if (code !== 0 || textProbe.target !== root.previewPath) return
-      var clipped = Preview.clipText(textOut.text, Preview.TEXT_MAX_LINES)
+      var clipped = Preview.clipText(textOut.text, Highlight.MAX_LINES)
       root.patchPreview({
         text: clipped.text,
         html: Highlight.toRichText(Highlight.highlight(clipped.text, Preview.extensionOf(root.previewPath)).lines,
@@ -1476,6 +1535,19 @@ Item {
       opacity: 0.35
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.caption
+    }
+
+    // The settings window owns the keyboard while it is up, so Esc closes it
+    // here instead of reaching the launcher behind.
+    Item {
+      anchors.fill: parent
+      focus: true
+      Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Escape) {
+          root.closeSettings()
+          event.accepted = true
+        }
+      }
     }
 
     // Sidebar
@@ -1943,7 +2015,7 @@ Item {
         borderAlpha: root.theme.borderAlpha
         specularAlpha: root.theme.specularAlpha
         bevelAlpha: root.theme.innerBevelAlpha
-        glow: root.theme.glow
+        glow: root.theme.glow && root.opened && !root.closing
         glowMs: root.theme.glowMs
         borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
         sheen: root.theme.sheen && root.opened && !root.closing && !root.hasQuery
@@ -2066,6 +2138,7 @@ Item {
           width: body.leftWidth
           height: root.actionHeight
           visible: height > 0
+          selected: !root.listIntent
           glyph: root.previewGlyph()
           iconSource: root.previewIconSource
           valueIcon: root.previewValueIcon()

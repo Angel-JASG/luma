@@ -51,8 +51,10 @@ function merge(raw) {
   if (typeof parsed.browser === "string") config.browser = parsed.browser
   if (parsed.quicklinks && typeof parsed.quicklinks === "object") {
     for (var alias in parsed.quicklinks) {
-      if (typeof parsed.quicklinks[alias] === "string" && alias.charAt(0) === "@")
-        config.quicklinks[alias.toLowerCase()] = parsed.quicklinks[alias]
+      var target = parsed.quicklinks[alias]
+      // A quicklink opens a URL, never a local file or a flag.
+      if (typeof target === "string" && alias.charAt(0) === "@" && /^https?:\/\//i.test(target))
+        config.quicklinks[alias.toLowerCase()] = target
     }
   }
   if (parsed.themes && typeof parsed.themes === "object") {

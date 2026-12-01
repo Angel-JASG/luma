@@ -36,4 +36,9 @@ test("los tres modos de preview", () => {
   eq(Config.merge('{"preview":"off"}').preview, "off")
 })
 
+test("los quicklinks sólo aceptan http(s)", () => {
+  const c = Config.merge('{"quicklinks":{"@ok":"https://x.dev","@file":"file:///etc/passwd","@flag":"--help"}}')
+  eq(Object.keys(c.quicklinks), ["@ok"])
+})
+
 summary("config.test.js")
