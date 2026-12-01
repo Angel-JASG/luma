@@ -15,7 +15,7 @@ Row {
   property real progress: 0
   property real step: 20
 
-  readonly property var chars: String(root.text).split("")
+  readonly property var chars: Array.from(String(root.text))
 
   spacing: 0
 

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
@@ -11,8 +12,9 @@ import "core/Apps.js" as Apps
 import "core/Locale.js" as Locale
 
 // Luma — minimalist universal command launcher.
-// Phase 1: greeting as the field placeholder, one search field, animated
-// border, application search.
+// Phase 1: greeting as the field placeholder, one search field, liquid-glass
+// card and application search. The window covers the card only, so the
+// compositor's blur lands behind the glass and never over the whole desktop.
 Item {
   id: root
 
@@ -57,27 +59,21 @@ Item {
 
   readonly property color foreground: Commons.Color.foreground
   readonly property color accent: Commons.Color.accent
-  // A card a step apart from the theme background reads as a surface on a dark
-  // desktop, where the background itself is already the wallpaper's darkness.
   readonly property color surfaceBase: root.mix(Commons.Color.background,
-    Commons.Color.foreground, 0.05)
-  // Glass: a light veil over the blurred desktop instead of a flat dark panel.
-  // Without blur the card goes opaque so text never sits on moving content.
-  readonly property color surfaceColor: root.blurEnabled
-    ? Util.alpha(root.mix(Commons.Color.background, Commons.Color.foreground, 0.14), 0.36)
-    : Util.alpha(root.surfaceBase, 0.94)
-  readonly property color scrimColor: Util.alpha(Commons.Color.background, 0.30)
-  readonly property color hairline: Util.alpha(root.foreground, 0.28)
-  readonly property color fieldFill: Util.alpha(root.foreground, 0.12)
+    Commons.Color.foreground, 0.14)
+  readonly property color surfaceColor: Util.alpha(root.surfaceBase,
+    root.blurEnabled ? 0.34 : 0.94)
+  readonly property color fieldFill: Util.alpha(root.foreground, 0.10)
   readonly property color fieldBorder: Util.alpha(root.foreground, 0.20)
-  readonly property color glowColor: Util.alpha(root.accent, 0.55)
-  readonly property var borderSpec: Border.flat(root.hairline, Style.space(2))
-  readonly property int cornerRadius: Style.cornerRadius
+  readonly property color glowColor: Util.alpha(root.accent, 0.6)
+  readonly property int cornerRadius: Math.max(Style.space(18), Style.cornerRadius)
+  readonly property int fieldRadius: Math.max(0, root.cornerRadius - Style.space(8))
 
   // -------------------------------------------------------------- metrics
 
-  readonly property int padding: Style.space(10)
-  readonly property int cardWidth: Math.min(Style.space(640), Math.round(panel.width * 0.46))
+  readonly property int padding: Style.space(8)
+  readonly property int windowPad: Style.space(6)
+  readonly property int cardWidth: Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
   readonly property int rowHeight: Style.space(44)
   readonly property int fieldHeight: Style.space(54)
   readonly property int maxRows: 7
@@ -86,6 +82,20 @@ Item {
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
   readonly property int cardHeight: root.padding * 2 + root.fieldHeight
     + (root.listHeight > 0 ? root.listGap + root.listHeight : 0)
+
+  // ------------------------------------------------------------- screen
+
+  readonly property var targetScreen: {
+    var monitor = Hyprland.focusedMonitor
+    var name = monitor ? String(monitor.name || "") : ""
+    for (var i = 0; i < Quickshell.screens.length; i++) {
+      if (Quickshell.screens[i].name === name) return Quickshell.screens[i]
+    }
+    return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+  }
+
+  readonly property int screenWidth: root.targetScreen ? root.targetScreen.width : 1920
+  readonly property int screenHeight: root.targetScreen ? root.targetScreen.height : 1080
 
   readonly property int greetStep: 18
 
@@ -120,17 +130,18 @@ Item {
     if (input.text.length > 0) input.text = ""
     root.refreshRows()
 
-    if (payload.query !== undefined && payload.query !== null)
-      root.setQuery(String(payload.query))
+    if (typeof payload.query === "string") root.setQuery(payload.query)
 
     if (root.libraryReady && typeof root.appLibrary.refreshIcons === "function")
       root.appLibrary.refreshIcons()
 
     root.greetProgress = 0
-    glass.replay()
-    border.replay()
     greetTimer.restart()
-    Qt.callLater(function() { if (input) input.forceActiveFocus() })
+    Qt.callLater(function() {
+      if (input) input.forceActiveFocus()
+      glass.replay()
+      border.replay()
+    })
   }
 
   function close() {
@@ -202,7 +213,7 @@ Item {
 
   Timer {
     id: greetTimer
-    interval: Style.duration(90)
+    interval: Style.duration(80)
     onTriggered: {
       root.greeted = true
       greetReveal.restart()
@@ -231,7 +242,9 @@ Item {
     path: (Quickshell.env("XDG_STATE_HOME")
       || (Quickshell.env("HOME") + "/.local/state")) + "/luma/blur"
     printErrors: false
+    watchChanges: true
     onLoaded: root.blurEnabled = text().trim() === "on"
+    onFileChanged: root.blurEnabled = text().trim() === "on"
     onLoadFailed: root.blurEnabled = false
   }
 
@@ -241,29 +254,40 @@ Item {
       || ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
         + "/omarchy/language")
     printErrors: false
+    watchChanges: true
     onLoaded: root.omarchyLanguageCode = text().trim()
+    onFileChanged: root.omarchyLanguageCode = text().trim()
     onLoadFailed: root.omarchyLanguageCode = ""
   }
 
   // ------------------------------------------------------------------- ui
 
-  OverlayWindow {
+  PanelWindow {
     id: panel
-    shown: root.opened
-    WlrLayershell.namespace: "luma"
 
-    Rectangle {
-      anchors.fill: parent
-      color: root.scrimColor
-      opacity: (root.opened && !root.closing) ? 1 : 0
-      Behavior on opacity {
-        NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
-      }
+    // Card-sized surface: Hyprland blurs what is behind this window and nothing
+    // else, so the desktop keeps its own focus.
+    implicitWidth: Math.round(root.cardWidth + root.windowPad * 2)
+    implicitHeight: Math.round(root.cardHeight + root.windowPad * 2)
+    screen: root.targetScreen
+    visible: root.opened && !!root.targetScreen
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; left: true }
+    margins {
+      top: Math.max(0, Math.round((root.screenHeight - panel.implicitHeight) / 2))
+      left: Math.max(0, Math.round((root.screenWidth - panel.implicitWidth) / 2))
     }
 
-    MouseArea {
-      anchors.fill: parent
-      onClicked: root.close()
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.namespace: "luma"
+
+    property bool revealed: false
+
+    onVisibleChanged: {
+      revealed = false
+      if (visible) Qt.callLater(function() { panel.revealed = true })
     }
 
     BorderSurface {
@@ -272,10 +296,10 @@ Item {
       height: root.cardHeight
       radius: root.cornerRadius
       color: "transparent"
-      borderSpec: root.borderSpec
+      borderSpec: Border.none()
       anchors.centerIn: parent
-      opacity: (panel.contentRevealed && !root.closing) ? 1 : 0
-      scale: (panel.contentRevealed && !root.closing) ? 1 : 0.97
+      opacity: (panel.revealed && !root.closing) ? 1 : 0
+      scale: (panel.revealed && !root.closing) ? 1 : 0.97
       transformOrigin: Item.Center
 
       Behavior on height {
@@ -302,7 +326,7 @@ Item {
         tint: root.surfaceColor
         highlight: root.foreground
         accent: root.accent
-        sheen: !root.closing
+        sheen: root.opened && !root.closing
       }
 
       AnimatedBorder {
@@ -311,10 +335,7 @@ Item {
         cardRadius: root.cornerRadius
         color: root.glowColor
         highlight: root.foreground
-        animate: !root.closing
-        Behavior on color {
-          ColorAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
-        }
+        animate: root.opened && !root.closing
       }
 
       Item {
@@ -322,25 +343,23 @@ Item {
         anchors.fill: parent
         anchors.margins: root.padding
 
-        // The field is its own surface so the glass reads inside the box, not
-        // only around the card.
         Rectangle {
           id: field
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
           height: root.fieldHeight
-          radius: root.cornerRadius
+          radius: root.fieldRadius
           color: root.fieldFill
-          border.width: Math.max(1, Style.space(1))
+          border.width: 1
           border.color: root.fieldBorder
         }
 
         FilterInput {
           id: input
           anchors.fill: field
-          leftPadding: Style.space(14)
-          rightPadding: Style.space(14)
+          leftPadding: Style.space(15)
+          rightPadding: Style.space(15)
           color: root.foreground
           selectionColor: Util.alpha(root.accent, 0.35)
           selectedTextColor: root.foreground
@@ -366,7 +385,7 @@ Item {
           color: root.foreground
           progress: root.greetProgress
           step: root.greetStep
-          opacity: (root.greeted && !root.hasQuery && panel.contentRevealed) ? 0.88 : 0
+          opacity: (root.greeted && !root.hasQuery && panel.revealed) ? 0.88 : 0
           visible: opacity > 0.01
 
           Behavior on opacity {

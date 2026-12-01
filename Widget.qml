@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.Commons
 import qs.Ui
 
 // Optional bar entry point. A click asks the shell to toggle the launcher by
@@ -16,7 +17,7 @@ BarWidget {
     if (root.bar && root.bar.shell && typeof root.bar.shell.toggle === "function") {
       root.bar.shell.toggle(root.moduleName, "{}")
     } else if (root.bar && typeof root.bar.run === "function") {
-      root.bar.run("omarchy-shell shell toggle " + root.moduleName + " '{}'")
+      root.bar.run("omarchy-shell shell toggle " + Util.shellQuote(root.moduleName))
     }
   }
 

@@ -37,16 +37,6 @@ function pickLanguage(omarchyCode, lang, lcAll, lcMessages) {
   return "en"
 }
 
-// The catalog files Luma reads, in fallback order: English, base language,
-// then the exact code. Missing files simply contribute nothing.
-function catalogCodes(code) {
-  var full = normalize(code) || "en"
-  var base = baseCode(full)
-  var out = ["en"]
-  if (base !== "en") out.push(base)
-  if (full !== "en" && full !== base) out.push(full)
-  return out
-}
 
 // Most specific catalog first; the first catalog that carries the key wins so a
 // translation never gets shadowed by the English fallback. Plural entries

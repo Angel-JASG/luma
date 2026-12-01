@@ -152,7 +152,13 @@ omarchy plugin remove angel-jasg.luma      # deshabilita primero; backups si no 
   (`Style.spacing.*`), y **movimiento**: `Style.duration(ms)` devuelve `0` cuando el usuario
   desactiva animaciones, y `Style.easeOut` es la curva fuerte de entrada.
 - `Commons.Border` + `Ui.BorderSurface`: bordes con gradiente tipo Hyprland y por lado.
-- i18n: catálogos planos en `i18n/<code>.json` leídos con `Commons.Translations`; 50 idiomas;
+- i18n: la convención es catálogos planos en `i18n/<code>.json` leídos con `Commons.Translations`,
+  que sigue el idioma elegido en Omarchy (50 idiomas). Luma **no** usa `Commons.Translations`
+  porque éste cae a inglés cuando `~/.config/omarchy/language` no existe, aunque `LANG` sea
+  `es_MX`; Luma lee sus propios catálogos con `FileView` y resuelve el idioma con
+  `core/Locale.js` (Omarchy → LC_ALL → LC_MESSAGES → LANG → en). Mismo formato y mismas claves
+  planas, así que migrar a `Commons.Translations` es trivial el día que Omarchy exponga el
+  locale del sistema. Verificado en `Commons/I18n.qml:77-81`.
   fallback `<code>-REGION` → `<code>` → `en` → clave. Números con `Commons.I18n.formatNumber`,
   fechas con `Qt.locale(Commons.I18n.formatLocale)`, RTL con `LayoutMirroring` y
   `Util.readingKey(event)`.
@@ -245,7 +251,7 @@ Estos conflictos son reales y cada uno cambia el plan. Se resuelven en `01-arqui
 | 2 | Launcher universal | `SUPER+SPACE` ya está tomado por `omarchy.menu` | Luma en `ALT+SPACE` (como Find) o rebind explícito de `SUPER+SPACE` |
 | 3 | Accesos rápidos, dashboard | Filosofía del shell: la barra y el menú ya cubren eso | Luma abre vacío, sólo saludo + input + borde |
 | 4 | Configuración propia (`config.json`) | "Settings are inline on the entry. No `config:` sub-object" | Ajustes en la entrada de `shell.json`; cachés en `$XDG_CACHE_HOME/luma` |
-| 5 | Español e inglés | Omarchy ya trae 50 idiomas con fallback por catálogo | `i18n/es.json`, `i18n/es-MX.json`, `i18n/en.json` vía `Commons.Translations` |
+| 5 | Español e inglés | Omarchy ya trae 50 idiomas con fallback por catálogo | `i18n/es.json`, `i18n/es-MX.json`, `i18n/en.json` con la misma forma que `Commons.Translations`, leídos por Luma para poder caer al locale del sistema |
 | 6 | Detectar agentes instalados | Ya hay `~/.config/omarchy/defaults/agent` y `omarchy-agent-*` | Leer lo oficial primero; alias propio sólo como capa |
 | 7 | Reproducción multimedia en preview | Coste, superficie de ataque y ruido | Fuera de v1; metadatos y miniatura sí |
 | 8 | `!n` navegación privada | `omarchy launch browser` no expone modo privado | Mapa por navegador (`--private`/`--incognito`) con allowlist, no adivinando |
@@ -310,5 +316,13 @@ Si algún día se quiere refracción real, el camino es un plugin de compositor,
 - **Ids**: un `id: root` dentro de un componente pisa el `root` del archivo que lo instancia;
   usa nombres propios (`stringsRoot`) para no crear bindings circulares silenciosos.
 - **`#` no es comentario** en la config Lua de Hyprland 0.56: los marcadores de Luma usan `--`.
+- **`grep` y marcadores que empiezan por `--`**: `grep -qF "$MARCADOR"` interpreta el patrón como
+  opción y falla con código 2; hay que usar `grep -qF -- "$MARCADOR"`. Sin eso, `remove-blur` y
+  `remove-keybind` dicen "no había nada" y no borran.
+- **Borrar por rango de `sed` es peligroso**: si falta el marcador de cierre, `sed '/inicio/,/fin/d'`
+  borra hasta el final del archivo —que es la config del usuario—. Se borra por número de línea
+  tras validar que hay exactamente un inicio, un fin y en ese orden.
+- **`XDG_CONFIG_HOME` gana sobre `HOME`** al probar el CLI con un `HOME` temporal: si está
+  exportado, las pruebas escriben en la config real. Desexportarlo en los tests.
 - Los catálogos i18n se leen de más específico a menos; leerlos al revés hace que el inglés
   tape siempre la traducción.

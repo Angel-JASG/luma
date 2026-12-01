@@ -170,11 +170,10 @@ luma/
 ├── Luma.qml                  # entrada overlay (kind menu + overlay)
 ├── Widget.qml                # entrada bar-widget
 ├── ui/
-│   ├── Greeting.qml          # saludo por hora + idioma, stagger
-│   ├── SearchField.qml
-│   ├── AnimatedBorder.qml    # borde luminoso + estado sin foco
-│   ├── ResultList.qml · ResultRow.qml
-│   └── CommandPreview.qml
+│   ├── GlassSurface.qml      # material de vidrio (filo, bisel, especular, barrido)
+│   ├── AnimatedBorder.qml    # cometa que recorre el perímetro
+│   ├── RevealText.qml        # revelado carácter a carácter del saludo
+│   └── ResultList.qml
 ├── core/                     # JS puro, sin QML
 │   ├── IntentRouter.js · Calc.js · Currency.js · Web.js
 │   ├── Files.js · Agents.js · System.js · Quicklinks.js
@@ -202,9 +201,12 @@ superficie del tema y respeta acentos, para no romper temas claros ni `vantablac
   `luma`). Sin blur, la tarjeta sube a 0.94 de alfa y se ve igual de intencional.
 - **Material de vidrio** (`ui/GlassSurface.qml`): velo tintado (alfa 0.36 con blur, 0.94 sin),
   especular en el borde superior, filo interior de acento y barrido de luz de 7,2 s.
-- **Borde**: 2 px con el color del tema + cometa de luz que recorre el perímetro
-  (`ui/AnimatedBorder.qml` + `core/BorderPath.js`): cabeza blanca, bloom, cola que se apaga.
-  Sin foco, el cometa baja a 0.12 de alfa; con movimiento reducido, desaparece.
+- **Ventana**: superficie del tamaño de la tarjeta, no de la pantalla. Hyprland desenfoca sólo
+  lo que hay detrás de ella, así que el escritorio no se atenúa ni se difumina. No hay scrim.
+- **Borde de vidrio** (`ui/GlassSurface.qml`): filo exterior iluminado de 1 px, bisel interior
+  oscuro, filo de acento y especular en el borde superior; encima, un cometa recorre el perímetro
+  (`ui/AnimatedBorder.qml` + `core/BorderPath.js`) y una banda de luz cruza el interior del
+  vidrio. Sin movimiento reducido no hay cometa ni barrido.
 - **Campo**: superficie propia dentro de la tarjeta (vidrio sobre vidrio), borde de 1 px.
 - **Saludo**: es el *placeholder* del campo y entra carácter a carácter (`ui/RevealText.qml`),
   con una sola animación de progreso; al escribir se desvanece en 110 ms.

@@ -72,10 +72,11 @@ Item {
         anchors.left: icon.visible ? icon.right : parent.left
         anchors.leftMargin: icon.visible ? Style.space(10) : Style.space(14)
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, parent.width - x - Style.space(12))
+        width: Math.max(0, parent.width - x - Style.space(12) - subtext.width - Style.space(8))
       }
 
       Text {
+        id: subtext
         textFormat: Text.PlainText
         text: modelData.subtext || ""
         color: root.foreground

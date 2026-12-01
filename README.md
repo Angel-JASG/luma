@@ -31,7 +31,7 @@ omarchy restart shell   # los cambios de QML no se recargan solos con symlink
 ```bash
 luma                      # abre o cierra
 luma open '{"query":"cod"}'
-luma setup-keybind        # ALT + SPACE
+luma setup-keybind        # ALT + SPACE (si usas dictación en Omarchy, elige otro)
 luma setup-blur           # añade la regla de blur de Hyprland (pide confirmación)
 luma remove-blur
 luma doctor
@@ -43,7 +43,8 @@ en tu configuración.
 ## Vidrio, no humo
 
 El desenfoque de fondo lo hace Hyprland, porque un cliente Wayland no puede leer lo que hay
-detrás de él. `luma setup-blur` añade a `~/.config/hypr/looknfeel.lua` un bloque reversible que
+detrás de él. La ventana de Luma mide lo que mide la tarjeta, así que se desenfoca lo que queda
+detrás del vidrio y no el escritorio entero. `luma setup-blur` añade a `~/.config/hypr/looknfeel.lua` un bloque reversible que
 activa el vidrio esmerilado de Omarchy y una `layer_rule` para el namespace `luma`. Sobre eso,
 Luma dibuja su material: velo tintado, especular, filo de acento, barrido de luz y un cometa que
 recorre el borde. Sin blur, la tarjeta se vuelve opaca y se ve igual de intencional.

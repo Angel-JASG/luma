@@ -30,13 +30,6 @@ test("sin nada, inglés", () => {
   eq(Locale.pickLanguage(undefined), "en")
 })
 
-test("orden de catálogos", () => {
-  eq(Locale.catalogCodes("es-MX"), ["en", "es", "es-MX"])
-  eq(Locale.catalogCodes("es"), ["en", "es"])
-  eq(Locale.catalogCodes("en"), ["en"])
-  eq(Locale.catalogCodes(""), ["en"])
-})
-
 
 test("la traducción más específica gana", () => {
   const en = { "greeting.night": "Good night, %1", "only.en": "English only" }

@@ -35,16 +35,19 @@ QtObject {
   property FileView englishFile: FileView {
     path: stringsRoot.directory + "en.json"
     printErrors: false
+    watchChanges: true
   }
 
   property FileView baseFile: FileView {
     path: stringsRoot.baseLanguage === "en" ? "" : stringsRoot.directory + stringsRoot.baseLanguage + ".json"
     printErrors: false
+    watchChanges: true
   }
 
   property FileView languageFile: FileView {
     path: (stringsRoot.language === "en" || stringsRoot.language === stringsRoot.baseLanguage)
       ? "" : stringsRoot.directory + stringsRoot.language + ".json"
     printErrors: false
+    watchChanges: true
   }
 }

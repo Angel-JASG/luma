@@ -10,9 +10,9 @@ PLUGIN_ID="angel-jasg.luma"
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SELF_DIR/.." && pwd)"
 
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/luma"
-MARKER_FILE="$STATE_DIR/blur"
-HYPR_DIR="$HOME/.config/hypr"
+DEFAULT_KEYBIND="ALT + SPACE"
+
+HYPR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 LOOKNFEEL_FILE="$HYPR_DIR/looknfeel.lua"
 BINDINGS_FILE="$HYPR_DIR/bindings.lua"
 
@@ -23,22 +23,47 @@ BIND_END="-- <<< luma keybind"
 
 die() { echo "luma: $*" >&2; exit 1; }
 
+state_dir() { printf '%s/luma' "${XDG_STATE_HOME:-$HOME/.local/state}"; }
+marker_file() { printf '%s/blur' "$(state_dir)"; }
+
+# Mutating paths must be absolute before anything is written or deleted, or a
+# stray HOME="" would put the edits at the filesystem root.
+require_sane_env() {
+  [[ -n "${HOME:-}" && "$HOME" == /* ]] || die "HOME no es una ruta absoluta (HOME='${HOME:-}')"
+  [[ -z "${XDG_STATE_HOME:-}" || "$XDG_STATE_HOME" == /* ]] || die "XDG_STATE_HOME no es absoluto"
+  [[ -z "${XDG_CONFIG_HOME:-}" || "$XDG_CONFIG_HOME" == /* ]] || die "XDG_CONFIG_HOME no es absoluto"
+}
+
 require_shell() {
   command -v omarchy-shell >/dev/null 2>&1 || die "omarchy-shell no está en PATH"
 }
 
 backup() {
-  cp "$1" "$1.bak.$(date +%s)"
+  local file="$1" target
+  target="$file.bak.$(date +%s)"
+  [ -e "$target" ] && target="$target.$$"
+  cp "$file" "$target"
 }
 
-escape_re() {
-  printf '%s' "$1" | sed 's/[][\.*^$/]/\\&/g'
-}
-
-# Deletes a marker-delimited block, if present.
+# Deletes a marker-delimited block. Line numbers, not sed ranges: a range whose
+# end marker is missing would delete from the start marker to the end of file,
+# and that is the user's own Hyprland config.
 delete_block() {
   local file="$1" begin="$2" end="$3"
-  sed -i "/$(escape_re "$begin")/,/$(escape_re "$end")/d" "$file"
+  local begins ends
+  begins=$(grep -nxF -- "$begin" "$file" | cut -d: -f1 || true)
+  ends=$(grep -nxF -- "$end" "$file" | cut -d: -f1 || true)
+
+  local begin_count end_count
+  begin_count=$(printf '%s\n' "$begins" | grep -c . || true)
+  end_count=$(printf '%s\n' "$ends" | grep -c . || true)
+
+  if [ "$begin_count" -ne 1 ] || [ "$end_count" -ne 1 ] || [ "$ends" -le "$begins" ]; then
+    echo "⚠ bloque de Luma incompleto o desordenado en $file: no borro nada." >&2
+    return 1
+  fi
+
+  sed -i "${begins},${ends}d" "$file"
 }
 
 hypr_reload() {
@@ -53,8 +78,11 @@ hypr_reload() {
 }
 
 setup_blur() {
+  require_sane_env
   [ -f "$LOOKNFEEL_FILE" ] || die "no existe $LOOKNFEEL_FILE"
-  if grep -qF "$BLUR_BEGIN" "$LOOKNFEEL_FILE"; then
+  [ -L "$(marker_file)" ] && die "$(marker_file) es un symlink; no escribo ahí"
+
+  if grep -qF -- "$BLUR_BEGIN" "$LOOKNFEEL_FILE"; then
     echo "✓ Luma ya tiene su regla de blur en $LOOKNFEEL_FILE"
     return 0
   fi
@@ -70,9 +98,9 @@ Luma va a añadir este bloque al final de:
   hl.layer_rule({ match = { namespace = "^luma$" }, blur = true, ignore_alpha = 0.2 })
   $BLUR_END
 
-Activa el blur de Hyprland (afecta a cualquier superficie translúcida) y hace
-que lo que hay detrás de la tarjeta de Luma se vea borroso. Es reversible con
-'luma remove-blur'.
+Activa el vidrio esmerilado de Omarchy y desenfoca lo que queda detrás de la
+tarjeta. La ventana de Luma ocupa sólo la tarjeta, así que el resto del
+escritorio no se desenfoca. Reversible con 'luma remove-blur'.
 
 EOF
   read -r -p "¿Aplicar? [y/N] " answer
@@ -90,34 +118,35 @@ EOF
     echo "$BLUR_END"
   } >>"$LOOKNFEEL_FILE"
 
-  mkdir -p "$STATE_DIR"
-  echo "on" >"$MARKER_FILE"
+  mkdir -p "$(state_dir)"
+  echo "on" >"$(marker_file)"
   hypr_reload
   echo "✓ Blur activado. Luma ya se dibuja translúcido."
 }
 
 remove_blur() {
-  if [ -f "$LOOKNFEEL_FILE" ] && grep -qF "$BLUR_BEGIN" "$LOOKNFEEL_FILE"; then
+  require_sane_env
+  if [ -f "$LOOKNFEEL_FILE" ] && grep -qF -- "$BLUR_BEGIN" "$LOOKNFEEL_FILE"; then
     backup "$LOOKNFEEL_FILE"
-    delete_block "$LOOKNFEEL_FILE" "$BLUR_BEGIN" "$BLUR_END"
+    delete_block "$LOOKNFEEL_FILE" "$BLUR_BEGIN" "$BLUR_END" || return 1
     echo "✓ Regla de blur eliminada de $LOOKNFEEL_FILE"
   else
     echo "· No había regla de blur de Luma que quitar"
   fi
-  rm -f "$MARKER_FILE"
+  rm -f "$(marker_file)"
   hypr_reload
   echo "  Ojo: si otro ajuste tuyo activa decoration:blur, seguirá activo."
 }
 
 setup_keybind() {
-  local combo="${1:-ALT + SPACE}"
-  [[ "$combo" =~ ^[A-Za-z0-9\ _+]+$ ]] || die "combinación inválida: '$combo' (usa por ejemplo 'ALT + SPACE')"
+  require_sane_env
+  local combo="${1:-$DEFAULT_KEYBIND}"
+  [[ "$combo" =~ ^[A-Za-z0-9\ _+]+$ ]] || die "combinación inválida: '$combo' (usa por ejemplo '$DEFAULT_KEYBIND')"
   mkdir -p "$HYPR_DIR"
   [ -f "$BINDINGS_FILE" ] || : >"$BINDINGS_FILE"
 
-  if grep -qF "$BIND_BEGIN" "$BINDINGS_FILE"; then
-    backup "$BINDINGS_FILE"
-    delete_block "$BINDINGS_FILE" "$BIND_BEGIN" "$BIND_END"
+  if grep -qF -- "$BIND_BEGIN" "$BINDINGS_FILE"; then
+    delete_block "$BINDINGS_FILE" "$BIND_BEGIN" "$BIND_END" || return 1
   fi
 
   backup "$BINDINGS_FILE"
@@ -133,21 +162,34 @@ setup_keybind() {
 }
 
 remove_keybind() {
+  require_sane_env
   [ -f "$BINDINGS_FILE" ] || { echo "· No existe $BINDINGS_FILE"; return 0; }
-  if ! grep -qF "$BIND_BEGIN" "$BINDINGS_FILE"; then
+  if ! grep -qF -- "$BIND_BEGIN" "$BINDINGS_FILE"; then
     echo "· No había atajo de Luma que quitar"
     return 0
   fi
   backup "$BINDINGS_FILE"
-  delete_block "$BINDINGS_FILE" "$BIND_BEGIN" "$BIND_END"
+  delete_block "$BINDINGS_FILE" "$BIND_BEGIN" "$BIND_END" || return 1
   hypr_reload
   echo "✓ Atajo de Luma eliminado de $BINDINGS_FILE"
 }
 
 install_cli() {
+  require_sane_env
+  local target="$HOME/.local/bin/luma"
   mkdir -p "$HOME/.local/bin"
-  install -m 755 "$SELF_DIR/luma" "$HOME/.local/bin/luma"
-  echo "✓ CLI en $HOME/.local/bin/luma"
+
+  if [ -e "$target" ] && [ "$(readlink -f "$target")" = "$(readlink -f "$SELF_DIR/luma")" ]; then
+    echo "· Ya estás ejecutando $target"
+    return 0
+  fi
+  [ -L "$target" ] && die "$target es un symlink; no lo sobrescribo"
+  if [ -e "$target" ] && ! cmp -s "$SELF_DIR/luma" "$target"; then
+    die "$target ya existe y es distinto; muévelo o bórralo tú y vuelve a intentarlo"
+  fi
+
+  install -m 755 "$SELF_DIR/luma" "$target"
+  echo "✓ CLI en $target"
   case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
     *) echo "  Añade ~/.local/bin a tu PATH si aún no lo está." ;;
@@ -164,9 +206,9 @@ doctor() {
   printf "%-20s " "plugin listado"
   if omarchy-shell shell listPlugins 2>/dev/null | grep -q "$PLUGIN_ID"; then echo "sí"; else echo "no"; fi
   printf "%-20s " "blur"
-  if [ -f "$MARKER_FILE" ]; then echo "on"; else echo "off"; fi
+  if [ -f "$(marker_file)" ]; then echo "on"; else echo "off"; fi
   printf "%-20s " "atajo"
-  if grep -qF "$BIND_BEGIN" "$BINDINGS_FILE" 2>/dev/null; then echo "configurado"; else echo "no"; fi
+  if grep -qF -- "$BIND_BEGIN" "$BINDINGS_FILE" 2>/dev/null; then echo "configurado"; else echo "no"; fi
   printf "%-20s " "fd"
   if command -v fd >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
 }
@@ -181,19 +223,21 @@ Uso: luma [comando] [argumento]
   doctor                  Estado de la instalación.
   setup-blur              Añade la regla de blur de Hyprland (con confirmación).
   remove-blur             Quita esa regla.
-  setup-keybind [combo]   Añade el atajo global (por defecto: "ALT + SPACE").
+  setup-keybind [combo]   Añade el atajo global (por defecto: "$DEFAULT_KEYBIND").
+                          Si activas dictación en Omarchy (ALT+SPACE), usa otro combo.
   remove-keybind          Quita el atajo global.
   install-cli             Copia este script a ~/.local/bin.
 
 Ejemplos:
   luma
   luma open '{"query":"firefox"}'
-  luma setup-keybind "ALT + SPACE"
+  luma setup-keybind "SUPER + ALT + L"
 USAGE
 }
 
 verb="${1:-toggle}"
-payload="${2:-}"
+arg="${2-}"
+payload="${arg:-}"
 [ -z "$payload" ] && payload='{}'
 
 case "$verb" in
@@ -203,7 +247,7 @@ case "$verb" in
   doctor) doctor ;;
   setup-blur) setup_blur ;;
   remove-blur) remove_blur ;;
-  setup-keybind | install-keybind) setup_keybind "$payload" ;;
+  setup-keybind | install-keybind) setup_keybind "$arg" ;;
   remove-keybind | uninstall-keybind) remove_keybind ;;
   install-cli) install_cli ;;
   -h | --help | help) usage ;;
