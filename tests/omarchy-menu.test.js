@@ -51,11 +51,27 @@ test("json roto no revienta", () => {
 
 test("buscar por etiqueta traducida", () => {
   const parsed = OmarchyMenu.parseDefinition(JSONC)
-  const es = { "system.shutdown": { label: "Apagar" } }
-  eq(OmarchyMenu.search(parsed, es, "apagar", "es", ["apps"])[0].name, "Apagar")
-  eq(OmarchyMenu.search(parsed, es, "shutdown", "es", ["apps"]).length, 0)
-  eq(OmarchyMenu.search(parsed, {}, "shutdown", "en", ["apps"])[0].name, "Shutdown")
+  const es = { "system": { label: "Sistema" }, "system.shutdown": { label: "Apagar" } }
+  eq(OmarchyMenu.search(parsed, es, "apagar", "es", ["apps"])[0].name, "Sistema › Apagar")
+  // La etiqueta base (en inglés) también encuentra la fila: eso es lo que hace
+  // que "setup" siga funcionando con la interfaz en español.
+  eq(OmarchyMenu.search(parsed, es, "shutdown", "es", ["apps"])[0].name.indexOf("Apagar") !== -1, true)
+  eq(OmarchyMenu.search(parsed, {}, "shutdown", "en", ["apps"])[0].name, "System › Shutdown")
   eq(OmarchyMenu.search(parsed, es, "apa", "es", ["apps"]).length, 1)
+})
+
+test("los alias del menú también encuentran la fila", () => {
+  const parsed = OmarchyMenu.parseDefinition('{"setup":{"icon":"S","label":"Setup","aliases":["settings"]},"setup.wifi":{"label":"Wi-Fi","action":"x"}}')
+  const es = { "setup": { label: "Configurar" }, "setup.wifi": { label: "Wi-Fi" } }
+  eq(OmarchyMenu.search(parsed, es, "setup", "es", ["apps"]).length, 1)
+  eq(OmarchyMenu.search(parsed, es, "wifi", "es", ["apps"])[0].name, "Configurar › Wi-Fi")
+})
+
+test("buscar una sección devuelve el submenú", () => {
+  const parsed = OmarchyMenu.parseDefinition(JSONC)
+  const rows = OmarchyMenu.search(parsed, {}, "system", "en", ["apps"])
+  eq(rows.length, 1)
+  eq(rows[0].hasChildren, true)
 })
 
 test("una ruta no busca en el menú", () => {

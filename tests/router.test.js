@@ -52,4 +52,21 @@ test("búsqueda nunca ejecuta comandos", () => {
   eq(kind("$(whoami)"), "apps")
 })
 
+test("prefijo de shell, quicklinks, qr y color", () => {
+  eq(Router.classify("> neofetch", Calc).kind, "shell")
+  eq(Router.classify("> neofetch", Calc).command, "neofetch")
+  eq(Router.classify("@gh alpyr", Calc, { quicklinks: { "@gh": "https://github.com/" } }).kind, "quicklink")
+  eq(Router.classify("@nada", Calc, { quicklinks: {} }).kind, "apps")
+  eq(Router.classify("qr https://alpyr.net", Calc).payload, "https://alpyr.net")
+  eq(Router.classify("color", Calc).kind, "color")
+})
+
+test("unidades y horas", () => {
+  const Units = loadLibrary("core/Units.js")
+  const Time = loadLibrary("core/Timezones.js")
+  eq(Router.classify("5 km to miles", Calc, { units: Units }).kind, "units")
+  eq(Router.classify("time Tokyo", Calc, { time: Time }).kind, "time")
+  eq(Router.classify("setup.ts", Calc, { units: Units }).kind, "apps")
+})
+
 summary("router.test.js")

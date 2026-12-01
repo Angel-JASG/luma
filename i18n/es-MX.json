@@ -51,5 +51,17 @@
   "settings.section.providers": "Proveedores",
   "settings.section.about": "Acerca de",
   "settings.browser": "Navegador predeterminado",
-  "settings.agent": "Agente predeterminado"
+  "settings.agent": "Agente predeterminado",
+  "intent.units": "Unidades",
+  "intent.opensTerminal": "Se abre en una terminal",
+  "intent.qrHint": "Enter genera el QR y lo abre",
+  "intent.colorHint": "Enter toma un color de la pantalla",
+  "intent.colorPicker": "Color de pantalla",
+  "settings.feature.units": "Unidades",
+  "settings.feature.time": "Zonas horarias",
+  "settings.feature.quicklinks": "Quicklinks",
+  "settings.feature.shell": "Comandos de terminal",
+  "settings.feature.qr": "Generador de QR",
+  "settings.feature.color": "Selector de color",
+  "settings.closeHint": "Esc o ✕ cierran esta ventana"
 }

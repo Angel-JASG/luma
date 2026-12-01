@@ -21,6 +21,9 @@ import "core/Themes.js" as Themes
 import "core/Config.js" as Config
 import "core/System.js" as SystemTargets
 import "core/OmarchyMenu.js" as OmarchyMenu
+import "core/Units.js" as Units
+import "core/Timezones.js" as Timezones
+import "core/Quicklinks.js" as Quicklinks
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -287,6 +290,8 @@ Item {
 
   function featureKey(kind) {
     if (kind === "ai") return "agents"
+    if (kind === "quicklink") return "quicklinks"
+    if (kind === "menu") return "system"
     return kind
   }
 
@@ -299,7 +304,11 @@ Item {
     if (menuHits.length > 0 && Config.enabled(root.config, "system"))
       return { kind: "menu", query: text, rows: menuHits }
 
-    var next = Router.classify(text, Calc)
+    var next = Router.classify(text, Calc, {
+      quicklinks: root.config.quicklinks || ({}),
+      units: Units,
+      time: Timezones
+    })
     if (next.kind !== "apps" && !Config.enabled(root.config, root.featureKey(next.kind)))
       return { kind: "apps", query: text }
 
@@ -328,8 +337,15 @@ Item {
     if (next.kind === "menu") {
       root.appRows = []
       root.fileRows = []
-      root.menuStack = ["root"]
-      root.rows = next.rows && next.rows.length > 0 ? next.rows : root.menuRows(["root"])
+      // Keep the current level: a background reload of the menu files must not
+      // bounce you back to the root while you are inside a submenu.
+      if (root.menuStack.length === 0) root.menuStack = ["root"]
+      // Inside a submenu the level wins over the query: otherwise a background
+      // reclassify would replace the submenu with the search results again.
+      var searching = root.menuStack.length <= 1 && String(next.query).trim().length > 0
+        && !/^(menu|menú|m)$/i.test(String(next.query).trim())
+      root.rows = searching && next.rows && next.rows.length > 0
+        ? next.rows : root.menuRows(root.menuStack)
       root.selectedIndex = 0
       root.updatePreview()
       return
@@ -349,6 +365,7 @@ Item {
       root.rows = []
       root.selectedIndex = 0
       if (next.kind === "currency") root.ensureRates()
+      if (next.kind === "time") root.lookupTime(next.zone)
       root.updatePreview()
       return
     }
@@ -628,6 +645,12 @@ Item {
     root.saveConfig()
   }
 
+  function makeQr(payload) {
+    var path = root.cacheDir + "/qr.png"
+    qrProbe.command = ["qrencode", "-o", path, "-s", "8", "-m", "2", payload]
+    qrProbe.running = true
+  }
+
   function saveConfig() {
     root.writingConfig = true
     userConfigFile.setText(JSON.stringify(root.config, null, 2) + "\n")
@@ -760,6 +783,42 @@ Item {
       return
     }
 
+    if (it.kind === "units") {
+      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "time" && root.timeNow.length > 0) {
+      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "quicklink") {
+      Quickshell.execDetached(["xdg-open", it.url])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "shell") {
+      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "qr") {
+      root.makeQr(it.payload)
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "color") {
+      Quickshell.execDetached(["hyprpicker", "-a"])
+      root.finishClose()
+      return
+    }
+
     if (it.kind === "web") {
       var command = it.private ? root.privateCommand(it.url) : null
       Quickshell.execDetached(command ? command : ["xdg-open", it.url])
@@ -782,6 +841,15 @@ Item {
       if (flags[list[i]]) return [list[i], flags[list[i]], url]
     }
     return null
+  }
+
+  property string timeNow: ""
+
+  function lookupTime(zone) {
+    root.timeNow = ""
+    timeProbe.target = zone
+    timeProbe.command = ["env", "TZ=" + zone, "date", "+%H:%M"]
+    timeProbe.running = true
   }
 
   function ensureRates() {
@@ -819,6 +887,12 @@ Item {
 
   function previewGlyph() {
     var kind = root.intent.kind
+    if (kind === "units") return "󰇜"
+    if (kind === "time") return "󰥔"
+    if (kind === "quicklink") return "󰌷"
+    if (kind === "shell") return "❯"
+    if (kind === "qr") return "▦"
+    if (kind === "color") return "󰃉"
     if (kind === "calc") return "󰃬"
     if (kind === "currency") return "$"
     if (kind === "web") return "󰖟"
@@ -828,6 +902,12 @@ Item {
 
   function previewTitle() {
     var it = root.intent
+    if (it.kind === "units") return it.amount + " " + it.from + " → " + it.to
+    if (it.kind === "time") return it.city
+    if (it.kind === "quicklink") return it.alias
+    if (it.kind === "shell") return it.command
+    if (it.kind === "qr") return it.payload
+    if (it.kind === "color") return strings.t("intent.colorPicker")
     if (it.kind === "calc") return it.expression
     if (it.kind === "currency") return Currency.formatAmount(it.amount) + " " + it.from
     if (it.kind === "web") return it.query
@@ -837,11 +917,53 @@ Item {
 
   function previewSubtitle() {
     var it = root.intent
+    if (it.kind === "units") return strings.t("intent.units") + " · " + strings.t("intent.enterCopies")
+    if (it.kind === "time") return it.zone
+    if (it.kind === "quicklink") return it.url
+    if (it.kind === "shell") return strings.t("intent.opensTerminal")
+    if (it.kind === "qr") return strings.t("intent.qrHint")
+    if (it.kind === "color") return strings.t("intent.colorHint")
     if (it.kind === "calc") return strings.t("intent.calculator") + " · " + strings.t("intent.enterCopies")
     if (it.kind === "currency") {
       var rate = root.ratesDate.length > 0 ? strings.t("intent.rate").replace("%1", root.ratesDate) : ""
       return "→ " + it.to + (rate.length > 0 ? " · " + rate : "")
     }
+    if (it.kind === "units") {
+      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "time" && root.timeNow.length > 0) {
+      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "quicklink") {
+      Quickshell.execDetached(["xdg-open", it.url])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "shell") {
+      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "qr") {
+      root.makeQr(it.payload)
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "color") {
+      Quickshell.execDetached(["hyprpicker", "-a"])
+      root.finishClose()
+      return
+    }
+
     if (it.kind === "web") {
       var browser = root.browserName.length > 0 ? root.browserName : strings.t("intent.defaultBrowser")
       if (it.private) {
@@ -862,11 +984,53 @@ Item {
 
   function previewValue() {
     var it = root.intent
+    if (it.kind === "units") return Units.format(it.value) + " " + it.to
+    if (it.kind === "time") return root.timeNow.length > 0 ? root.timeNow : "…"
+    if (it.kind === "quicklink") {
+      var host = String(it.url).match(/^https?:\/\/([^\/]+)/)
+      return host ? host[1] : ""
+    }
     if (it.kind === "calc") return "= " + it.text
     if (it.kind === "currency") {
       if (isNaN(root.converted)) return root.ratesError.length > 0 ? root.ratesError : "…"
       return Currency.formatAmount(root.converted) + " " + it.to
     }
+    if (it.kind === "units") {
+      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "time" && root.timeNow.length > 0) {
+      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "quicklink") {
+      Quickshell.execDetached(["xdg-open", it.url])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "shell") {
+      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "qr") {
+      root.makeQr(it.payload)
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "color") {
+      Quickshell.execDetached(["hyprpicker", "-a"])
+      root.finishClose()
+      return
+    }
+
     if (it.kind === "web") {
       var match = String(it.url || "").match(/^https?:\/\/([^\/]+)/)
       return match ? match[1] : ""
@@ -887,6 +1051,42 @@ Item {
 
   function providerIconSource() {
     var it = root.intent
+    if (it.kind === "units") {
+      Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "time" && root.timeNow.length > 0) {
+      Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "quicklink") {
+      Quickshell.execDetached(["xdg-open", it.url])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "shell") {
+      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "qr") {
+      root.makeQr(it.payload)
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "color") {
+      Quickshell.execDetached(["hyprpicker", "-a"])
+      root.finishClose()
+      return
+    }
+
     if (it.kind === "web") {
       if (it.provider === "brave") return Quickshell.iconPath("brave-desktop", true)
       if (it.provider === "google") return Quickshell.iconPath("google-chrome", true)
@@ -1148,6 +1348,24 @@ Item {
   }
 
   Process {
+    id: timeProbe
+    property string target: ""
+    stdout: StdioCollector { id: timeOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || timeProbe.target !== root.intent.zone) return
+      root.timeNow = String(timeOut.text).trim()
+    }
+  }
+
+  Process {
+    id: qrProbe
+    onExited: function(code) {
+      if (code !== 0) return
+      Quickshell.execDetached(["xdg-open", root.cacheDir + "/qr.png"])
+    }
+  }
+
+  Process {
     id: themeListProbe
     command: ["omarchy", "theme", "list"]
     running: true
@@ -1289,6 +1507,47 @@ Item {
       color: root.foreground
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.heading
+    }
+
+    Rectangle {
+      id: closeButton
+      x: settingsWindow.implicitWidth - width - Style.space(18)
+      y: Style.space(16)
+      width: Style.space(30)
+      height: width
+      radius: width / 2
+      color: closeHover.containsMouse ? Util.alpha(root.foreground, 0.14) : "transparent"
+      border.width: 1
+      border.color: Util.alpha(root.foreground, 0.16)
+
+      Text {
+        anchors.centerIn: parent
+        textFormat: Text.PlainText
+        text: "✕"
+        color: root.foreground
+        opacity: 0.8
+        font.family: Style.font.menuFamily
+        font.pixelSize: Style.font.body
+      }
+
+      MouseArea {
+        id: closeHover
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.closeSettings()
+      }
+    }
+
+    Text {
+      x: Style.space(28)
+      y: settingsWindow.implicitHeight - Style.space(30)
+      textFormat: Text.PlainText
+      text: strings.t("settings.closeHint")
+      color: root.foreground
+      opacity: 0.35
+      font.family: Style.font.menuFamily
+      font.pixelSize: Style.font.caption
     }
 
     // Sidebar

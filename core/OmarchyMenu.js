@@ -84,16 +84,33 @@ var ICON_FALLBACK = {
   "learn": "\u{f01a7}"
 }
 
+function ancestorIcon(id, definition) {
+  var path = String(id || "")
+  while (path.indexOf(".") !== -1) {
+    path = path.slice(0, path.lastIndexOf("."))
+    var node = definition ? definition[path] : null
+    if (node && typeof node.icon === "string" && node.icon.length > 0) return node.icon
+  }
+  return ""
+}
+
+function breadcrumb(id, definition, translations, lang) {
+  var parts = []
+  var path = String(id || "")
+  while (path.indexOf(".") !== -1) {
+    path = path.slice(0, path.lastIndexOf("."))
+    if (definition[path]) parts.unshift(labelFor(path, definition[path], translations, lang))
+  }
+  return parts.join(" › ")
+}
+
 function iconFor(entry, id, definition) {
   if (entry && typeof entry.icon === "string" && entry.icon.length > 0) return entry.icon
 
   if (id && ICON_FALLBACK[id]) return ICON_FALLBACK[id]
 
-  if (id && id.indexOf(".") !== -1) {
-    var parentId = id.slice(0, id.lastIndexOf("."))
-    var parent = definition ? definition[parentId] : null
-    if (parent && typeof parent.icon === "string" && parent.icon.length > 0) return parent.icon
-  }
+  var inherited = ancestorIcon(id, definition)
+  if (inherited.length > 0) return inherited
 
   return "\u{f0542}"
 }
@@ -144,7 +161,7 @@ function rowsFor(definition, translations, path, lang, skip) {
       name: labelFor(child.id, entry, translations, lang),
       subtext: "",
       icon: "",
-      glyph: iconFor(entry, id, definition),
+      glyph: iconFor(entry, child.id, definition),
       hasChildren: child.hasChildren && entry.action === undefined && !entry.provider,
       action: typeof entry.action === "string" ? entry.action : "",
       target: typeof entry.target === "string" ? entry.target : "",
@@ -170,25 +187,40 @@ function search(definition, translations, query, lang, skip) {
     if (skip && skip.indexOf(id) !== -1) continue
     var entry = definition[id] || {}
     var action = typeof entry.action === "string" ? entry.action : ""
-    if (action.length === 0) continue
+    var hasChildren = false
+    for (var other in definition) {
+      if (other.indexOf(id + ".") === 0) { hasChildren = true; break }
+    }
+    if (action.length === 0 && !hasChildren) continue
 
     var label = labelFor(id, entry, translations, lang)
-    var normalized = String(label).toLowerCase()
-    var score = normalized === text ? 100 : normalized.indexOf(text) === 0 ? 80
-      : normalized.indexOf(text) !== -1 ? 50 : -1
-    if (score < 0) continue
+    var candidates = [String(label).toLowerCase()]
+    if (typeof entry.label === "string") candidates.push(entry.label.toLowerCase())
+    if (Array.isArray(entry.aliases)) {
+      for (var a = 0; a < entry.aliases.length; a++)
+        candidates.push(String(entry.aliases[a]).toLowerCase())
+    }
+    var leaf = id.indexOf(".") !== -1 ? id.slice(id.lastIndexOf(".") + 1) : id
+    candidates.push(leaf.toLowerCase())
 
-    var parent = id.indexOf(".") !== -1 ? id.slice(0, id.lastIndexOf(".")).split(".").pop() : ""
-    var parentLabel = parent ? labelFor(parent, definition[parent] || {}, translations, lang) : ""
+    var score = -1
+    for (var c = 0; c < candidates.length; c++) {
+      var value = candidates[c]
+      if (value === text) { score = 100; break }
+      if (value.indexOf(text) === 0) score = Math.max(score, 80)
+      else if (value.indexOf(text) !== -1) score = Math.max(score, 50)
+    }
+    if (score < 0) continue
 
     rows.push({
       kind: "menu",
       id: "menu:" + id,
-      name: label,
-      subtext: parentLabel,
+      name: (breadcrumb(id, definition, translations, lang).length > 0
+        ? breadcrumb(id, definition, translations, lang) + " › " : "") + label,
+      subtext: "",
       icon: "",
       glyph: iconFor(entry, id, definition),
-      hasChildren: false,
+      hasChildren: hasChildren,
       action: action,
       target: "",
       provider: ""

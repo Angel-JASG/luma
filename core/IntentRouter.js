@@ -88,15 +88,60 @@ function agentIntent(text) {
 
 // `calc` is passed in so this module stays free of the evaluator's imports and
 // the router can be tested on its own.
-function classify(text, calc) {
+function shellIntent(text) {
+  var match = String(text).trim().match(/^>\s*(.+)$/)
+  if (!match) return null
+  var command = match[1].trim()
+  if (command.length === 0) return null
+  return { kind: "shell", command: command }
+}
+
+function quicklinkIntent(text, links) {
+  var match = String(text).trim().match(/^@([A-Za-z0-9._-]+)(?:\s+(.+))?$/)
+  if (!match) return null
+  var alias = "@" + match[1].toLowerCase()
+  if (!links || typeof links[alias] !== "string" || links[alias].length === 0) return null
+  return { kind: "quicklink", alias: alias, url: links[alias], rest: match[2] ? String(match[2]).trim() : "" }
+}
+
+function qrIntent(text) {
+  var match = String(text).trim().match(/^qr\s+(.+)$/i)
+  if (!match) return null
+  return { kind: "qr", payload: match[1].trim() }
+}
+
+function colorIntent(text) {
+  return /^(color|colorpicker|color picker|color de pantalla)$/i.test(String(text).trim())
+    ? { kind: "color" } : null
+}
+
+function classify(text, calc, options) {
   var source = String(text === undefined || text === null ? "" : text).trim()
   if (source.length === 0) return { kind: "apps", query: "" }
 
   var agent = agentIntent(source)
   if (agent) return agent
 
+  var shell = shellIntent(source)
+  if (shell) return shell
+
+  var quicklink = quicklinkIntent(source, options && options.quicklinks)
+  if (quicklink) return quicklink
+
+  var qr = qrIntent(source)
+  if (qr) return qr
+
+  var color = colorIntent(source)
+  if (color) return color
+
   var web = webIntent(source)
   if (web) return web
+
+  var units = options && options.units ? options.units.parse(source) : null
+  if (units) return units
+
+  var time = options && options.time ? options.time.parse(source) : null
+  if (time) return time
 
   var currency = currencyIntent(source)
   if (currency) return currency
@@ -112,6 +157,10 @@ function classify(text, calc) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     classify: classify,
+    shellIntent: shellIntent,
+    quicklinkIntent: quicklinkIntent,
+    qrIntent: qrIntent,
+    colorIntent: colorIntent,
     currencyIntent: currencyIntent,
     webIntent: webIntent,
     agentIntent: agentIntent,

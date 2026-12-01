@@ -19,6 +19,9 @@ node tests/highlight.test.js
 node tests/themes.test.js
 node tests/config.test.js
 node tests/system.test.js
+node tests/units.test.js
+node tests/timezones.test.js
+node tests/quicklinks.test.js
 node tests/borderpath.test.js
 
 echo

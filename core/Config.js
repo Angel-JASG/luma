@@ -4,7 +4,8 @@
 // Features can be turned off one by one; a disabled feature never classifies,
 // so its provider is unreachable rather than hidden after the fact.
 
-var FEATURES = ["files", "previews", "calc", "currency", "web", "agents", "system"]
+var FEATURES = ["files", "previews", "calc", "currency", "units", "time", "quicklinks",
+  "shell", "qr", "color", "web", "agents", "system"]
 
 var DEFAULTS = {
   theme: "glass",
@@ -13,6 +14,7 @@ var DEFAULTS = {
   agent: "default",
   browser: "",
   themes: {},
+  quicklinks: {},
   features: { files: true, previews: true, calc: true, currency: true, web: true, agents: true, system: true }
 }
 
@@ -24,6 +26,7 @@ function defaults() {
     agent: DEFAULTS.agent,
     browser: DEFAULTS.browser,
     themes: {},
+    quicklinks: {},
     features: {}
   }
   for (var i = 0; i < FEATURES.length; i++) copy.features[FEATURES[i]] = true
@@ -46,6 +49,12 @@ function merge(raw) {
   if (typeof parsed.animations === "boolean") config.animations = parsed.animations
   if (typeof parsed.agent === "string") config.agent = parsed.agent
   if (typeof parsed.browser === "string") config.browser = parsed.browser
+  if (parsed.quicklinks && typeof parsed.quicklinks === "object") {
+    for (var alias in parsed.quicklinks) {
+      if (typeof parsed.quicklinks[alias] === "string" && alias.charAt(0) === "@")
+        config.quicklinks[alias.toLowerCase()] = parsed.quicklinks[alias]
+    }
+  }
   if (parsed.themes && typeof parsed.themes === "object") {
     for (var preset in parsed.themes) {
       var value = parsed.themes[preset]

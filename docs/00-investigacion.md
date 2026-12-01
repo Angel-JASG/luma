@@ -326,3 +326,11 @@ Si algún día se quiere refracción real, el camino es un plugin de compositor,
   exportado, las pruebas escriben en la config real. Desexportarlo en los tests.
 - Los catálogos i18n se leen de más específico a menos; leerlos al revés hace que el inglés
   tape siempre la traducción.
+
+## 10. Deuda conocida (para no perderla)
+
+- **Submenú tras búsqueda**: al buscar una sección (`setup` → *Configurar*) y pulsar Enter, la lista
+  vuelve a la raíz en vez de abrir el submenú. La capa de datos está probada (`rowsFor(["root",
+  "setup"])` devuelve los hijos), así que el fallo está en el estado del QML: el reencuadre por
+  `menuStack` y la reclasificación asíncrona al recargar los ficheros del menú se pisan. Se ve en
+  la captura de la sesión; es lo primero a arreglar.
