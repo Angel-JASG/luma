@@ -73,7 +73,7 @@ Item {
   property bool writingConfig: false
   property var menuDefinition: ({})
   property var menuTranslations: ({})
-  readonly property var theme: Themes.resolve(root.config.theme || root.themeId)
+  readonly property var theme: Themes.resolve(root.config.theme || root.themeId, root.config.themes)
   readonly property bool previewAllowed: root.config.preview !== "off"
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
@@ -578,6 +578,13 @@ Item {
     { field: "features.system", labelKey: "settings.feature.system", values: [true, false] }
   ]
   property int settingsIndex: 0
+  property int settingsSection: 0
+  readonly property var settingsSections: ["appearance", "features", "providers", "about"]
+  readonly property var presetIds: {
+    var ids = []
+    for (var key in root.config.themes) ids.push(key)
+    return ids
+  }
 
   function settingValue(spec) {
     if (!spec) return ""
@@ -585,6 +592,46 @@ Item {
       return Config.enabled(root.config, spec.field.split(".")[1]) ? "on" : "off"
     var value = root.config[spec.field]
     return value === true ? "on" : value === false ? "off" : String(value)
+  }
+
+  function themeCardIds() {
+    return ["glass", "graphite"].concat(root.presetIds)
+  }
+
+  function applyTheme(id) {
+    var config = Config.merge(JSON.stringify(root.config))
+    config.theme = id
+    root.config = config
+    root.saveConfig()
+  }
+
+  function duplicateTheme() {
+    var base = root.config.theme
+    var name = "preset-" + (root.presetIds.length + 1)
+    var config = Config.merge(JSON.stringify(root.config))
+    config.themes[name] = {
+      base: (base === "glass" || base === "graphite") ? base : "glass",
+      name: name,
+      overrides: Themes.snapshot(root.theme)
+    }
+    config.theme = name
+    root.config = config
+    root.saveConfig()
+  }
+
+  function deleteTheme(id) {
+    if (!root.config.themes[id]) return
+    var config = Config.merge(JSON.stringify(root.config))
+    delete config.themes[id]
+    if (config.theme === id) config.theme = "glass"
+    root.config = config
+    root.saveConfig()
+  }
+
+  function saveConfig() {
+    root.writingConfig = true
+    userConfigFile.setText(JSON.stringify(root.config, null, 2) + "\n")
+    configWriteTimer.restart()
   }
 
   function cycleSettingAt(index) {
@@ -603,9 +650,7 @@ Item {
     else config[spec.field] = next
 
     root.config = config
-    root.writingConfig = true
-    userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
-    configWriteTimer.restart()
+    root.saveConfig()
   }
 
   function menuRows(path) {
@@ -659,6 +704,7 @@ Item {
     root.fileRows = []
     root.rows = []
     root.settingsIndex = 0
+    root.settingsSection = 0
     root.selectedIndex = 0
     root.updatePreview()
   }
@@ -689,9 +735,7 @@ Item {
     else config[row.field] = next
 
     root.config = config
-    root.writingConfig = true
-    userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
-    configWriteTimer.restart()
+    root.saveConfig()
     root.rows = root.settingsRows()
     root.selectedIndex = Apps.clampIndex(index, root.rows.length)
   }
@@ -1206,6 +1250,447 @@ Item {
 
   // ------------------------------------------------------------------- ui
 
+  // ---------------------------------------------------------------- settings
+  // A separate window, not a list inside the launcher: it has its own sidebar,
+  // live theme gallery and room to grow.
+  PanelWindow {
+    id: settingsWindow
+
+    visible: root.settingsOpen && !!root.targetScreen
+    screen: root.targetScreen
+    implicitWidth: Math.min(Style.space(1000), Math.round(root.screenWidth * 0.72))
+    implicitHeight: Math.min(Style.space(620), Math.round(root.screenHeight * 0.74))
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; left: true }
+    margins {
+      top: Math.max(0, Math.round((root.screenHeight - settingsWindow.implicitHeight) / 2))
+      left: Math.max(0, Math.round((root.screenWidth - settingsWindow.implicitWidth) / 2))
+    }
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.namespace: "luma-settings"
+
+    Rectangle {
+      anchors.fill: parent
+      radius: root.cornerRadius
+      color: root.blurEnabled
+        ? Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor : root.mix(Commons.Color.background, Commons.Color.foreground, 0.12), 0.92)
+        : root.surfaceColor
+      border.width: 1
+      border.color: Util.alpha(root.foreground, root.theme.borderAlpha)
+    }
+
+    Text {
+      x: Style.space(28)
+      y: Style.space(22)
+      textFormat: Text.PlainText
+      text: strings.t("settings.title")
+      color: root.foreground
+      font.family: Style.font.menuFamily
+      font.pixelSize: Style.font.heading
+    }
+
+    // Sidebar
+    Column {
+      x: Style.space(24)
+      y: Style.space(64)
+      width: Style.space(190)
+      spacing: Style.space(2)
+
+      Repeater {
+        model: root.settingsSections.length
+
+        delegate: Rectangle {
+          required property int index
+          readonly property string key: root.settingsSections[index]
+
+          width: Style.space(190)
+          height: Style.space(38)
+          radius: Style.space(8)
+          color: root.settingsSection === index ? Util.alpha(root.foreground, 0.10) : "transparent"
+
+          Text {
+            x: Style.space(12)
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: strings.t("settings.section." + key)
+            color: root.settingsSection === index ? root.accent : root.foreground
+            opacity: root.settingsSection === index ? 1 : 0.7
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.body
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.settingsSection = index
+          }
+        }
+      }
+    }
+
+    // Content
+    Item {
+      id: settingsContent
+      x: Style.space(230)
+      y: Style.space(64)
+      width: settingsWindow.implicitWidth - x - Style.space(28)
+      height: settingsWindow.implicitHeight - y - Style.space(28)
+
+      // -------------------------------------------------- appearance
+      Column {
+        width: settingsContent.width
+        spacing: Style.space(14)
+        visible: root.settingsSection === 0
+
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("settings.gallery")
+          color: root.foreground
+          opacity: 0.5
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+        }
+
+        Grid {
+          width: parent.width
+          columns: 3
+          spacing: Style.space(12)
+
+          Repeater {
+            model: root.themeCardIds()
+
+            delegate: Rectangle {
+              required property string modelData
+              readonly property var cardTheme: Themes.resolve(modelData, root.config.themes)
+              readonly property bool current: root.config.theme === modelData
+
+              width: Math.floor((settingsContent.width - Style.space(24)) / 3)
+              height: Style.space(96)
+              radius: Style.space(12)
+              color: Util.alpha(Commons.Color.background, 0.6)
+              border.width: current ? 2 : 1
+              border.color: current ? root.accent : Util.alpha(root.foreground, 0.12)
+
+              Rectangle {
+                x: Style.space(10)
+                y: Style.space(10)
+                width: parent.width - Style.space(20)
+                height: Style.space(42)
+                radius: Style.space(8)
+                color: Util.alpha(root.mix(Commons.Color.background, Commons.Color.foreground, cardTheme.surfaceTint),
+                  cardTheme.surfaceAlpha > 0.9 ? 0.95 : 0.55)
+                border.width: 1
+                border.color: Util.alpha(root.foreground, cardTheme.borderAlpha)
+              }
+
+              Text {
+                x: Style.space(12)
+                y: Style.space(58)
+                textFormat: Text.PlainText
+                text: modelData
+                color: root.foreground
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.body
+              }
+
+              Text {
+                x: Style.space(12)
+                y: Style.space(74)
+                textFormat: Text.PlainText
+                text: cardTheme.id === modelData ? strings.t("settings.themeActive") : ""
+                visible: current
+                color: root.accent
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.applyTheme(modelData)
+                onPressAndHold: root.deleteTheme(modelData)
+              }
+            }
+          }
+        }
+
+        Row {
+          spacing: Style.space(10)
+
+          Rectangle {
+            width: Style.space(180)
+            height: Style.space(34)
+            radius: Style.space(8)
+            color: Util.alpha(root.foreground, 0.10)
+            Text {
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: strings.t("settings.duplicate")
+              color: root.accent
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+            }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.duplicateTheme() }
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: strings.t("settings.deleteHint")
+            color: root.foreground
+            opacity: 0.35
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.caption
+          }
+        }
+
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("settings.previewMode")
+          color: root.foreground
+          opacity: 0.5
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+        }
+
+        Row {
+          spacing: Style.space(8)
+
+          Repeater {
+            model: ["expand", "fixed", "off"]
+
+            delegate: Rectangle {
+              required property string modelData
+              readonly property bool active: root.config.preview === modelData
+
+              width: Style.space(110)
+              height: Style.space(32)
+              radius: Style.space(8)
+              color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
+              border.width: 1
+              border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: modelData
+                color: active ? root.accent : root.foreground
+                opacity: active ? 1 : 0.7
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                  var config = Config.merge(JSON.stringify(root.config))
+                  config.preview = modelData
+                  root.config = config
+                  root.saveConfig()
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // -------------------------------------------------- features
+      Column {
+        width: settingsContent.width
+        spacing: Style.space(4)
+        visible: root.settingsSection === 1
+
+        Repeater {
+          model: Config.FEATURES
+
+          delegate: Row {
+            required property string modelData
+            readonly property bool on: Config.enabled(root.config, modelData)
+
+            width: settingsContent.width
+            height: Style.space(38)
+            spacing: Style.space(10)
+
+            Text {
+              width: settingsContent.width - Style.space(80)
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: strings.t("settings.feature." + modelData)
+              color: root.foreground
+              opacity: 0.92
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.body
+            }
+
+            Rectangle {
+              width: Style.space(52)
+              height: Style.space(24)
+              radius: height / 2
+              color: parent.on ? Util.alpha(root.accent, 0.55) : Util.alpha(root.foreground, 0.12)
+
+              Rectangle {
+                width: Style.space(18)
+                height: width
+                radius: width / 2
+                y: Style.space(3)
+                x: parent.parent.on ? parent.width - width - Style.space(3) : Style.space(3)
+                color: root.foreground
+
+                Behavior on x { NumberAnimation { duration: root.motion(120) } }
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                  var config = Config.merge(JSON.stringify(root.config))
+                  config.features[parent.parent.modelData] = !parent.parent.on
+                  root.config = config
+                  root.saveConfig()
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // -------------------------------------------------- providers
+      Column {
+        width: settingsContent.width
+        spacing: Style.space(16)
+        visible: root.settingsSection === 2
+
+        Column {
+          spacing: Style.space(4)
+          Text {
+            textFormat: Text.PlainText
+            text: strings.t("settings.browser")
+            color: root.foreground
+            opacity: 0.5
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.caption
+          }
+          Row {
+            spacing: Style.space(8)
+            Repeater {
+              model: ["", "brave", "chromium", "google-chrome", "firefox"]
+              delegate: Rectangle {
+                required property string modelData
+                readonly property bool active: root.config.browser === modelData
+                width: Style.space(96)
+                height: Style.space(30)
+                radius: Style.space(8)
+                color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
+                border.width: 1
+                border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
+                Text {
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: modelData.length === 0 ? "auto" : modelData
+                  color: active ? root.accent : root.foreground
+                  opacity: active ? 1 : 0.7
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: Style.font.caption
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: {
+                    var config = Config.merge(JSON.stringify(root.config))
+                    config.browser = modelData
+                    root.config = config
+                    root.saveConfig()
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        Column {
+          spacing: Style.space(4)
+          Text {
+            textFormat: Text.PlainText
+            text: strings.t("settings.agent")
+            color: root.foreground
+            opacity: 0.5
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.caption
+          }
+          Row {
+            spacing: Style.space(8)
+            Repeater {
+              model: ["default", "opencode", "claude", "codex", "pi"]
+              delegate: Rectangle {
+                required property string modelData
+                readonly property bool active: root.config.agent === modelData
+                width: Style.space(96)
+                height: Style.space(30)
+                radius: Style.space(8)
+                color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
+                border.width: 1
+                border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
+                Text {
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: modelData
+                  color: active ? root.accent : root.foreground
+                  opacity: active ? 1 : 0.7
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: Style.font.caption
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: {
+                    var config = Config.merge(JSON.stringify(root.config))
+                    config.agent = modelData
+                    root.config = config
+                    root.saveConfig()
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // -------------------------------------------------- about
+      Column {
+        width: settingsContent.width
+        spacing: Style.space(8)
+        visible: root.settingsSection === 3
+
+        Text {
+          textFormat: Text.PlainText
+          text: "Luma 0.1.0"
+          color: root.foreground
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.title
+        }
+        Text {
+          textFormat: Text.PlainText
+          text: "MIT · Angel-JASG · plugin de Omarchy"
+          color: root.foreground
+          opacity: 0.55
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+        }
+        Text {
+          textFormat: Text.PlainText
+          text: "~/.config/luma/config.json"
+          color: root.accent
+          opacity: 0.8
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+        }
+      }
+    }
+  }
+
   PanelWindow {
     id: panel
 
@@ -1420,67 +1905,6 @@ Item {
           }
           onActivated: function(index) { root.activate(index) }
           onHovered: function(index) { root.selectIndex(index) }
-        }
-
-        // Settings view: static rows, no model indirection.
-        Item {
-          id: settingsPanel
-          visible: root.settingsOpen
-          x: 0
-          y: field.height + root.listGap
-          width: body.leftWidth
-          height: root.settingsHeight
-
-          Column {
-            width: parent.width
-            spacing: 0
-
-            Repeater {
-              model: root.settingsSpec.length
-
-              delegate: Rectangle {
-                required property int index
-                readonly property var spec: root.settingsSpec[index]
-                readonly property bool hasCursor: index === root.settingsIndex
-
-                width: settingsPanel.width
-                height: Style.space(40)
-                radius: Style.space(9)
-                color: hasCursor ? Util.alpha(root.foreground, 0.13) : "transparent"
-                border.width: hasCursor ? 1 : 0
-                border.color: Util.alpha(root.accent, 0.30)
-
-                Text {
-                  x: Style.space(14)
-                  anchors.verticalCenter: parent.verticalCenter
-                  textFormat: Text.PlainText
-                  text: strings.t(spec.labelKey)
-                  color: root.foreground
-                  opacity: 0.92
-                  font.family: Style.font.menuFamily
-                  font.pixelSize: Style.font.body
-                }
-
-                Text {
-                  anchors.right: parent.right
-                  anchors.rightMargin: Style.space(14)
-                  anchors.verticalCenter: parent.verticalCenter
-                  textFormat: Text.PlainText
-                  text: root.settingValue(spec)
-                  color: root.accent
-                  font.family: Style.font.menuFamily
-                  font.pixelSize: Style.font.caption
-                }
-
-                MouseArea {
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: { root.settingsIndex = index; root.cycleSettingAt(index) }
-                }
-              }
-            }
-          }
         }
 
         Rectangle {

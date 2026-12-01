@@ -95,7 +95,7 @@ Luma va a añadir este bloque al final de:
   $BLUR_BEGIN
   require("default.hypr.glass")()
 
-  hl.layer_rule({ match = { namespace = "^luma$" }, blur = true, ignore_alpha = 0.2 })
+  hl.layer_rule({ match = { namespace = "^(luma|luma-settings)$" }, blur = true, ignore_alpha = 0.2 })
   $BLUR_END
 
 Activa el vidrio esmerilado de Omarchy y desenfoca lo que queda detrás de la
@@ -114,7 +114,7 @@ EOF
     echo ""
     echo "$BLUR_BEGIN"
     echo 'require("default.hypr.glass")()'
-    echo 'hl.layer_rule({ match = { namespace = "^luma$" }, blur = true, ignore_alpha = 0.2 })'
+    echo 'hl.layer_rule({ match = { namespace = "^(luma|luma-settings)$" }, blur = true, ignore_alpha = 0.2 })'
     echo "$BLUR_END"
   } >>"$LOOKNFEEL_FILE"
 

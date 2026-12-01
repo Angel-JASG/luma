@@ -40,5 +40,16 @@
   "settings.feature.web": "Web search",
   "settings.feature.agents": "Agents",
   "settings.feature.system": "System actions",
-  "intent.privateWindow": "private window in %1"
+  "intent.privateWindow": "private window in %1",
+  "settings.gallery": "Themes",
+  "settings.themeActive": "in use",
+  "settings.duplicate": "Duplicate current theme",
+  "settings.deleteHint": "hold a theme to delete it",
+  "settings.previewMode": "Preview mode",
+  "settings.section.appearance": "Appearance",
+  "settings.section.features": "Features",
+  "settings.section.providers": "Providers",
+  "settings.section.about": "About",
+  "settings.browser": "Default browser",
+  "settings.agent": "Default agent"
 }

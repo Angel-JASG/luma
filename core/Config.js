@@ -10,6 +10,9 @@ var DEFAULTS = {
   theme: "glass",
   preview: "expand",   // expand | fixed | off
   animations: true,
+  agent: "default",
+  browser: "",
+  themes: {},
   features: { files: true, previews: true, calc: true, currency: true, web: true, agents: true, system: true }
 }
 
@@ -18,6 +21,9 @@ function defaults() {
     theme: DEFAULTS.theme,
     preview: DEFAULTS.preview,
     animations: DEFAULTS.animations,
+    agent: DEFAULTS.agent,
+    browser: DEFAULTS.browser,
+    themes: {},
     features: {}
   }
   for (var i = 0; i < FEATURES.length; i++) copy.features[FEATURES[i]] = true
@@ -38,6 +44,14 @@ function merge(raw) {
   if (parsed.preview === "expand" || parsed.preview === "fixed" || parsed.preview === "off")
     config.preview = parsed.preview
   if (typeof parsed.animations === "boolean") config.animations = parsed.animations
+  if (typeof parsed.agent === "string") config.agent = parsed.agent
+  if (typeof parsed.browser === "string") config.browser = parsed.browser
+  if (parsed.themes && typeof parsed.themes === "object") {
+    for (var preset in parsed.themes) {
+      var value = parsed.themes[preset]
+      if (value && typeof value === "object") config.themes[preset] = value
+    }
+  }
 
   if (parsed.features && typeof parsed.features === "object") {
     for (var i = 0; i < FEATURES.length; i++) {

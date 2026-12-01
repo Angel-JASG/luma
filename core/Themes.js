@@ -52,10 +52,34 @@ var THEMES = {
 
 var DEFAULT_THEME = "glass"
 
-function resolve(id) {
+// A user preset is a base theme plus token overrides, stored in config.json as
+// `themes: { "mi-tema": { base: "glass", overrides: { radius: 14 } } }`.
+function resolve(id, custom) {
   var key = String(id || "").trim().toLowerCase()
   var theme = THEMES[key]
+
+  if (!theme && custom && custom[key]) {
+    var preset = custom[key] || {}
+    var base = THEMES[String(preset.base || DEFAULT_THEME)]
+    theme = {}
+    for (var field in base) theme[field] = base[field]
+    theme.id = key
+    theme.name = String(preset.name || key)
+    var overrides = preset.overrides || {}
+    for (var token in overrides) theme[token] = overrides[token]
+  }
+
   return theme ? theme : THEMES[DEFAULT_THEME]
+}
+
+// Snapshot of the tokens of a resolved theme, ready to be saved as a preset.
+function snapshot(theme) {
+  var out = {}
+  for (var key in theme) {
+    if (key === "id" || key === "name") continue
+    out[key] = theme[key]
+  }
+  return out
 }
 
 function ids() {
@@ -65,5 +89,5 @@ function ids() {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { resolve: resolve, ids: ids, THEMES: THEMES, DEFAULT_THEME: DEFAULT_THEME }
+  module.exports = { resolve: resolve, snapshot: snapshot, ids: ids, THEMES: THEMES, DEFAULT_THEME: DEFAULT_THEME }
 }

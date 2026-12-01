@@ -40,5 +40,16 @@
   "settings.feature.web": "Búsqueda web",
   "settings.feature.agents": "Agentes",
   "settings.feature.system": "Acciones del sistema",
-  "intent.privateWindow": "ventana privada en %1"
+  "intent.privateWindow": "ventana privada en %1",
+  "settings.gallery": "Temas",
+  "settings.themeActive": "en uso",
+  "settings.duplicate": "Duplicar tema actual",
+  "settings.deleteHint": "mantén pulsado un tema para borrarlo",
+  "settings.previewMode": "Modo de preview",
+  "settings.section.appearance": "Apariencia",
+  "settings.section.features": "Funciones",
+  "settings.section.providers": "Proveedores",
+  "settings.section.about": "Acerca de",
+  "settings.browser": "Navegador predeterminado",
+  "settings.agent": "Agente predeterminado"
 }

@@ -25,4 +25,21 @@ test("ids listados", () => {
   eq(Themes.ids().sort(), ["glass", "graphite"])
 })
 
+test("preset propio hereda la base y aplica overrides", () => {
+  const custom = { "mi-vidrio": { base: "graphite", name: "Mi vidrio", overrides: { radius: 14, glow: true } } }
+  const theme = Themes.resolve("mi-vidrio", custom)
+  eq(theme.id, "mi-vidrio")
+  eq(theme.name, "Mi vidrio")
+  eq(theme.radius, 14)
+  eq(theme.glow, true)
+  eq(theme.surfaceAlpha, Themes.resolve("graphite").surfaceAlpha)
+  eq(Themes.resolve("no-existe", custom).id, "glass")
+})
+
+test("snapshot quita identidad", () => {
+  const snap = Themes.snapshot(Themes.resolve("glass"))
+  eq(snap.id, undefined)
+  eq(typeof snap.surfaceAlpha, "number")
+})
+
 summary("themes.test.js")
