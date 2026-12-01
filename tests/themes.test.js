@@ -22,7 +22,29 @@ test("grafito es más opaco y sin efectos", () => {
 })
 
 test("ids listados", () => {
-  eq(Themes.ids().sort(), ["glass", "graphite"])
+  eq(Themes.ids().sort(), ["glass", "graphite", "linear", "notion", "raycast", "vercel"])
+})
+
+test("los temas con canvas propio traen tinta y acento", () => {
+  for (const id of ["linear", "raycast", "vercel", "notion"]) {
+    const t = Themes.resolve(id)
+    eq(Themes.isOwnCanvas(t), true)
+    eq(t.inkTint.length > 0, true)
+    eq(t.accentTint.length > 0, true)
+  }
+  eq(Themes.isOwnCanvas(Themes.resolve("glass")), false)
+})
+
+test("cada tema define todos los tokens (un preset viejo no queda a medias)", () => {
+  for (const id of Themes.ids()) {
+    const t = Themes.resolve(id)
+    for (const token of Themes.TOKENS) {
+      eq(Object.prototype.hasOwnProperty.call(t, token), true)
+    }
+  }
+  const legacy = { viejo: { base: "graphite", name: "Viejo", overrides: { radius: 20 } } }
+  eq(Themes.resolve("viejo", legacy).rowStaggerMs, 0)
+  eq(Themes.resolve("viejo", legacy).radius, 20)
 })
 
 test("preset propio hereda la base y aplica overrides", () => {
@@ -40,6 +62,26 @@ test("snapshot quita identidad", () => {
   const snap = Themes.snapshot(Themes.resolve("glass"))
   eq(snap.id, undefined)
   eq(typeof snap.surfaceAlpha, "number")
+})
+
+test("un config hostil no rompe el tema", () => {
+  eq(Themes.resolve("__proto__").id, "glass")
+  eq(Themes.resolve("constructor").id, "glass")
+  const roto = { x: { base: "no-existe", name: "X", overrides: { radius: 12 } } }
+  eq(Themes.resolve("x", roto).id, "x")
+  eq(Themes.resolve("x", roto).surfaceAlpha, Themes.resolve("glass").surfaceAlpha)
+  const nulo = { y: { base: "glass", overrides: { rimTint: null, radius: "x", sheen: "sí" } } }
+  const t = Themes.resolve("y", nulo)
+  eq(t.rimTint, "")
+  eq(typeof t.radius, "number")
+  eq(t.sheen, true)
+})
+
+test("los tokens numéricos se recortan a un rango usable", () => {
+  const custom = { z: { base: "glass", name: "Z", overrides: { surfaceAlpha: 1e9, rowAlpha: -5, radius: 999 } } }
+  eq(Themes.resolve("z", custom).surfaceAlpha, 1)
+  eq(Themes.resolve("z", custom).rowAlpha, 0)
+  eq(Themes.resolve("z", custom).radius, 64)
 })
 
 summary("themes.test.js")

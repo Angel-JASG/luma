@@ -5,6 +5,10 @@ import "../core/Preview.js" as Preview
 
 // Result rows for Luma. Deliberately dumb: it renders whatever flat rows it is
 // given and reports the index the user activated or pointed at.
+//
+// Two things are animated here and nowhere else: the selection is a single pill
+// that glides between rows (one rectangle instead of a background per row), and
+// a fresh list rises row by row for a moment after the launcher opens.
 Item {
   id: root
 
@@ -15,8 +19,16 @@ Item {
   property string emptyText: ""
   property color foreground: Commons.Color.foreground
   property color accent: Commons.Color.accent
-  property color selectedBackground: Commons.Color.menu.selectedBackground
-  property color selectedText: Commons.Color.menu.selectedText
+  property color selectedText: Commons.Color.foreground
+  // How long the pill takes to travel, and how translucent it is.
+  property real selectionMs: 120
+  property real rowAlpha: 0.13
+  // Set by the launcher right after opening: only the delegates born in that
+  // window stagger in, so typing does not make the list flicker.
+  property bool revealBurst: false
+  property real staggerMs: 0
+  // Luma's own switch, on top of the desktop's reduce-motion setting.
+  property bool animations: true
 
   signal activated(int index)
   signal hovered(int index)
@@ -24,6 +36,8 @@ Item {
   readonly property bool empty: root.rows.length === 0
   readonly property int inset: 0
   readonly property int radius: Style.space(9)
+  readonly property int delegateHeight: root.rowHeight - Style.space(2)
+  readonly property bool motion: root.animations && !Style.reduceMotion
 
   function glyphFor(row) {
     if (!row) return "·"
@@ -48,13 +62,43 @@ Item {
     visible: !root.empty
     model: root.rows
     clip: true
+    // Seven rows fit; anything else is built, laid out and thrown away.
+    cacheBuffer: 0
     boundsBehavior: Flickable.StopAtBounds
     interactive: false
     currentIndex: root.selectedIndex
 
+    // A child of a ListView lives in its content item, so this pill scrolls with
+    // the rows for free.
+    Rectangle {
+      id: cursor
+      width: view.width - root.inset * 2
+      x: root.inset
+      y: root.selectedIndex * root.delegateHeight
+      height: root.delegateHeight
+      radius: root.radius
+      color: Util.alpha(root.foreground, root.rowAlpha)
+      border.width: 1
+      border.color: Util.alpha(root.accent, 0.30)
+      visible: view.count > 0 && root.selectedIndex >= 0 && root.selectedIndex < view.count
+
+      Behavior on y {
+        enabled: root.motion
+        NumberAnimation { duration: Style.duration(root.selectionMs); easing.type: Easing.OutCubic }
+      }
+      Behavior on height {
+        enabled: root.motion
+        NumberAnimation { duration: Style.duration(root.selectionMs); easing.type: Easing.OutCubic }
+      }
+      Behavior on color {
+        NumberAnimation { duration: Style.duration(140) }
+      }
+    }
+
     onCurrentIndexChanged: if (count > 0) positionViewAtIndex(currentIndex, ListView.Contain)
 
     delegate: Rectangle {
+      id: row
       required property var modelData
       required property int index
 
@@ -62,24 +106,57 @@ Item {
 
       x: root.inset
       width: view.width - root.inset * 2
-      height: root.rowHeight - Style.space(2)
-      radius: root.radius
-      color: hasCursor ? Util.alpha(root.foreground, 0.13) : "transparent"
-      border.width: hasCursor ? 1 : 0
-      border.color: Util.alpha(root.accent, 0.30)
+      height: root.delegateHeight
+      color: "transparent"
+
+      // Hidden until the intro decides: either it rises with the burst or it is
+      // painted at once when the list changed by typing.
+      opacity: 0
+
+      transform: Translate { id: shift; y: 0 }
+
+      SequentialAnimation {
+        id: intro
+        PauseAnimation { id: introWait; duration: 0 }
+        ParallelAnimation {
+          NumberAnimation {
+            target: row; property: "opacity"; to: 1
+            duration: Style.duration(150); easing.type: Easing.OutCubic
+          }
+          NumberAnimation {
+            target: shift; property: "y"; to: 0
+            duration: Style.duration(170); easing.type: Easing.OutCubic
+          }
+        }
+      }
+
+      Component.onCompleted: {
+        if (root.revealBurst && root.staggerMs > 0 && root.motion && index < 12) {
+          shift.y = Style.space(4)
+          introWait.duration = Math.round(index * root.staggerMs)
+          intro.start()
+        } else {
+          row.opacity = 1
+        }
+      }
 
       Text {
         id: glyph
         textFormat: Text.PlainText
-        text: root.glyphFor(modelData)
-        color: parent.hasCursor ? root.selectedText : root.foreground
-        opacity: parent.hasCursor ? 1 : 0.55
+        text: root.glyphFor(row.modelData)
+        color: row.hasCursor ? root.selectedText : root.foreground
+        opacity: row.hasCursor ? 1 : 0.55
         font.family: Style.font.menuFamily
         font.pixelSize: Style.font.body
         anchors.left: parent.left
         anchors.leftMargin: Style.space(12)
         anchors.verticalCenter: parent.verticalCenter
         visible: text.length > 0
+        scale: row.hasCursor ? 1.06 : 1.0
+        Behavior on scale {
+          enabled: root.motion
+          NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic }
+        }
       }
 
       Image {
@@ -89,20 +166,25 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Style.space(18)
         height: width
-        source: modelData.icon || ""
+        source: row.modelData.icon || ""
         sourceSize.width: Math.round(width * 2)
         sourceSize.height: Math.round(height * 2)
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         visible: source != ""
+        scale: row.hasCursor ? 1.06 : 1.0
+        Behavior on scale {
+          enabled: root.motion
+          NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic }
+        }
       }
 
       Text {
         id: label
         textFormat: Text.PlainText
-        text: String(modelData.name || "")
-        color: parent.hasCursor ? root.selectedText : root.foreground
-        opacity: parent.hasCursor ? 1 : 0.92
+        text: String(row.modelData.name || "")
+        color: row.hasCursor ? root.selectedText : root.foreground
+        opacity: row.hasCursor ? 1 : 0.92
         font.family: Style.font.menuFamily
         font.pixelSize: Style.font.body
         elide: Text.ElideRight
@@ -115,7 +197,7 @@ Item {
       Text {
         id: subtext
         textFormat: Text.PlainText
-        text: String(modelData.subtext || "")
+        text: String(row.modelData.subtext || "")
         color: root.foreground
         opacity: 0.4
         font.family: Style.font.menuFamily
@@ -133,8 +215,8 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onContainsMouseChanged: if (containsMouse) root.hovered(index)
-        onClicked: root.activated(index)
+        onContainsMouseChanged: if (containsMouse) root.hovered(row.index)
+        onClicked: root.activated(row.index)
       }
     }
   }

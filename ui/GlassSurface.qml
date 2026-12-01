@@ -22,6 +22,11 @@ Item {
   property real pulse: 0
   property int glowMs: 4200
   property real borderWidth: 1
+  // Optional identity: a rim colour of its own and a one-pixel accent stripe
+  // along the top edge (the Raycast banner, reduced to a line).
+  property color rimColor: accent
+  property color stripe: "transparent"
+  property real volumeAlpha: 0.22
 
   // The light fades in and out across the lap (sin), so the loop restart is
   // invisible and the band never sits parked on an edge.
@@ -93,7 +98,7 @@ Item {
     radius: root.radius
     gradient: Gradient {
       GradientStop { position: 0.0; color: Util.alpha("#000000", 0.0) }
-      GradientStop { position: 1.0; color: Util.alpha("#000000", 0.22) }
+      GradientStop { position: 1.0; color: Util.alpha("#000000", root.volumeAlpha) }
     }
   }
 
@@ -135,7 +140,25 @@ Item {
     radius: Math.max(0, root.radius - Style.space(2))
     color: "transparent"
     border.width: 1
-    border.color: Util.alpha(root.accent, root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10)
+    border.color: Util.alpha(root.rimColor,
+      root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10)
+  }
+
+  // Identity stripe: two pixels of the theme's own colour fading to nothing,
+  // so a theme can sign the card without tinting the whole surface.
+  Rectangle {
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: Math.max(1, Style.space(1))
+    radius: root.radius
+    visible: String(root.stripe) !== "#00000000" && root.stripe.a > 0
+    gradient: Gradient {
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0.0; color: Util.alpha(root.stripe, 0.55) }
+      GradientStop { position: 0.45; color: Util.alpha(root.stripe, 0.22) }
+      GradientStop { position: 1.0; color: Util.alpha(root.stripe, 0.0) }
+    }
   }
 
   // Light travelling inside the glass. It is the fill of a rounded shape, so

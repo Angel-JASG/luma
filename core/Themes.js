@@ -1,9 +1,18 @@
-// Appearance presets. A theme is a bundle of numbers, not a stylesheet, so the
-// QML keeps one tree and only reads tokens: same layout, different material.
+// Appearance presets. A theme is a bundle of numbers (and, when it needs to,
+// three colours), not a stylesheet: the QML keeps one tree and only reads
+// tokens, so every theme is the same launcher in a different material.
 //
-// `glass` leans on the compositor blur and shows colour through the card.
-// `graphite` is the minimalist black: almost opaque, no sheen, no travelling
-// light, hairline border. Both inherit the Omarchy palette for text/accent.
+// The panel tokens (surfaceTint, surfaceAlpha, specular...) are mixed over the
+// Omarchy palette. `canvasTint` / `inkTint` / `accentTint` are an escape hatch
+// for themes that must hold their own identity on any Omarchy theme (a light
+// paper card on a dark desktop, an indigo accent on a green theme).
+//
+// glass    — the house look: colour through the card, breathing rim.
+// graphite — black slab, hairline border, no motion at all.
+// linear   — near-black canvas, indigo accent, tight radius, crisp motion.
+// raycast  — charcoal palette, red rim stripe, spring selection.
+// vercel   — flat white paper, blue accent, hairline, no light tricks.
+// notion   — warm paper, violet accent, soft edges, quiet reveal.
 
 var THEMES = {
   glass: {
@@ -25,7 +34,17 @@ var THEMES = {
     entranceMs: 180,
     glowMs: 4200,
     rowInset: 0.006,
-    rowAlpha: 0.13
+    rowAlpha: 0.13,
+    canvasTint: "",
+    canvasMix: 0,
+    inkTint: "",
+    inkMix: 0,
+    accentTint: "",
+    rimTint: "",
+    stripeTint: "",
+    volumeAlpha: 0.22,
+    selectionMs: 120,
+    rowStaggerMs: 16
   },
   graphite: {
     id: "graphite",
@@ -46,27 +65,211 @@ var THEMES = {
     entranceMs: 120,
     glowMs: 0,
     rowInset: 0.006,
-    rowAlpha: 0.10
+    rowAlpha: 0.10,
+    canvasTint: "",
+    canvasMix: 0,
+    inkTint: "",
+    inkMix: 0,
+    accentTint: "",
+    rimTint: "",
+    stripeTint: "",
+    volumeAlpha: 0.22,
+    selectionMs: 90,
+    rowStaggerMs: 0
+  },
+  linear: {
+    id: "linear",
+    name: "Linear",
+    surfaceTint: 0.06,
+    surfaceDarken: 0.42,
+    surfaceAlpha: 0.93,
+    opaqueAlpha: 0.98,
+    fieldAlpha: 0.055,
+    fieldBorderAlpha: 0.13,
+    borderAlpha: 0.18,
+    specularAlpha: 0.05,
+    innerBevelAlpha: 0.24,
+    sheen: false,
+    glow: false,
+    radius: 12,
+    borderWidth: 1,
+    entranceMs: 150,
+    glowMs: 0,
+    rowInset: 0.006,
+    rowAlpha: 0.10,
+    canvasTint: "#0f1011",
+    canvasMix: 1.0,
+    inkTint: "#f7f8f8",
+    inkMix: 1.0,
+    accentTint: "#5e6ad2",
+    rimTint: "#34343a",
+    stripeTint: "",
+    volumeAlpha: 0.16,
+    selectionMs: 150,
+    rowStaggerMs: 14
+  },
+  raycast: {
+    id: "raycast",
+    name: "Raycast",
+    surfaceTint: 0.08,
+    surfaceDarken: 0.5,
+    surfaceAlpha: 0.9,
+    opaqueAlpha: 0.97,
+    fieldAlpha: 0.06,
+    fieldBorderAlpha: 0.14,
+    borderAlpha: 0.22,
+    specularAlpha: 0.10,
+    innerBevelAlpha: 0.28,
+    sheen: true,
+    glow: true,
+    radius: 10,
+    borderWidth: 1,
+    entranceMs: 160,
+    glowMs: 6000,
+    rowInset: 0.006,
+    rowAlpha: 0.12,
+    canvasTint: "#07080a",
+    canvasMix: 1.0,
+    inkTint: "#f4f4f6",
+    inkMix: 1.0,
+    accentTint: "#ff6161",
+    rimTint: "#242728",
+    stripeTint: "#ff5757",
+    volumeAlpha: 0.26,
+    selectionMs: 170,
+    rowStaggerMs: 18
+  },
+  vercel: {
+    id: "vercel",
+    name: "Vercel",
+    surfaceTint: 0.0,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 0.99,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.04,
+    fieldBorderAlpha: 0.12,
+    borderAlpha: 0.10,
+    specularAlpha: 0.0,
+    innerBevelAlpha: 0.06,
+    sheen: false,
+    glow: false,
+    radius: 8,
+    borderWidth: 1,
+    entranceMs: 130,
+    glowMs: 0,
+    rowInset: 0.006,
+    rowAlpha: 0.06,
+    canvasTint: "#fafafa",
+    canvasMix: 1.0,
+    inkTint: "#171717",
+    inkMix: 1.0,
+    accentTint: "#0070f3",
+    rimTint: "#e5e5e5",
+    stripeTint: "",
+    volumeAlpha: 0.04,
+    selectionMs: 120,
+    rowStaggerMs: 12
+  },
+  notion: {
+    id: "notion",
+    name: "Notion",
+    surfaceTint: 0.02,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 0.99,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.05,
+    fieldBorderAlpha: 0.10,
+    borderAlpha: 0.12,
+    specularAlpha: 0.03,
+    innerBevelAlpha: 0.10,
+    sheen: false,
+    glow: true,
+    radius: 14,
+    borderWidth: 1,
+    entranceMs: 170,
+    glowMs: 5200,
+    rowInset: 0.006,
+    rowAlpha: 0.07,
+    canvasTint: "#fbfaf7",
+    canvasMix: 1.0,
+    inkTint: "#191919",
+    inkMix: 1.0,
+    accentTint: "#5645d4",
+    rimTint: "#e8e3d9",
+    stripeTint: "",
+    volumeAlpha: 0.05,
+    selectionMs: 140,
+    rowStaggerMs: 16
   }
 }
 
 var DEFAULT_THEME = "glass"
 
+// Tokens have a type and, when they are numbers, a range. A config file is
+// user-editable text: a `null`, a string where a number belongs or a `base`
+// that no longer exists must never take the launcher down, so presets are
+// coerced back to the base theme instead of trusted.
+var LIMITS = {
+  surfaceTint: [0, 1], surfaceDarken: [0, 1], surfaceAlpha: [0, 1],
+  opaqueAlpha: [0, 1], fieldAlpha: [0, 1], fieldBorderAlpha: [0, 1],
+  borderAlpha: [0, 1], specularAlpha: [0, 1], innerBevelAlpha: [0, 1],
+  rowAlpha: [0, 1], volumeAlpha: [0, 1], canvasMix: [0, 1], inkMix: [0, 1],
+  radius: [0, 64], borderWidth: [0, 4], entranceMs: [0, 1000],
+  glowMs: [0, 60000], selectionMs: [0, 600], rowStaggerMs: [0, 200],
+  rowInset: [0, 0.5]
+}
+
+function own(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key)
+}
+
+function coerce(defaultValue, value) {
+  if (typeof value === "undefined" || value === null) return defaultValue
+  if (typeof defaultValue === "number") {
+    var n = Number(value)
+    if (!isFinite(n)) return defaultValue
+    return n
+  }
+  if (typeof defaultValue === "boolean") return typeof value === "boolean" ? value : defaultValue
+  if (typeof defaultValue === "string") return typeof value === "string" ? value : defaultValue
+  return defaultValue
+}
+
+// Copy `overrides` over `base`, token by token, keeping base values when the
+// override has the wrong type, and clamping the numeric ones.
+function mergeTokens(base, overrides) {
+  var out = {}
+  var source = overrides && typeof overrides === "object" ? overrides : {}
+  for (var i = 0; i < TOKENS.length; i++) {
+    var key = TOKENS[i]
+    var value = coerce(base[key], own(source, key) ? source[key] : undefined)
+    var range = LIMITS[key]
+    if (range && typeof value === "number") value = Math.max(range[0], Math.min(range[1], value))
+    out[key] = value
+  }
+  return out
+}
+
+// Every token a theme is expected to carry. Used both to fill presets that were
+// written before a token existed and to keep the settings gallery honest.
+var TOKENS = Object.keys(THEMES.glass)
+
 // A user preset is a base theme plus token overrides, stored in config.json as
 // `themes: { "mi-tema": { base: "glass", overrides: { radius: 14 } } }`.
 function resolve(id, custom) {
   var key = String(id || "").trim().toLowerCase()
-  var theme = THEMES[key]
+  // `hasOwnProperty`: a key like "__proto__" would otherwise hand back
+  // Object.prototype and the launcher would read tokens that do not exist.
+  var theme = own(THEMES, key) ? THEMES[key] : null
 
-  if (!theme && custom && custom[key]) {
-    var preset = custom[key] || {}
-    var base = THEMES[String(preset.base || DEFAULT_THEME)]
-    theme = {}
-    for (var field in base) theme[field] = base[field]
+  if (!theme && custom && typeof custom === "object" && own(custom, key)) {
+    var preset = custom[key]
+    if (!preset || typeof preset !== "object") return THEMES[DEFAULT_THEME]
+    var base = own(THEMES, String(preset.base || ""))
+      ? THEMES[String(preset.base)] : THEMES[DEFAULT_THEME]
+    theme = mergeTokens(base, preset.overrides)
     theme.id = key
-    theme.name = String(preset.name || key)
-    var overrides = preset.overrides || {}
-    for (var token in overrides) theme[token] = overrides[token]
+    theme.name = typeof preset.name === "string" && preset.name.length > 0 ? preset.name : key
   }
 
   return theme ? theme : THEMES[DEFAULT_THEME]
@@ -88,6 +291,26 @@ function ids() {
   return out
 }
 
+// True when the theme paints its own canvas instead of borrowing Omarchy's.
+function isOwnCanvas(theme) {
+  return !!theme && typeof theme.canvasTint === "string" && theme.canvasTint.length > 0
+}
+
+// Safe read for QML: tokens written by hand can be null, numbers or objects.
+function text(value) {
+  return typeof value === "string" ? value : ""
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { resolve: resolve, snapshot: snapshot, ids: ids, THEMES: THEMES, DEFAULT_THEME: DEFAULT_THEME }
+  module.exports = {
+    resolve: resolve,
+    snapshot: snapshot,
+    ids: ids,
+    isOwnCanvas: isOwnCanvas,
+    text: text,
+    mergeTokens: mergeTokens,
+    TOKENS: TOKENS,
+    THEMES: THEMES,
+    DEFAULT_THEME: DEFAULT_THEME
+  }
 }
