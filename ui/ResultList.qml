@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import "../core/Preview.js" as Preview
 
 // Result rows for Luma. Deliberately dumb: it renders whatever flat rows it is
 // given and reports the index the user activated or pointed at.
@@ -21,6 +22,22 @@ Item {
   signal hovered(int index)
 
   readonly property bool empty: root.rows.length === 0
+  readonly property int inset: Style.space(6)
+  readonly property int radius: Style.space(9)
+
+  function glyphFor(row) {
+    if (!row) return "·"
+    if (row.kind === "app") return ""
+
+    var kind = Preview.kindFor(String(row.path || ""))
+    if (kind === "image") return "󰋩"
+    if (kind === "video") return "󰕧"
+    if (kind === "audio") return "󰝚"
+    if (kind === "pdf") return "󰈦"
+    if (kind === "code") return "󰅩"
+    if (kind === "text") return "󰈙"
+    return "󰈔"
+  }
 
   ListView {
     id: view
@@ -40,28 +57,30 @@ Item {
 
       readonly property bool hasCursor: index === root.selectedIndex
 
-      width: view.width
-      height: root.rowHeight
-      radius: Style.cornerRadius > 0 ? Math.max(2, Style.cornerRadius - 2) : 0
+      x: root.inset
+      width: view.width - root.inset * 2
+      height: root.rowHeight - Style.space(2)
+      radius: root.radius
       color: hasCursor ? root.selectedBackground : "transparent"
 
       Text {
+        id: glyph
         textFormat: Text.PlainText
-        text: modelData.kind === "file" ? "▤" : (modelData.kind === "app" ? "▣" : "·")
-        color: root.foreground
-        opacity: parent.hasCursor ? 0.9 : 0.5
+        text: root.glyphFor(modelData)
+        color: parent.hasCursor ? root.selectedText : root.foreground
+        opacity: parent.hasCursor ? 1 : 0.55
         font.family: Style.font.menuFamily
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Style.font.body
         anchors.left: parent.left
         anchors.leftMargin: Style.space(12)
         anchors.verticalCenter: parent.verticalCenter
-        visible: !icon.visible
+        visible: text.length > 0
       }
 
       Image {
         id: icon
         anchors.left: parent.left
-        anchors.leftMargin: Style.space(10)
+        anchors.leftMargin: Style.space(12)
         anchors.verticalCenter: parent.verticalCenter
         width: Style.space(18)
         height: width
@@ -76,14 +95,14 @@ Item {
       Text {
         id: label
         textFormat: Text.PlainText
-        text: modelData.name || ""
+        text: String(modelData.name || "")
         color: parent.hasCursor ? root.selectedText : root.foreground
         opacity: parent.hasCursor ? 1 : 0.92
         font.family: Style.font.menuFamily
         font.pixelSize: Style.font.body
         elide: Text.ElideRight
-        anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? Style.space(10) : Style.space(14)
+        anchors.left: (icon.visible ? icon.right : glyph.left)
+        anchors.leftMargin: icon.visible || glyph.visible ? Style.space(10) : Style.space(14)
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(0, parent.width - x - Style.space(12) - subtext.width - Style.space(8))
       }
@@ -91,9 +110,9 @@ Item {
       Text {
         id: subtext
         textFormat: Text.PlainText
-        text: modelData.subtext || ""
+        text: String(modelData.subtext || "")
         color: root.foreground
-        opacity: 0.42
+        opacity: 0.4
         font.family: Style.font.menuFamily
         font.pixelSize: Style.font.caption
         elide: Text.ElideRight
@@ -120,9 +139,9 @@ Item {
     text: root.emptyText
     visible: root.empty
     anchors.left: parent.left
-    anchors.leftMargin: Style.space(14)
+    anchors.leftMargin: Style.space(18)
     anchors.right: parent.right
-    anchors.rightMargin: Style.space(14)
+    anchors.rightMargin: Style.space(18)
     anchors.verticalCenter: parent.verticalCenter
     color: root.foreground
     opacity: 0.45

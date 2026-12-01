@@ -15,6 +15,11 @@ Item {
   property real radius: 0
   property bool sheen: true
   property real sweep: 0
+  property real borderAlpha: 0.30
+  property real specularAlpha: 0.17
+  property real bevelAlpha: 0.38
+  property bool glow: true
+  property real pulse: 0
 
   // The light fades in and out across the lap (sin), so the loop restart is
   // invisible and the band never sits parked on an edge.
@@ -71,7 +76,7 @@ Item {
     height: Math.max(2, parent.height * 0.55)
     radius: root.radius
     gradient: Gradient {
-      GradientStop { position: 0.0; color: Util.alpha(root.highlight, 0.17) }
+      GradientStop { position: 0.0; color: Util.alpha(root.highlight, root.specularAlpha) }
       GradientStop { position: 0.30; color: Util.alpha(root.highlight, 0.04) }
       GradientStop { position: 1.0; color: Util.alpha(root.highlight, 0.0) }
     }
@@ -97,7 +102,18 @@ Item {
     radius: root.radius
     color: "transparent"
     border.width: Math.max(1, Style.space(1))
-    border.color: Util.alpha(root.highlight, 0.34)
+    border.color: Util.alpha(root.highlight, root.borderAlpha)
+  }
+
+  // Breath: one slow, undirected swell of the accent rim. No travelling light,
+  // no direction to follow, nothing that pulls the eye while you read.
+  NumberAnimation on pulse {
+    from: 0
+    to: 1
+    duration: Style.duration(4200)
+    loops: Animation.Infinite
+    running: root.glow && !Style.reduceMotion
+    easing.type: Easing.InOutSine
   }
 
   // Inner bevel: a dark line just inside the rim, so the edge has thickness.
@@ -107,7 +123,7 @@ Item {
     radius: Math.max(0, root.radius - Style.space(1))
     color: "transparent"
     border.width: 1
-    border.color: Util.alpha("#000000", 0.38)
+    border.color: Util.alpha("#000000", root.bevelAlpha)
   }
 
   // Accent rim: a faint coloured line inside the bevel, the refracted tint.
@@ -117,7 +133,7 @@ Item {
     radius: Math.max(0, root.radius - Style.space(2))
     color: "transparent"
     border.width: 1
-    border.color: Util.alpha(root.accent, 0.18)
+    border.color: Util.alpha(root.accent, root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10)
   }
 
   // Light travelling inside the glass. It is the fill of a rounded shape, so

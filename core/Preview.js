@@ -64,10 +64,18 @@ function humanSize(bytes) {
   return (mb / 1024).toFixed(1) + " GB"
 }
 
+// A file can start with a byte-order mark or carry control characters that
+// render as boxes and push the first line around. Strip them before display.
+function sanitizeText(raw) {
+  return String(raw === undefined || raw === null ? "" : raw)
+    .replace(/^\uFEFF/, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+}
+
 // Bounded text: keep the first lines and say how many were left out.
 function clipText(raw, maxLines) {
   var limit = Math.max(1, Number(maxLines) || TEXT_MAX_LINES)
-  var text = String(raw === undefined || raw === null ? "" : raw).replace(/\r\n/g, "\n")
+  var text = sanitizeText(raw).replace(/\r\n/g, "\n")
   var lines = text.split("\n")
   var out = lines.slice(0, limit)
   return { text: out.join("\n"), shown: out.length, total: lines.length, clipped: lines.length > limit }
@@ -115,6 +123,7 @@ function formatDuration(seconds) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     kindFor: kindFor,
+    sanitizeText: sanitizeText,
     languageFor: languageFor,
     extensionOf: extensionOf,
     humanSize: humanSize,

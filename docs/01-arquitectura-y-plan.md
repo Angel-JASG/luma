@@ -203,10 +203,16 @@ superficie del tema y respeta acentos, para no romper temas claros ni `vantablac
   especular en el borde superior, filo interior de acento y barrido de luz de 7,2 s.
 - **Ventana**: superficie del tamaño de la tarjeta, no de la pantalla. Hyprland desenfoca sólo
   lo que hay detrás de ella, así que el escritorio no se atenúa ni se difumina. No hay scrim.
+  La tarjeta cuelga de una línea fija (22 % de la altura): crece hacia abajo y el campo no se
+  mueve mientras escribes.
 - **Borde de vidrio** (`ui/GlassSurface.qml`): filo exterior iluminado de 1 px, bisel interior
   oscuro, filo de acento y especular en el borde superior; encima, un cometa recorre el perímetro
-  (`ui/AnimatedBorder.qml` + `core/BorderPath.js`) y una banda de luz cruza el interior del
-  vidrio. Sin movimiento reducido no hay cometa ni barrido.
+  Ya no hay cometa: el borde respira (una sola onda lenta sobre el filo de acento, sin
+  dirección) y la banda de luz cruza el interior del vidrio. Sin movimiento reducido, nada se
+  mueve.
+- **Temas** (`core/Themes.js`): `glass` y `graphite` son el mismo árbol de QML con distintos
+  números (alfa, tinte, oscurecido, especular, barrido, respiración). `graphite` es negro
+  sólido y sin efectos.
 - **Campo**: superficie propia dentro de la tarjeta (vidrio sobre vidrio), borde de 1 px.
 - **Saludo**: es el *placeholder* del campo y entra carácter a carácter (`ui/RevealText.qml`),
   con una sola animación de progreso; al escribir se desvanece en 110 ms.

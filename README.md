@@ -58,6 +58,20 @@ luma doctor
 `bin/luma` no instala ni compila nada: habla con `omarchy-shell` y toca sólo bloques marcados
 en tu configuración.
 
+## Temas
+
+Dos materiales, mismo layout. Se eligen en la entrada del plugin dentro de
+`~/.config/omarchy/shell.json` (o en la entrada de la barra, si el icono vive ahí):
+
+```json
+{ "id": "angel-jasg.luma", "theme": "graphite" }
+```
+
+- `glass` (por defecto): vidrio translúcido, especular, barrido de luz y respiración del acento.
+- `graphite`: negro sólido, sin barrido ni respiración, borde hairline. El minimalista.
+
+Sin la clave `theme`, se usa `glass`.
+
 ## Vidrio, no humo
 
 El desenfoque de fondo lo hace Hyprland, porque un cliente Wayland no puede leer lo que hay

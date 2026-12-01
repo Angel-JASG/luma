@@ -27,5 +27,6 @@
   "intent.defaultAgent": "Agente predeterminado",
   "intent.newSession": "sesión nueva",
   "intent.notInstalled": "no instalado",
-  "intent.modelDefault": "modelo por defecto"
+  "intent.modelDefault": "modelo por defecto",
+  "intent.enterCopies": "Enter copia"
 }

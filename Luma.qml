@@ -17,6 +17,7 @@ import "core/Currency.js" as Currency
 import "core/Files.js" as Files
 import "core/Preview.js" as Preview
 import "core/Highlight.js" as Highlight
+import "core/Themes.js" as Themes
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -59,6 +60,8 @@ Item {
   property string previewPath: ""
   property string browserName: ""
   property bool opencodeAvailable: false
+  property string themeId: "glass"
+  readonly property var theme: Themes.resolve(root.themeId)
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
   readonly property bool hasQuery: root.query.length > 0
@@ -82,11 +85,12 @@ Item {
   readonly property color accent: Commons.Color.accent
   readonly property color surfaceBase: root.mix(Commons.Color.background,
     Commons.Color.foreground, 0.14)
-  readonly property color surfaceColor: Util.alpha(root.surfaceBase,
-    root.blurEnabled ? 0.34 : 0.94)
-  readonly property color fieldFill: Util.alpha(root.foreground, 0.10)
-  readonly property color fieldBorder: Util.alpha(root.foreground, 0.20)
-  readonly property color glowColor: Util.alpha(root.accent, 0.6)
+  readonly property color surfaceColor: Util.alpha(
+    root.mix(root.mix(Commons.Color.background, Commons.Color.foreground, root.theme.surfaceTint),
+      "#000000", root.theme.surfaceDarken),
+    root.blurEnabled ? root.theme.surfaceAlpha : root.theme.opaqueAlpha)
+  readonly property color fieldFill: Util.alpha(root.foreground, root.theme.fieldAlpha)
+  readonly property color fieldBorder: Util.alpha(root.foreground, root.theme.fieldBorderAlpha)
   readonly property int cornerRadius: Math.max(Style.space(18), Style.cornerRadius)
   readonly property int fieldRadius: Math.max(0, root.cornerRadius - Style.space(8))
 
@@ -95,15 +99,19 @@ Item {
   readonly property int padding: Style.space(8)
   readonly property int windowPad: Style.space(3)
   readonly property int cardWidth: root.twoPane
-    ? Math.min(Style.space(900), Math.round(root.screenWidth * 0.62))
+    ? Math.min(Style.space(root.widePreview ? 1080 : 920), Math.round(root.screenWidth * 0.68))
     : Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
+  // The card hangs from a fixed line: growing results must not drag the field
+  // up and down the screen while you type.
+  readonly property int cardTop: Math.round(root.screenHeight * 0.22)
   readonly property int rowHeight: Style.space(44)
   readonly property int fieldHeight: Style.space(54)
   readonly property int maxRows: 7
   readonly property int listGap: Style.space(6)
   readonly property bool twoPane: root.hasQuery && root.intent.kind === "apps"
     && root.previewData.mode === "file"
-  readonly property int previewWidth: Style.space(300)
+  readonly property bool widePreview: root.previewData.kind === "code" || root.previewData.kind === "text"
+  readonly property int previewWidth: Style.space(root.widePreview ? 470 : 320)
   readonly property int columnGap: Style.space(12)
   readonly property int actionHeight: root.intent.kind === "apps" ? 0 : root.rowHeight
   readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
@@ -156,6 +164,36 @@ Item {
 
   // ------------------------------------------------------------- lifecycle
 
+  // Theme lives in Luma's own entry inside shell.json (`"theme": "graphite"`),
+  // which is where the shell convention says per-plugin settings go.
+  function applyShellConfig(raw) {
+    var config
+    try {
+      config = JSON.parse(String(raw || ""))
+    } catch (error) {
+      return
+    }
+    var found = null
+
+    var list = config && config.plugins ? config.plugins : []
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && String(list[i].id) === root.pluginId) found = list[i]
+    }
+
+    // A bar entry keeps its settings inline in the layout, so the theme can also
+    // live next to the widget that opened it.
+    var layout = config && config.bar && config.bar.layout ? config.bar.layout : {}
+    for (var section in layout) {
+      var entries = layout[section]
+      if (!entries || !entries.length) continue
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j] && String(entries[j].id) === root.pluginId) found = entries[j]
+      }
+    }
+
+    if (found && typeof found.theme === "string") root.themeId = found.theme
+  }
+
   function mix(base, tint, amount) {
     var t = Math.max(0, Math.min(1, Number(amount) || 0))
     return Qt.rgba(base.r + (tint.r - base.r) * t,
@@ -188,7 +226,6 @@ Item {
     Qt.callLater(function() {
       if (input) input.forceActiveFocus()
       glass.replay()
-      border.replay()
     })
   }
 
@@ -468,59 +505,54 @@ Item {
 
   function previewGlyph() {
     var kind = root.intent.kind
-    if (kind === "calc") return "="
+    if (kind === "calc") return "󰃬"
     if (kind === "currency") return "$"
-    if (kind === "web") return "!"
-    if (kind === "ai") return "%"
+    if (kind === "web") return "󰖟"
+    if (kind === "ai") return "󰚩"
     return ""
   }
 
   function previewTitle() {
     var it = root.intent
-    if (it.kind === "calc") return strings.t("intent.calculator")
-    if (it.kind === "currency") return it.from + " → " + it.to
-    if (it.kind === "web") return it.providerName
-    if (it.kind === "ai") return root.agentLabel(it.agent)
+    if (it.kind === "calc") return it.expression
+    if (it.kind === "currency") return Currency.formatAmount(it.amount) + " " + it.from
+    if (it.kind === "web") return it.query
+    if (it.kind === "ai") return it.prompt
     return ""
   }
 
-  function agentLabel(agent) {
-    if (agent === "opencode") return "OpenCode"
-    if (agent === "claude") return "Claude Code"
-    if (agent === "codex") return "Codex"
-    if (agent === "pi") return "Pi"
-    return strings.t("intent.defaultAgent")
-  }
-
-  function agentAvailable(agent) {
-    return agent === "opencode" ? root.opencodeAvailable : true
-  }
-
-  function previewDetail() {
+  function previewSubtitle() {
     var it = root.intent
-    if (it.kind === "calc") return it.expression + " = " + it.text
-
+    if (it.kind === "calc") return strings.t("intent.calculator") + " · " + strings.t("intent.enterCopies")
     if (it.kind === "currency") {
-      if (isNaN(root.converted))
-        return root.ratesError.length > 0 ? root.ratesError : strings.t("intent.loading")
-      var amount = Currency.formatAmount(root.converted) + " " + it.to
-      if (root.ratesDate.length > 0)
-        return amount + " · " + strings.t("intent.rate").replace("%1", root.ratesDate)
-      return amount
+      var rate = root.ratesDate.length > 0 ? strings.t("intent.rate").replace("%1", root.ratesDate) : ""
+      return "→ " + it.to + (rate.length > 0 ? " · " + rate : "")
     }
-
     if (it.kind === "web") {
       var browser = root.browserName.length > 0 ? root.browserName : strings.t("intent.defaultBrowser")
-      var extra = it.private ? " · " + strings.t("intent.privateSoon") : ""
-      return '"' + it.query + '" · ' + browser + extra
+      return it.providerName + " · " + browser + (it.private ? " · " + strings.t("intent.privateSoon") : "")
     }
-
     if (it.kind === "ai") {
       var lives = root.agentAvailable(it.agent)
-      var head = lives ? strings.t("intent.newSession") : strings.t("intent.notInstalled")
-      var dir = Quickshell.env("HOME") || ""
-      return head + " · " + dir.split("/").pop() + " · " + strings.t("intent.modelDefault")
+      var dir = (Quickshell.env("HOME") || "").split("/").pop()
+      return root.agentLabel(it.agent) + " · " + (lives ? strings.t("intent.newSession") : strings.t("intent.notInstalled"))
+        + " · " + dir
     }
+    return ""
+  }
+
+  function previewValue() {
+    var it = root.intent
+    if (it.kind === "calc") return "= " + it.text
+    if (it.kind === "currency") {
+      if (isNaN(root.converted)) return root.ratesError.length > 0 ? root.ratesError : "…"
+      return Currency.formatAmount(root.converted) + " " + it.to
+    }
+    if (it.kind === "web") {
+      var match = String(it.url || "").match(/^https?:\/\/([^\/]+)/)
+      return match ? match[1] : ""
+    }
+    if (it.kind === "ai") return strings.t("intent.modelDefault")
     return ""
   }
 
@@ -699,6 +731,23 @@ Item {
     }
   }
 
+  FileView {
+    id: shellConfigFile
+    path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
+      + "/omarchy/shell.json"
+    printErrors: false
+    watchChanges: true
+    onLoaded: root.applyShellConfig(text())
+    onFileChanged: root.applyShellConfig(text())
+  }
+
+  Timer {
+    interval: 400
+    repeat: true
+    running: root.opened && !root.closing
+    onTriggered: if (input && !input.activeFocus) input.forceActiveFocus()
+  }
+
   Process {
     id: browserProbe
     command: ["xdg-settings", "get", "default-web-browser"]
@@ -770,7 +819,7 @@ Item {
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
     margins {
-      top: Math.max(0, Math.round((root.screenHeight - panel.implicitHeight) / 2))
+      top: Math.max(0, root.cardTop - root.windowPad)
       left: Math.max(0, Math.round((root.screenWidth - panel.implicitWidth) / 2))
     }
 
@@ -792,7 +841,8 @@ Item {
       radius: root.cornerRadius
       color: "transparent"
       borderSpec: Border.none()
-      anchors.centerIn: parent
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.windowPad
       opacity: (panel.revealed && !root.closing) ? 1 : 0
       scale: (panel.revealed && !root.closing) ? 1 : 0.97
       transformOrigin: Item.Center
@@ -818,17 +868,11 @@ Item {
         tint: root.surfaceColor
         highlight: root.foreground
         accent: root.accent
-        sheen: root.opened && !root.closing && !root.hasQuery
-      }
-
-      AnimatedBorder {
-        id: border
-        anchors.fill: parent
-        cardRadius: root.cornerRadius
-        inset: Math.max(4, Style.space(9))
-        color: root.glowColor
-        highlight: root.foreground
-        animate: root.opened && !root.closing
+        borderAlpha: root.theme.borderAlpha
+        specularAlpha: root.theme.specularAlpha
+        bevelAlpha: root.theme.innerBevelAlpha
+        glow: root.theme.glow
+        sheen: root.theme.sheen && root.opened && !root.closing && !root.hasQuery
       }
 
       Item {
@@ -931,7 +975,8 @@ Item {
           visible: height > 0
           glyph: root.previewGlyph()
           title: root.previewTitle()
-          detail: root.previewDetail()
+          subtitle: root.previewSubtitle()
+          value: root.previewValue()
           state: root.previewState()
           foreground: root.foreground
           accent: root.accent
@@ -1127,30 +1172,53 @@ Item {
               }
             }
 
-            Image {
+            Rectangle {
+              id: videoFrame
               x: 0
               y: 0
               width: previewBody.width
-              height: previewBody.height
+              height: previewBody.height - Style.space(42)
+              radius: Style.space(10)
+              color: Util.alpha("#000000", 0.25)
+              border.width: 1
+              border.color: Util.alpha(root.foreground, 0.12)
+              clip: true
               visible: previewPane.mode === "file" && previewPane.kind === "video"
-              source: root.previewData.thumb ? String(root.previewData.thumb) : ""
-              sourceSize.width: Math.round(width * 2)
-              sourceSize.height: Math.round(height * 2)
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
-              cache: false
+
+              Image {
+                anchors.fill: parent
+                anchors.margins: 1
+                source: root.previewData.thumb ? String(root.previewData.thumb) : ""
+                sourceSize.width: Math.round(width * 2)
+                sourceSize.height: Math.round(height * 2)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
+              }
+
+              Text {
+                x: parent.width - width - Style.space(8)
+                y: Style.space(6)
+                textFormat: Text.PlainText
+                text: (root.previewData.meta && root.previewData.meta.duration)
+                  ? String(root.previewData.meta.duration) : ""
+                color: "#ffffff"
+                opacity: 0.85
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+              }
             }
 
             Text {
               x: 0
-              y: previewBody.height - height - Style.space(18)
-              width: previewBody.width - Style.space(10)
+              y: (previewBody.height - Style.space(42)) / 2 - height / 2
+              width: previewBody.width
               visible: previewPane.mode === "file" && previewPane.kind === "video"
                 && !root.previewData.thumb
               textFormat: Text.PlainText
               text: "▶"
               color: root.accent
-              opacity: 0.5
+              opacity: 0.45
               font.family: Style.font.menuFamily
               font.pixelSize: Style.font.display
               horizontalAlignment: Text.AlignHCenter

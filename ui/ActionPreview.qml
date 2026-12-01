@@ -1,18 +1,20 @@
 import QtQuick
 import qs.Commons
 
-// What Enter will do, in one line: provider, action and the detail that matters
-// (the result, the rate date, the query). It never executes anything itself.
+// What Enter will do, in one line: provider, what it is about to act on and the
+// value that matters (result, converted amount, destination). It never executes
+// anything itself.
 Item {
   id: root
 
   property string glyph: ""
   property string title: ""
-  property string detail: ""
+  property string subtitle: ""
+  property string value: ""
   property string state: "ok"
   property color foreground: "white"
   property color accent: "white"
-  property int rowHeight: 44
+  property int rowHeight: 52
 
   readonly property bool dim: root.state === "loading" || root.state === "error" || root.state === "soon"
 
@@ -32,32 +34,51 @@ Item {
   }
 
   Text {
+    id: valueText
+    textFormat: Text.PlainText
+    text: root.value
+    color: root.state === "error" ? Commons.Color.urgent : root.accent
+    opacity: root.dim ? 0.7 : 1
+    font.family: Style.font.menuFamily
+    font.pixelSize: Style.font.subtitle
+    anchors.right: parent.right
+    anchors.rightMargin: Style.space(16)
+    anchors.verticalCenter: parent.verticalCenter
+    elide: Text.ElideLeft
+    width: Math.min(implicitWidth, parent.width * 0.45)
+    horizontalAlignment: Text.AlignRight
+  }
+
+  Text {
     id: titleText
     textFormat: Text.PlainText
     text: root.title
     color: root.foreground
-    opacity: root.dim ? 0.7 : 0.95
+    opacity: root.dim ? 0.75 : 0.95
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.body
     anchors.left: glyphText.right
     anchors.leftMargin: Style.space(10)
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: valueText.left
+    anchors.rightMargin: Style.space(12)
+    anchors.top: parent.top
+    anchors.topMargin: Style.space(9)
     elide: Text.ElideRight
-    width: Math.min(implicitWidth, parent.width * 0.4)
   }
 
   Text {
+    id: subtitleText
     textFormat: Text.PlainText
-    text: root.detail
+    text: root.subtitle
     color: root.foreground
-    opacity: root.state === "error" ? 0.8 : 0.55
+    opacity: 0.45
     font.family: Style.font.menuFamily
-    font.pixelSize: Style.font.body
-    anchors.right: parent.right
-    anchors.rightMargin: Style.space(14)
-    anchors.verticalCenter: parent.verticalCenter
-    elide: Text.ElideLeft
-    width: Math.max(0, parent.width - titleText.x - titleText.width - Style.space(24))
-    horizontalAlignment: Text.AlignRight
+    font.pixelSize: Style.font.caption
+    anchors.left: titleText.left
+    anchors.right: valueText.left
+    anchors.rightMargin: Style.space(12)
+    anchors.top: titleText.bottom
+    anchors.topMargin: Style.space(1)
+    elide: Text.ElideRight
   }
 }

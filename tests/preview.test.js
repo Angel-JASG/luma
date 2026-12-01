@@ -48,4 +48,10 @@ test("metadatos de pdf y ffprobe", () => {
   eq(Preview.formatDuration(3671), "1:01:11")
 })
 
+test("quita BOM y caracteres de control", () => {
+  eq(Preview.sanitizeText("\uFEFFhola"), "hola")
+  eq(Preview.sanitizeText("a\u0000b\u001Fc"), "abc")
+  eq(Preview.clipText("\uFEFFuno\ndos", 5).text.split("\n")[0], "uno")
+})
+
 summary("preview.test.js")

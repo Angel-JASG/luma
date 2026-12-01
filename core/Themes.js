@@ -1,0 +1,61 @@
+// Appearance presets. A theme is a bundle of numbers, not a stylesheet, so the
+// QML keeps one tree and only reads tokens: same layout, different material.
+//
+// `glass` leans on the compositor blur and shows colour through the card.
+// `graphite` is the minimalist black: almost opaque, no sheen, no travelling
+// light, hairline border. Both inherit the Omarchy palette for text/accent.
+
+var THEMES = {
+  glass: {
+    id: "glass",
+    name: "Cristal",
+    surfaceTint: 0.14,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 0.36,
+    opaqueAlpha: 0.94,
+    fieldAlpha: 0.10,
+    fieldBorderAlpha: 0.20,
+    borderAlpha: 0.30,
+    specularAlpha: 0.17,
+    innerBevelAlpha: 0.38,
+    sheen: true,
+    glow: true,
+    rowInset: 0.006,
+    rowAlpha: 0.13
+  },
+  graphite: {
+    id: "graphite",
+    name: "Grafito",
+    surfaceTint: 0.0,
+    surfaceDarken: 0.55,
+    surfaceAlpha: 1.0,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.045,
+    fieldBorderAlpha: 0.10,
+    borderAlpha: 0.14,
+    specularAlpha: 0.05,
+    innerBevelAlpha: 0.20,
+    sheen: false,
+    glow: false,
+    rowInset: 0.006,
+    rowAlpha: 0.10
+  }
+}
+
+var DEFAULT_THEME = "glass"
+
+function resolve(id) {
+  var key = String(id || "").trim().toLowerCase()
+  var theme = THEMES[key]
+  return theme ? theme : THEMES[DEFAULT_THEME]
+}
+
+function ids() {
+  var out = []
+  for (var key in THEMES) out.push(key)
+  return out
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { resolve: resolve, ids: ids, THEMES: THEMES, DEFAULT_THEME: DEFAULT_THEME }
+}
