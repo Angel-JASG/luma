@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// node tests/router.test.js
+
+const { loadLibrary, test, eq, summary } = require("./harness")
+const Router = loadLibrary("core/IntentRouter.js")
+const Calc = loadLibrary("core/Calc.js")
+
+function kind(text) { return Router.classify(text, Calc).kind }
+
+test("prefijos de agente ganan a todo", () => {
+  eq(kind("%o analiza este repositorio"), "ai")
+  eq(Router.classify("%c revisa este código", Calc).agent, "claude")
+  eq(Router.classify("%ai explica esto", Calc).agent, "default")
+  eq(kind("%z no existe"), "apps")
+})
+
+test("búsqueda web con proveedor", () => {
+  const a = Router.classify("!b youtube", Calc)
+  eq(a.kind, "web")
+  eq(a.provider, "brave")
+  eq(a.url, "https://search.brave.com/search?q=youtube")
+  eq(Router.classify("!n youtube", Calc).private, true)
+  eq(Router.classify("!zz consulta", Calc).kind, "apps")
+})
+
+test("divisas: cantidad, origen y destino", () => {
+  const a = Router.classify("10 MXN a USD", Calc)
+  eq({ kind: a.kind, amount: a.amount, from: a.from, to: a.to },
+    { kind: "currency", amount: 10, from: "MXN", to: "USD" })
+  eq(Router.classify("100 usd to mxn", Calc).to, "MXN")
+  eq(Router.classify("50,5 EUR en MXN", Calc).amount, 50.5)
+  eq(Router.classify("10 XXX a USD", Calc).kind, "apps")
+  eq(Router.classify("10 MXN a MXN", Calc).kind, "apps")
+})
+
+test("calculadora sólo con gramática matemática", () => {
+  eq(kind("10 + 10"), "calc")
+  eq(kind("sqrt(144)"), "calc")
+  eq(kind("2^32"), "calc")
+  eq(Router.classify("200 * 10%", Calc).text, "20")
+})
+
+test("una ruta o una frase nunca caen en IA", () => {
+  eq(kind("main.py"), "apps")
+  eq(kind("/home/angel/proyecto/main.py"), "apps")
+  eq(kind("analiza este proyecto"), "apps")
+  eq(kind("configurar pantalla"), "apps")
+})
+
+test("búsqueda nunca ejecuta comandos", () => {
+  eq(kind("rm -rf /"), "apps")
+  eq(kind("$(whoami)"), "apps")
+})
+
+summary("router.test.js")

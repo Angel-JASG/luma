@@ -246,7 +246,11 @@ cierra; `journalctl --user -t omarchy-shell` sin errores QML; escribir filtra ap
 `omarchy toggle animations off` deja todo estático.
 Pruebas: carga real + inspección de journal.
 
-**Fase 2 — Intent router, calc, currency.**
+**Fase 2 — Intent router, calc, currency.** *Hecho:* `core/IntentRouter.js`, `core/Calc.js`,
+`core/Currency.js`, preview de acción y ejecución (copiar resultado, abrir URL). Divisas con
+Frankfurter (BCE), caché wrapper en `~/.cache/luma`, fecha de tasa visible, degradación a
+"Consultando…/Sin conexión". *Pendiente:* alias de monedas por nombre, historial de
+calculadora y moneda predeterminada.
 Aceptación: los invariantes de §3 pasan como tests node; `mod`, `%`, `^`, `sqrt`, trigonometría,
 errores; divisas con caché, fecha visible, sin red muestra última tasa con su fecha.
 Pruebas: `node tests/run-all.sh`.

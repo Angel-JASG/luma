@@ -10,6 +10,9 @@ import "ui"
 import "core/Greeting.js" as Greeting
 import "core/Apps.js" as Apps
 import "core/Locale.js" as Locale
+import "core/Calc.js" as Calc
+import "core/IntentRouter.js" as Router
+import "core/Currency.js" as Currency
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -38,6 +41,12 @@ Item {
   property bool blurEnabled: false
   property string omarchyLanguageCode: ""
   property real greetProgress: 0
+  property var intent: ({ kind: "apps" })
+  property var rates: ({})
+  property string ratesPair: ""
+  property string ratesDate: ""
+  property bool ratesLoading: false
+  property string ratesError: ""
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
   readonly property bool hasQuery: root.query.length > 0
@@ -78,9 +87,11 @@ Item {
   readonly property int fieldHeight: Style.space(54)
   readonly property int maxRows: 7
   readonly property int listGap: Style.space(6)
-  readonly property int listHeight: !root.hasQuery ? 0
+  readonly property int previewHeight: root.intent.kind === "apps" ? 0 : root.rowHeight
+  readonly property int listHeight: (root.intent.kind !== "apps" || !root.hasQuery) ? 0
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
   readonly property int cardHeight: root.padding * 2 + root.fieldHeight
+    + (root.previewHeight > 0 ? root.listGap + root.previewHeight : 0)
     + (root.listHeight > 0 ? root.listGap + root.listHeight : 0)
 
   // ------------------------------------------------------------- screen
@@ -98,6 +109,16 @@ Item {
   readonly property int screenHeight: root.targetScreen ? root.targetScreen.height : 1080
 
   readonly property int greetStep: 18
+
+  readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME")
+    || (Quickshell.env("HOME") + "/.cache")) + "/luma"
+
+  readonly property real converted: {
+    if (root.intent.kind !== "currency") return NaN
+    var rate = Number(root.rates[root.intent.to])
+    if (!isFinite(rate) || rate <= 0) return NaN
+    return Currency.convert(root.intent.amount, rate)
+  }
 
   readonly property string greetingText: {
     var name = root.userName
@@ -171,6 +192,16 @@ Item {
   }
 
   function refreshRows() {
+    var next = Router.classify(root.query, Calc)
+    root.intent = next
+
+    if (next.kind !== "apps") {
+      root.rows = []
+      root.selectedIndex = 0
+      if (next.kind === "currency") root.ensureRates()
+      return
+    }
+
     if (!root.libraryReady) { root.rows = []; return }
     var raw = root.appLibrary.sortedEntries(root.query) || []
     var lib = root.appLibrary
@@ -196,6 +227,109 @@ Item {
     var lib = root.appLibrary
     if (typeof lib.launch === "function") lib.launch(row.id, row.name)
     root.finishClose()
+  }
+
+  function execute() {
+    var it = root.intent
+
+    if (it.kind === "apps") { root.activate(root.selectedIndex); return }
+
+    if (it.kind === "calc" && it.text) {
+      Quickshell.execDetached(["wl-copy", String(it.text)])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "currency" && !isNaN(root.converted)) {
+      Quickshell.execDetached(["wl-copy", Currency.formatAmount(root.converted) + " " + it.to])
+      root.finishClose()
+      return
+    }
+
+    if (it.kind === "web") {
+      Quickshell.execDetached(["xdg-open", it.url])
+      root.finishClose()
+    }
+  }
+
+  function ensureRates() {
+    var it = root.intent
+    if (it.kind !== "currency") return
+    var pair = it.from + it.to
+    if (root.ratesPair === pair) return
+    root.rates = ({})
+    root.ratesDate = ""
+    root.ratesError = ""
+    root.ratesPair = pair
+  }
+
+  function ingestCache(raw) {
+    if (root.intent.kind !== "currency" || root.ratesPair.length === 0) return
+    var cache = Currency.unwrap(raw)
+    var parsed = Currency.parsePayload(cache.payload)
+
+    if (parsed.ok && parsed.rates[root.intent.to]) {
+      root.rates = parsed.rates
+      root.ratesDate = parsed.date
+    }
+
+    if (!parsed.ok || !Currency.isFresh(cache.savedAt, Date.now())) root.fetchRates()
+  }
+
+  function fetchRates() {
+    if (root.ratesLoading || root.intent.kind !== "currency") return
+    var it = root.intent
+    root.ratesLoading = true
+    fetchProc.url = "https://api.frankfurter.dev/v1/latest?base=" + encodeURIComponent(it.from)
+      + "&symbols=" + encodeURIComponent(it.to)
+    fetchProc.running = true
+  }
+
+  function previewGlyph() {
+    var kind = root.intent.kind
+    if (kind === "calc") return "="
+    if (kind === "currency") return "$"
+    if (kind === "web") return "!"
+    if (kind === "ai") return "%"
+    return ""
+  }
+
+  function previewTitle() {
+    var it = root.intent
+    if (it.kind === "calc") return strings.t("intent.calculator")
+    if (it.kind === "currency") return it.from + " → " + it.to
+    if (it.kind === "web") return it.providerName
+    if (it.kind === "ai") return "%" + it.agent
+    return ""
+  }
+
+  function previewDetail() {
+    var it = root.intent
+    if (it.kind === "calc") return it.expression + " = " + it.text
+
+    if (it.kind === "currency") {
+      if (isNaN(root.converted))
+        return root.ratesError.length > 0 ? root.ratesError : strings.t("intent.loading")
+      var amount = Currency.formatAmount(root.converted) + " " + it.to
+      if (root.ratesDate.length > 0)
+        return amount + " · " + strings.t("intent.rate").replace("%1", root.ratesDate)
+      return amount
+    }
+
+    if (it.kind === "web")
+      return '"' + it.query + '"' + (it.private ? " · " + strings.t("intent.privateSoon") : "")
+
+    if (it.kind === "ai") return strings.t("intent.soon")
+    return ""
+  }
+
+  function previewState() {
+    var it = root.intent
+    if (it.kind === "ai") return "soon"
+    if (it.kind === "currency") {
+      if (isNaN(root.converted)) return root.ratesError.length > 0 ? "error" : "loading"
+    }
+    return "ok"
   }
 
   function emptyLabel() {
@@ -228,6 +362,47 @@ Item {
     to: 1
     duration: Style.duration(240 + Math.min(28, root.greetingText.length) * root.greetStep)
     easing.type: Easing.Linear
+  }
+
+  FileView {
+    id: ratesFile
+    path: root.ratesPair.length > 0 ? root.cacheDir + "/rates-" + root.ratesPair + ".json" : ""
+    printErrors: false
+    onLoaded: root.ingestCache(text())
+    onLoadFailed: if (root.ratesPair.length > 0) root.fetchRates()
+  }
+
+  Process {
+    id: fetchProc
+    property string url: ""
+    command: url.length > 0
+      ? ["curl", "-fsS", "--max-time", "6", "--max-filesize", "65536", url] : []
+    running: false
+    stdout: StdioCollector { id: fetchOut; waitForEnd: true }
+
+    onExited: function(code) {
+      root.ratesLoading = false
+      if (code !== 0) {
+        if (root.ratesDate.length === 0) root.ratesError = strings.t("intent.offline")
+        return
+      }
+      var payload = fetchOut.text
+      var parsed = Currency.parsePayload(payload)
+      if (!parsed.ok || !parsed.rates[root.intent.to]) {
+        if (root.ratesDate.length === 0) root.ratesError = strings.t("intent.offline")
+        return
+      }
+      root.rates = parsed.rates
+      root.ratesDate = parsed.date
+      root.ratesError = ""
+      ratesFile.setText(Currency.wrap(payload, Date.now()))
+    }
+  }
+
+  Process {
+    id: cacheDirProc
+    command: ["mkdir", "-p", root.cacheDir]
+    running: true
   }
 
   Timer {
@@ -330,7 +505,7 @@ Item {
         id: border
         anchors.fill: parent
         cardRadius: root.cornerRadius
-        inset: Math.max(4, Style.space(6))
+        inset: Math.max(4, Style.space(8))
         color: root.glowColor
         highlight: root.foreground
         animate: root.opened && !root.closing
@@ -415,15 +590,32 @@ Item {
               root.moveSelection(5)
               event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              root.activate(root.selectedIndex)
+              root.execute()
               event.accepted = true
             }
           }
         }
 
+        ActionPreview {
+          id: preview
+          anchors.top: field.bottom
+          anchors.topMargin: root.listGap
+          anchors.left: parent.left
+          anchors.right: parent.right
+          height: root.previewHeight
+          visible: height > 0
+          glyph: root.previewGlyph()
+          title: root.previewTitle()
+          detail: root.previewDetail()
+          state: root.previewState()
+          foreground: root.foreground
+          accent: root.accent
+          rowHeight: root.rowHeight
+        }
+
         ResultList {
           id: list
-          anchors.top: field.bottom
+          anchors.top: root.previewHeight > 0 ? preview.bottom : field.bottom
           anchors.topMargin: root.listGap
           anchors.left: parent.left
           anchors.right: parent.right

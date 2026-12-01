@@ -4,7 +4,16 @@
   "greeting.evening": "Good evening, %1",
   "greeting.night": "Good night, %1",
   "search.placeholder": "Search apps, files and commands",
-  "results.count": { "one": "%1 result", "other": "%1 results" },
+  "results.count": {
+    "one": "%1 result",
+    "other": "%1 results"
+  },
   "results.empty": "No matches",
-  "results.unavailable": "Application library unavailable"
+  "results.unavailable": "Application library unavailable",
+  "intent.calculator": "Calculator",
+  "intent.loading": "Fetching the rate…",
+  "intent.offline": "Rates offline",
+  "intent.rate": "rate %1",
+  "intent.privateSoon": "private window pending",
+  "intent.soon": "coming soon"
 }

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import qs.Commons
 
 // Liquid-glass material for the card. The backdrop blur comes from Hyprland,
@@ -15,6 +16,27 @@ Item {
   property bool sheen: true
   property real sweep: 0
 
+  // The light fades in and out across the lap (sin), so the loop restart is
+  // invisible and the band never sits parked on an edge.
+  readonly property real sweepPeak: Math.max(0.002, Math.min(0.998, root.sweep))
+  readonly property real sweepStart: Math.max(0, root.sweepPeak - 0.22)
+  readonly property real sweepEnd: Math.min(1, root.sweepPeak + 0.22)
+  readonly property real sweepAlpha: Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, root.sweep)))) * 0.07
+  readonly property string roundedPath: root.roundedRectPath(root.width, root.height, root.radius)
+
+  function roundedRectPath(w, h, r) {
+    if (!(w > 0) || !(h > 0)) return ""
+    var rad = Math.max(0, Math.min(r, Math.min(w, h) / 2))
+    var w0 = Math.round(w * 100) / 100
+    var h0 = Math.round(h * 100) / 100
+    var r0 = Math.round(rad * 100) / 100
+    if (r0 <= 0) return "M0,0 H" + w0 + " V" + h0 + " H0 Z"
+    return "M" + r0 + ",0 H" + (w0 - r0) + " A" + r0 + "," + r0 + " 0 0 1 " + w0 + "," + r0
+      + " V" + (h0 - r0) + " A" + r0 + "," + r0 + " 0 0 1 " + (w0 - r0) + "," + h0
+      + " H" + r0 + " A" + r0 + "," + r0 + " 0 0 1 0," + (h0 - r0)
+      + " V" + r0 + " A" + r0 + "," + r0 + " 0 0 1 " + r0 + ",0 Z"
+  }
+
   function replay() {
     root.sweep = 0
     if (root.sheen && !Style.reduceMotion) lightSweep.restart()
@@ -29,10 +51,10 @@ Item {
     property: "sweep"
     from: 0
     to: 1
-    duration: Style.duration(7000)
+    duration: Style.duration(6400)
     loops: Animation.Infinite
     running: false
-    easing.type: Easing.InOutSine
+    easing.type: Easing.Linear
   }
 
   Rectangle {
@@ -98,26 +120,29 @@ Item {
     border.color: Util.alpha(root.accent, 0.18)
   }
 
-  // Light travelling inside the glass, clipped to the card.
-  Item {
-    id: sweepClip
+  // Light travelling inside the glass. It is the fill of a rounded shape, so
+  // it cannot paint outside the silhouette: a rotated band clipped to a
+  // rectangle did exactly that at the corners.
+  Shape {
     anchors.fill: parent
-    anchors.margins: Math.max(1, Style.space(1))
-    clip: true
     visible: root.sheen
+    preferredRendererType: Shape.CurveRenderer
 
-    Rectangle {
-      id: band
-      width: Math.max(80, root.width * 0.34)
-      height: root.height * 2.2
-      y: -root.height * 0.6
-      rotation: 10
-      x: -band.width + (root.width + band.width * 2) * root.sweep
-      gradient: Gradient {
-        GradientStop { position: 0.0; color: Util.alpha(root.highlight, 0.0) }
-        GradientStop { position: 0.5; color: Util.alpha(root.highlight, 0.06) }
-        GradientStop { position: 1.0; color: Util.alpha(root.highlight, 0.0) }
+    ShapePath {
+      strokeWidth: 0
+      fillColor: "transparent"
+      fillGradient: LinearGradient {
+        x1: 0
+        y1: 0
+        x2: root.width
+        y2: 0
+
+        GradientStop { position: root.sweepStart; color: Util.alpha(root.highlight, 0.0) }
+        GradientStop { position: root.sweepPeak; color: Util.alpha(root.highlight, root.sweepAlpha) }
+        GradientStop { position: root.sweepEnd; color: Util.alpha(root.highlight, 0.0) }
       }
+
+      PathSvg { path: root.roundedPath }
     }
   }
 }

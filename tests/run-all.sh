@@ -10,6 +10,9 @@ echo "· lógica pura"
 node tests/greeting.test.js
 node tests/apps.test.js
 node tests/locale.test.js
+node tests/calc.test.js
+node tests/router.test.js
+node tests/currency.test.js
 node tests/borderpath.test.js
 
 echo
