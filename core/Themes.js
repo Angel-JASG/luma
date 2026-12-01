@@ -44,7 +44,11 @@ var THEMES = {
     stripeTint: "",
     volumeAlpha: 0.22,
     selectionMs: 120,
-    rowStaggerMs: 16
+    rowStaggerMs: 16,
+    borderStyle: "hairline",
+    entranceStyle: "rise",
+    exitStyle: "fall",
+    exitMs: 120
   },
   graphite: {
     id: "graphite",
@@ -75,7 +79,11 @@ var THEMES = {
     stripeTint: "",
     volumeAlpha: 0.22,
     selectionMs: 90,
-    rowStaggerMs: 0
+    rowStaggerMs: 0,
+    borderStyle: "hairline",
+    entranceStyle: "fade",
+    exitStyle: "fade",
+    exitMs: 90
   },
   linear: {
     id: "linear",
@@ -106,7 +114,11 @@ var THEMES = {
     stripeTint: "",
     volumeAlpha: 0.16,
     selectionMs: 150,
-    rowStaggerMs: 14
+    rowStaggerMs: 14,
+    borderStyle: "hairline",
+    entranceStyle: "fade",
+    exitStyle: "fade",
+    exitMs: 110
   },
   raycast: {
     id: "raycast",
@@ -137,14 +149,18 @@ var THEMES = {
     stripeTint: "#ff5757",
     volumeAlpha: 0.26,
     selectionMs: 170,
-    rowStaggerMs: 18
+    rowStaggerMs: 18,
+    borderStyle: "hairline",
+    entranceStyle: "scale",
+    exitStyle: "shrink",
+    exitMs: 120
   },
   vercel: {
     id: "vercel",
     name: "Vercel",
     surfaceTint: 0.0,
     surfaceDarken: 0.0,
-    surfaceAlpha: 0.99,
+    surfaceAlpha: 1.0,
     opaqueAlpha: 1.0,
     fieldAlpha: 0.04,
     fieldBorderAlpha: 0.12,
@@ -168,7 +184,83 @@ var THEMES = {
     stripeTint: "",
     volumeAlpha: 0.04,
     selectionMs: 120,
-    rowStaggerMs: 12
+    rowStaggerMs: 12,
+    borderStyle: "hairline",
+    entranceStyle: "fade",
+    exitStyle: "fade",
+    exitMs: 90
+  },
+  omarchy: {
+    id: "omarchy",
+    name: "Omarchy",
+    // Flat slab, hairline border, the desktop accent, no light tricks: the
+    // launcher looks like the menu that already ships with the system.
+    surfaceTint: 0.0,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 1.0,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.05,
+    fieldBorderAlpha: 0.09,
+    borderAlpha: 0.10,
+    specularAlpha: 0.0,
+    innerBevelAlpha: 0.0,
+    sheen: false,
+    glow: false,
+    radius: 10,
+    borderWidth: 1,
+    entranceMs: 120,
+    glowMs: 0,
+    rowInset: 0.006,
+    rowAlpha: 0.07,
+    canvasTint: "#111111",
+    canvasMix: 1.0,
+    inkTint: "#f2f2f2",
+    inkMix: 1.0,
+    accentTint: "",
+    rimTint: "",
+    stripeTint: "",
+    volumeAlpha: 0.0,
+    selectionMs: 80,
+    rowStaggerMs: 0,
+    borderStyle: "hairline",
+    entranceStyle: "fade",
+    exitStyle: "fade",
+    exitMs: 90
+  },
+  "omarchy-light": {
+    id: "omarchy-light",
+    name: "Omarchy claro",
+    surfaceTint: 0.0,
+    surfaceDarken: 0.0,
+    surfaceAlpha: 0.99,
+    opaqueAlpha: 1.0,
+    fieldAlpha: 0.04,
+    fieldBorderAlpha: 0.10,
+    borderAlpha: 0.08,
+    specularAlpha: 0.0,
+    innerBevelAlpha: 0.0,
+    sheen: false,
+    glow: false,
+    radius: 10,
+    borderWidth: 1,
+    entranceMs: 120,
+    glowMs: 0,
+    rowInset: 0.006,
+    rowAlpha: 0.06,
+    canvasTint: "#f5f5f4",
+    canvasMix: 1.0,
+    inkTint: "#141414",
+    inkMix: 1.0,
+    accentTint: "",
+    rimTint: "",
+    stripeTint: "",
+    volumeAlpha: 0.0,
+    selectionMs: 80,
+    rowStaggerMs: 0,
+    borderStyle: "hairline",
+    entranceStyle: "fade",
+    exitStyle: "fade",
+    exitMs: 90
   },
   notion: {
     id: "notion",
@@ -199,7 +291,11 @@ var THEMES = {
     stripeTint: "",
     volumeAlpha: 0.05,
     selectionMs: 140,
-    rowStaggerMs: 16
+    rowStaggerMs: 16,
+    borderStyle: "soft",
+    entranceStyle: "rise",
+    exitStyle: "fall",
+    exitMs: 120
   }
 }
 
@@ -214,7 +310,7 @@ var LIMITS = {
   opaqueAlpha: [0, 1], fieldAlpha: [0, 1], fieldBorderAlpha: [0, 1],
   borderAlpha: [0, 1], specularAlpha: [0, 1], innerBevelAlpha: [0, 1],
   rowAlpha: [0, 1], volumeAlpha: [0, 1], canvasMix: [0, 1], inkMix: [0, 1],
-  radius: [0, 64], borderWidth: [0, 4], entranceMs: [0, 1000],
+  radius: [0, 64], borderWidth: [0, 4], entranceMs: [0, 1000], exitMs: [0, 600],
   glowMs: [0, 60000], selectionMs: [0, 600], rowStaggerMs: [0, 200],
   rowInset: [0, 0.5]
 }

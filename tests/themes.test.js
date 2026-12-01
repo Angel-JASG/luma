@@ -22,16 +22,19 @@ test("grafito es más opaco y sin efectos", () => {
 })
 
 test("ids listados", () => {
-  eq(Themes.ids().sort(), ["glass", "graphite", "linear", "notion", "raycast", "vercel"])
+  eq(Themes.ids().sort(), ["glass", "graphite", "linear", "notion", "omarchy", "omarchy-light", "raycast", "vercel"])
 })
 
 test("los temas con canvas propio traen tinta y acento", () => {
-  for (const id of ["linear", "raycast", "vercel", "notion"]) {
+  for (const id of ["linear", "raycast", "vercel", "notion", "omarchy", "omarchy-light"]) {
     const t = Themes.resolve(id)
     eq(Themes.isOwnCanvas(t), true)
     eq(t.inkTint.length > 0, true)
-    eq(t.accentTint.length > 0, true)
   }
+  // Los Omarchy toman el acento del escritorio a propósito.
+  eq(Themes.resolve("omarchy").accentTint, "")
+  for (const id of ["linear", "raycast", "vercel", "notion"])
+    eq(Themes.resolve(id).accentTint.length > 0, true)
   eq(Themes.isOwnCanvas(Themes.resolve("glass")), false)
 })
 
@@ -82,6 +85,18 @@ test("los tokens numéricos se recortan a un rango usable", () => {
   eq(Themes.resolve("z", custom).surfaceAlpha, 1)
   eq(Themes.resolve("z", custom).rowAlpha, 0)
   eq(Themes.resolve("z", custom).radius, 64)
+})
+
+test("cada tema elige borde y entrada/salida", () => {
+  const estilos = ["hairline", "soft", "double", "none"]
+  const entradas = ["fade", "rise", "scale", "none", "fall", "shrink"]
+  for (const id of Themes.ids()) {
+    const t = Themes.resolve(id)
+    eq(estilos.includes(t.borderStyle), true)
+    eq(entradas.includes(t.entranceStyle), true)
+    eq(entradas.includes(t.exitStyle), true)
+    eq(t.exitMs >= 0, true)
+  }
 })
 
 summary("themes.test.js")

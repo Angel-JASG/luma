@@ -27,6 +27,9 @@ Item {
   property color rimColor: accent
   property color stripe: "transparent"
   property real volumeAlpha: 0.22
+  // hairline: one thin lit edge. soft: two pixels, no bevel. double: edge plus
+  // an inner line. none: no border at all, the surface ends where the tint ends.
+  property string borderStyle: "hairline"
 
   // The light fades in and out across the lap (sin), so the loop restart is
   // invisible and the band never sits parked on an edge.
@@ -47,6 +50,13 @@ Item {
       + " V" + (h0 - r0) + " A" + r0 + "," + r0 + " 0 0 1 " + (w0 - r0) + "," + h0
       + " H" + r0 + " A" + r0 + "," + r0 + " 0 0 1 0," + (h0 - r0)
       + " V" + r0 + " A" + r0 + "," + r0 + " 0 0 1 " + r0 + ",0 Z"
+  }
+
+  // The travelling light has no end state: it is stopped when the launcher
+  // closes instead of ticking under a hidden surface forever.
+  function stop() {
+    lightSweep.stop()
+    root.sweep = 0
   }
 
   function replay() {
@@ -108,8 +118,11 @@ Item {
     anchors.fill: parent
     radius: root.radius
     color: "transparent"
-    border.width: Math.max(1, root.borderWidth)
-    border.color: Util.alpha(root.highlight, root.borderAlpha)
+    visible: root.borderStyle !== "none"
+    border.width: root.borderStyle === "soft"
+      ? Math.max(2, root.borderWidth) : Math.max(1, root.borderWidth)
+    border.color: Util.alpha(root.highlight,
+      root.borderStyle === "soft" ? root.borderAlpha * 0.8 : root.borderAlpha)
   }
 
   // Breath: one slow, undirected swell of the accent rim. No travelling light,
@@ -129,6 +142,7 @@ Item {
     anchors.margins: Math.max(1, Style.space(1))
     radius: Math.max(0, root.radius - Style.space(1))
     color: "transparent"
+    visible: root.borderStyle !== "none" && root.bevelAlpha > 0
     border.width: 1
     border.color: Util.alpha("#000000", root.bevelAlpha)
   }
@@ -139,6 +153,7 @@ Item {
     anchors.margins: Math.max(2, Style.space(2))
     radius: Math.max(0, root.radius - Style.space(2))
     color: "transparent"
+    visible: root.borderStyle !== "none"
     border.width: 1
     border.color: Util.alpha(root.rimColor,
       root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10)

@@ -182,15 +182,26 @@ function search(definition, translations, query, lang, skip) {
 
   var rows = []
 
+  // Which ids are someone's parent, in one pass. Asking that inside the loop
+  // meant scanning every key for every entry (~180k comparisons per keystroke
+  // on Omarchy's 425-entry menu) and 250 ms of lag while typing.
+  var parents = {}
+  for (var any in definition) {
+    // Every ancestor, not just the direct parent: Omarchy's tree can skip a
+    // level ("a" and "a.b.c"), and "a" still has children then.
+    var cut = any.lastIndexOf(".")
+    while (cut > 0) {
+      parents[any.slice(0, cut)] = true
+      cut = any.lastIndexOf(".", cut - 1)
+    }
+  }
+
   for (var id in definition) {
     if (id === "root") continue
     if (skip && skip.indexOf(id) !== -1) continue
     var entry = definition[id] || {}
     var action = typeof entry.action === "string" ? entry.action : ""
-    var hasChildren = false
-    for (var other in definition) {
-      if (other.indexOf(id + ".") === 0) { hasChildren = true; break }
-    }
+    var hasChildren = parents[id] === true
     if (action.length === 0 && !hasChildren) continue
 
     var label = labelFor(id, entry, translations, lang)

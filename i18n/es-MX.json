@@ -45,6 +45,8 @@
   "settings.themeActive": "en uso",
   "settings.duplicate": "Duplicar tema actual",
   "settings.deleteHint": "mantén pulsado un tema para borrarlo",
+  "settings.focusLine": "Línea de foco",
+  "settings.focusLineHint": "Una línea fina bajo el campo: se ve dónde escribes",
   "settings.previewMode": "Modo de preview",
   "settings.section.appearance": "Apariencia",
   "settings.section.features": "Funciones",

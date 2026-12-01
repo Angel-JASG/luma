@@ -81,6 +81,7 @@ Item {
   property var menuTranslations: ({})
   readonly property var theme: Themes.resolve(root.config.theme || root.themeId, root.config.themes)
   readonly property bool previewAllowed: root.config.preview !== "off"
+  readonly property bool focusLine: root.config.focusLine !== false
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
   readonly property bool hasQuery: root.query.length > 0
@@ -241,6 +242,14 @@ Item {
     return root.config.animations === false ? 0 : Style.duration(ms)
   }
 
+  // Entrance and exit are theme decisions: fade, rise, scale, fall, shrink.
+  readonly property string motionStyle: root.closing
+    ? String(root.theme.exitStyle || "fade")
+    : String(root.theme.entranceStyle || "fade")
+  // Frozen when the transition starts: reading the theme mid-flight changed the
+  // duration of an animation that was already running.
+  property int cardMs: 160
+
   // Token colours travel as strings ("#fafafa") so they survive JSON; mix()
   // needs real colour values, and Qt.rgba(NaN) is a silent black.
   function tintOf(hex) {
@@ -265,6 +274,7 @@ Item {
   }
 
   function open(payloadJson) {
+    root.cardMs = root.motion(Number(root.theme.entranceMs) || 160)
     var payload = ({})
     try { payload = JSON.parse(payloadJson || "{}") } catch (e) { payload = ({}) }
 
@@ -305,12 +315,17 @@ Item {
   function close() {
     if (!root.opened || root.closing) return
     root.closing = true
+    // The exit may be longer than the fixed 130 ms of before: give the window
+    // the time the theme asked for.
+    root.cardMs = root.motion(Number(root.theme.exitMs) || 120)
+    closeTimer.interval = Math.max(0, root.cardMs)
     closeTimer.restart()
   }
 
   function finishClose() {
     revealTimer.stop()
     root.revealBurst = false
+    if (glass) glass.stop()
     root.menuStack = []
     root.menuNavigating = false
     root.settingsOpen = false
@@ -681,7 +696,7 @@ Item {
   }
 
   readonly property var settingsSpec: [
-    { field: "theme", labelKey: "settings.theme", values: ["glass", "graphite"] },
+    { field: "theme", labelKey: "settings.theme", values: Themes.ids() },
     { field: "preview", labelKey: "settings.preview", values: ["expand", "fixed", "off"] },
     { field: "animations", labelKey: "settings.animations", values: [true, false] },
     { field: "features.files", labelKey: "settings.feature.files", values: [true, false] },
@@ -819,7 +834,7 @@ Item {
     var config = root.config
 
     rows.push({ kind: "setting", id: "settings:theme", name: strings.t("settings.theme"),
-      subtext: config.theme, cycle: "glass|graphite", field: "theme" })
+      subtext: config.theme, cycle: Themes.ids().join("|"), field: "theme" })
     rows.push({ kind: "setting", id: "settings:preview", name: strings.t("settings.preview"),
       subtext: config.preview, cycle: "expand|fixed|off", field: "preview" })
     rows.push({ kind: "setting", id: "settings:animations", name: strings.t("settings.animations"),
@@ -1658,7 +1673,7 @@ Item {
       // -------------------------------------------------- appearance
       Column {
         width: settingsContent.width
-        spacing: Style.space(14)
+        spacing: Style.space(10)
         visible: root.settingsSection === 0
 
         Text {
@@ -1673,7 +1688,7 @@ Item {
         Grid {
           width: parent.width
           columns: 3
-          spacing: Style.space(12)
+          spacing: Style.space(10)
 
           Repeater {
             model: root.themeCardIds()
@@ -1694,8 +1709,8 @@ Item {
               readonly property color tone: Themes.text(cardTheme.accentTint).length > 0
                 ? root.tintOf(cardTheme.accentTint) : Commons.Color.accent
 
-              width: Math.floor((settingsContent.width - Style.space(24)) / 3)
-              height: Style.space(104)
+              width: Math.floor((settingsContent.width - Style.space(20)) / 3)
+              height: Style.space(92)
               radius: Style.space(12)
               color: Util.alpha(root.canvas, 0.6)
               border.width: current ? 2 : 1
@@ -1703,9 +1718,9 @@ Item {
 
               Rectangle {
                 x: Style.space(10)
-                y: Style.space(10)
+                y: Style.space(9)
                 width: parent.width - Style.space(20)
-                height: Style.space(50)
+                height: Style.space(44)
                 radius: Math.min(Style.space(8), cardTheme.radius)
                 color: cardTheme.surfaceAlpha > 0.9 ? paint : Util.alpha(paint, 0.72)
                 border.width: 1
@@ -1743,7 +1758,7 @@ Item {
 
               Text {
                 x: Style.space(12)
-                y: Style.space(64)
+                y: Style.space(58)
                 textFormat: Text.PlainText
                 text: cardTheme.name
                 color: root.foreground
@@ -1753,7 +1768,7 @@ Item {
 
               Text {
                 x: Style.space(12)
-                y: Style.space(82)
+                y: Style.space(75)
                 textFormat: Text.PlainText
                 text: current ? strings.t("settings.themeActive") : modelData
                 color: current ? root.accent : root.foreground
@@ -1844,6 +1859,56 @@ Item {
                 onClicked: {
                   var config = Config.merge(JSON.stringify(root.config))
                   config.preview = modelData
+                  root.config = config
+                  root.saveConfig()
+                }
+              }
+            }
+          }
+        }
+
+        Text {
+          textFormat: Text.PlainText
+          text: strings.t("settings.focusLine")
+          color: root.foreground
+          opacity: 0.5
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+        }
+
+        Row {
+          spacing: Style.space(8)
+
+          Repeater {
+            model: [true, false]
+
+            delegate: Rectangle {
+              required property bool modelData
+              readonly property bool active: root.focusLine === modelData
+
+              width: Style.space(110)
+              height: Style.space(32)
+              radius: Style.space(8)
+              color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
+              border.width: 1
+              border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: modelData ? strings.t("settings.on") : strings.t("settings.off")
+                color: active ? root.accent : root.foreground
+                opacity: active ? 1 : 0.7
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                  var config = Config.merge(JSON.stringify(root.config))
+                  config.focusLine = modelData
                   root.config = config
                   root.saveConfig()
                 }
@@ -2083,23 +2148,23 @@ Item {
       color: "transparent"
       borderSpec: Border.none()
       anchors.horizontalCenter: parent.horizontalCenter
-      y: root.windowPad
-      opacity: (panel.revealed && !root.closing) ? 1 : 0
-      scale: (panel.revealed && !root.closing) ? 1 : 0.97
+      readonly property bool shown: panel.revealed && !root.closing
+      readonly property bool framed: root.motionStyle === "rise" || root.motionStyle === "fall"
+      y: root.windowPad + (shown || !framed ? 0 : Style.space(10))
+      opacity: shown ? 1 : 0
+      scale: shown || root.motionStyle !== "scale" && root.motionStyle !== "shrink" ? 1 : 0.96
       transformOrigin: Item.Center
 
+      // Always enabled: disabling a Behavior in flight snaps the property. The
+      // values themselves do not move unless the style uses them.
       Behavior on opacity {
-        NumberAnimation {
-          duration: Style.duration(root.closing ? 120 : 180)
-          easing.type: Easing.OutCubic
-        }
+        NumberAnimation { duration: root.cardMs; easing.type: Easing.OutCubic }
       }
       Behavior on scale {
-        NumberAnimation {
-          duration: Style.duration(180)
-          easing.type: Easing.Bezier
-          easing.bezierCurve: Style.easeOut
-        }
+        NumberAnimation { duration: root.cardMs; easing.type: Easing.OutCubic }
+      }
+      Behavior on y {
+        NumberAnimation { duration: root.cardMs; easing.type: Easing.OutCubic }
       }
 
       GlassSurface {
@@ -2113,6 +2178,7 @@ Item {
         stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
         volumeAlpha: root.theme.volumeAlpha
         borderAlpha: root.theme.borderAlpha
+        borderStyle: String(root.theme.borderStyle || "hairline")
         specularAlpha: root.theme.specularAlpha
         bevelAlpha: root.theme.innerBevelAlpha
         glow: root.theme.glow && root.opened && !root.closing
@@ -2138,6 +2204,23 @@ Item {
           color: root.fieldFill
           border.width: 1
           border.color: root.fieldBorder
+        }
+
+        // Writing line: on a dark card the input's own edge disappears, so a
+        // thin accent rule under the text says where the caret is. It can be
+        // turned off in Ajustes.
+        Rectangle {
+          id: focusRule
+          visible: root.focusLine
+          anchors.bottom: field.bottom
+          anchors.bottomMargin: Style.space(7)
+          anchors.horizontalCenter: field.horizontalCenter
+          width: Math.max(0, field.width - Style.space(30))
+          height: Math.max(1, Style.space(1))
+          radius: height / 2
+          color: root.accent
+          opacity: input.activeFocus ? 0.55 : 0.18
+          Behavior on opacity { NumberAnimation { duration: root.motion(140) } }
         }
 
         FilterInput {

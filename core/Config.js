@@ -11,6 +11,7 @@ var DEFAULTS = {
   theme: "glass",
   preview: "expand",   // expand | fixed | off
   animations: true,
+  focusLine: true,
   agent: "default",
   browser: "",
   themes: {},
@@ -23,6 +24,7 @@ function defaults() {
     theme: DEFAULTS.theme,
     preview: DEFAULTS.preview,
     animations: DEFAULTS.animations,
+    focusLine: DEFAULTS.focusLine,
     agent: DEFAULTS.agent,
     browser: DEFAULTS.browser,
     themes: {},
@@ -56,6 +58,7 @@ function merge(raw) {
   if (parsed.preview === "expand" || parsed.preview === "fixed" || parsed.preview === "off")
     config.preview = parsed.preview
   if (typeof parsed.animations === "boolean") config.animations = parsed.animations
+  if (typeof parsed.focusLine === "boolean") config.focusLine = parsed.focusLine
   if (typeof parsed.agent === "string") config.agent = parsed.agent
   if (typeof parsed.browser === "string") config.browser = parsed.browser
   if (parsed.quicklinks && typeof parsed.quicklinks === "object") {

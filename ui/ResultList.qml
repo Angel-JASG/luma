@@ -64,16 +64,25 @@ Item {
     clip: true
     // Seven rows fit; anything else is built, laid out and thrown away.
     cacheBuffer: 0
+    // Delegates are recycled instead of destroyed on every keystroke: the list
+    // is rebuilt with a new array each time, and recreating ~50 objects per
+    // letter was the lag you could feel while typing.
+    reuseItems: true
     boundsBehavior: Flickable.StopAtBounds
     interactive: false
     currentIndex: root.selectedIndex
 
-    // A child of a ListView lives in its content item, so this pill scrolls with
-    // the rows for free.
+    // The pill lives in the view's content item and takes its position from the
+    // selected delegate, so it can never drift from the row it marks when the
+    // list scrolls to follow the selection.
     Rectangle {
       id: cursor
+      parent: view.contentItem
       width: view.width - root.inset * 2
       x: root.inset
+      // Every delegate has the same height and the list has no spacing, so the
+      // position in content coordinates is exact; being inside contentItem is
+      // what keeps it glued to the row when the list scrolls.
       y: root.selectedIndex * root.delegateHeight
       height: root.delegateHeight
       radius: root.radius
@@ -109,9 +118,10 @@ Item {
       height: root.delegateHeight
       color: "transparent"
 
-      // Hidden until the intro decides: either it rises with the burst or it is
-      // painted at once when the list changed by typing.
-      opacity: 0
+      // The intro paints on top of these values and always ends at 1/0, so a
+      // recycled delegate (reuseItems) can never stay half faded.
+      opacity: 1
+      property int lastIndex: -1
 
       transform: Translate { id: shift; y: 0 }
 
@@ -130,15 +140,23 @@ Item {
         }
       }
 
-      Component.onCompleted: {
-        if (root.revealBurst && root.staggerMs > 0 && root.motion && index < 12) {
+      function playIntro() {
+        var firstUse = row.lastIndex === -1
+        row.lastIndex = row.index
+        if (firstUse && root.revealBurst && root.staggerMs > 0 && root.motion && row.index < 12) {
+          row.opacity = 0
           shift.y = Style.space(4)
-          introWait.duration = Math.round(index * root.staggerMs)
+          introWait.duration = Math.round(row.index * root.staggerMs)
           intro.start()
         } else {
+          intro.stop()
           row.opacity = 1
+          shift.y = 0
         }
       }
+
+      Component.onCompleted: if (row.lastIndex === -1) row.playIntro()
+      onIndexChanged: row.playIntro()
 
       Text {
         id: glyph

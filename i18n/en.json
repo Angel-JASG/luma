@@ -45,6 +45,8 @@
   "settings.themeActive": "in use",
   "settings.duplicate": "Duplicate current theme",
   "settings.deleteHint": "hold a theme to delete it",
+  "settings.focusLine": "Focus line",
+  "settings.focusLineHint": "A thin accent line under the input, so you can see where you type",
   "settings.previewMode": "Preview mode",
   "settings.section.appearance": "Appearance",
   "settings.section.features": "Features",

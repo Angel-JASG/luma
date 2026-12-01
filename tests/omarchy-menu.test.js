@@ -84,4 +84,15 @@ test("una ruta no busca en el menú", () => {
   eq(OmarchyMenu.search(parsed, {}, "main.py", "es", []).length, 0)
 })
 
+test("un grupo con un solo nieto sigue contando como padre", () => {
+  const def = {
+    root: {},
+    alfa: { label: "Alfa" },
+    "alfa.beta.gamma": { label: "Gamma", action: "true" }
+  }
+  const rows = OmarchyMenu.search(def, {}, "alfa", "es")
+  eq(rows.length, 1)
+  eq(rows[0].hasChildren, true)
+})
+
 summary("omarchy-menu.test.js")
