@@ -15,9 +15,9 @@ Item {
   // the exact edge spills light outside the glass and breaks the silhouette.
   property real inset: 6
   property real phase: 0
-  property int tailLength: 10
-  property real tailSpread: 0.0019
-  property real headSize: 6
+  property int tailLength: 22
+  property real tailSpread: 0.0013
+  property real headSize: 7
   property bool animate: true
 
   readonly property bool living: animate && !Style.reduceMotion
@@ -44,7 +44,7 @@ Item {
     property: "phase"
     from: 0
     to: 1
-    duration: Style.duration(8000)
+    duration: Style.duration(9000)
     loops: Animation.Infinite
     running: false
   }

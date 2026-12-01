@@ -15,6 +15,7 @@ node tests/router.test.js
 node tests/currency.test.js
 node tests/files.test.js
 node tests/preview.test.js
+node tests/highlight.test.js
 node tests/borderpath.test.js
 
 echo

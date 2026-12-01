@@ -20,11 +20,14 @@ Omarchy llegan en las siguientes fases (ver `docs/01-arquitectura-y-plan.md`).
 | `10 + 10`, `sqrt(144)`, `200 * 10%` | Calculadora (`%` es porcentaje; módulo es `mod(a, b)`); Enter copia |
 | `10 MXN a USD`, `100 usd to mxn` | Divisas con la tasa del BCE y su fecha; Enter copia |
 | `!b youtube`, `!g rust`, `!ddg arch` | Búsqueda web (Brave, Google, Bing, DuckDuckGo) |
-| `main.py`, `docs/investig` | Busca archivos; la columna derecha previsualiza (imagen, código, texto, PDF, vídeo) |
-| `%o analiza esto` | Reconoce el agente (todavía sin ejecutar: fase 5) |
+| `main.py`, `docs/investig` | Busca archivos; el panel derecho previsualiza sólo archivos (nunca apps) |
+| `%o analiza esto` | Muestra la sesión de OpenCode (directorio, modelo, si está instalado) |
 
-En los archivos: **Enter** abre, **Shift+Enter** copia la ruta. Los previews son de sólo lectura,
-con tope de 64 KB de texto y sin ejecutar nunca el archivo.
+En los archivos: **Enter** abre, **Shift+Enter** copia la ruta. Los previews son de sólo lectura:
+imagen con tamaño y dimensiones, código con **resaltado y números de línea**, PDF con páginas,
+vídeo con miniatura y metadatos (Enter lo abre en tu reproductor), audio con metadatos. Tope de
+64 KB de texto y sin ejecutar nunca el archivo. En la búsqueda web se muestra el navegador
+predeterminado real; en agentes, si el binario está instalado.
 
 ## Instalación
 

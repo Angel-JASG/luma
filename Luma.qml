@@ -1,4 +1,5 @@
 import QtQuick
+import QtMultimedia
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -15,6 +16,7 @@ import "core/IntentRouter.js" as Router
 import "core/Currency.js" as Currency
 import "core/Files.js" as Files
 import "core/Preview.js" as Preview
+import "core/Highlight.js" as Highlight
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -55,6 +57,8 @@ Item {
   property int pendingGen: 0
   property var previewData: ({ mode: "empty" })
   property string previewPath: ""
+  property string browserName: ""
+  property bool opencodeAvailable: false
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
   readonly property bool hasQuery: root.query.length > 0
@@ -98,7 +102,7 @@ Item {
   readonly property int maxRows: 7
   readonly property int listGap: Style.space(6)
   readonly property bool twoPane: root.hasQuery && root.intent.kind === "apps"
-    && root.previewData.mode !== "empty"
+    && root.previewData.mode === "file"
   readonly property int previewWidth: Style.space(300)
   readonly property int columnGap: Style.space(12)
   readonly property int actionHeight: root.intent.kind === "apps" ? 0 : root.rowHeight
@@ -299,6 +303,8 @@ Item {
     root.finishClose()
   }
 
+  // Playback happens in the user's own player (Enter opens the file), so the
+  // launcher never becomes a media player with its own keymap.
   // ---------------------------------------------------------------- preview
 
   function updatePreview() {
@@ -317,7 +323,7 @@ Item {
 
     if (row.kind === "app") {
       root.previewPath = ""
-      root.previewData = ({ mode: "app", title: row.name, subtitle: row.subtext, icon: row.icon })
+      root.previewData = ({ mode: "empty" })
       return
     }
 
@@ -365,11 +371,35 @@ Item {
       pdfProbe.target = row.path
       pdfProbe.command = ["pdfinfo", row.path]
       pdfProbe.running = true
-    } else if (kind === "video" || kind === "audio") {
+    } else if (kind === "video") {
       mediaProbe.target = row.path
       mediaProbe.command = ["ffprobe", "-v", "error", "-show_entries",
         "stream=width,height:format=duration", "-of", "default=noprint_wrappers=1", row.path]
       mediaProbe.running = true
+      root.buildThumb(row.path)
+    }
+  }
+
+  // One frame, cached per file. The launcher shows a still and hands playback to
+  // the user's own player (Enter), so it never grows a second keymap for
+  // seeking and volume.
+  function buildThumb(path) {
+    var stamp = path.replace(/[^A-Za-z0-9]/g, "_")
+    var out = root.cacheDir + "/thumbs/" + stamp + ".jpg"
+    thumbProbe.target = path
+    thumbProbe.output = out
+    thumbProbe.command = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", path,
+      "-frames:v", "1", "-vf", "scale=640:-1", out]
+    thumbProbe.running = true
+    root.patchPreview({ thumb: "file://" + out })
+  }
+
+  function codePalette() {
+    return {
+      keyword: root.accent.toString(),
+      string: root.mix(root.accent, root.foreground, 0.55).toString(),
+      number: root.mix(root.accent, Commons.Color.urgent, 0.55).toString(),
+      comment: Util.alpha(root.foreground, 0.38).toString()
     }
   }
 
@@ -450,8 +480,20 @@ Item {
     if (it.kind === "calc") return strings.t("intent.calculator")
     if (it.kind === "currency") return it.from + " → " + it.to
     if (it.kind === "web") return it.providerName
-    if (it.kind === "ai") return "%" + it.agent
+    if (it.kind === "ai") return root.agentLabel(it.agent)
     return ""
+  }
+
+  function agentLabel(agent) {
+    if (agent === "opencode") return "OpenCode"
+    if (agent === "claude") return "Claude Code"
+    if (agent === "codex") return "Codex"
+    if (agent === "pi") return "Pi"
+    return strings.t("intent.defaultAgent")
+  }
+
+  function agentAvailable(agent) {
+    return agent === "opencode" ? root.opencodeAvailable : true
   }
 
   function previewDetail() {
@@ -467,16 +509,24 @@ Item {
       return amount
     }
 
-    if (it.kind === "web")
-      return '"' + it.query + '"' + (it.private ? " · " + strings.t("intent.privateSoon") : "")
+    if (it.kind === "web") {
+      var browser = root.browserName.length > 0 ? root.browserName : strings.t("intent.defaultBrowser")
+      var extra = it.private ? " · " + strings.t("intent.privateSoon") : ""
+      return '"' + it.query + '" · ' + browser + extra
+    }
 
-    if (it.kind === "ai") return strings.t("intent.soon")
+    if (it.kind === "ai") {
+      var lives = root.agentAvailable(it.agent)
+      var head = lives ? strings.t("intent.newSession") : strings.t("intent.notInstalled")
+      var dir = Quickshell.env("HOME") || ""
+      return head + " · " + dir.split("/").pop() + " · " + strings.t("intent.modelDefault")
+    }
     return ""
   }
 
   function previewState() {
     var it = root.intent
-    if (it.kind === "ai") return "soon"
+    if (it.kind === "ai") return root.agentAvailable(it.agent) ? "ok" : "error"
     if (it.kind === "currency") {
       if (isNaN(root.converted)) return root.ratesError.length > 0 ? "error" : "loading"
     }
@@ -588,6 +638,8 @@ Item {
       var clipped = Preview.clipText(textOut.text, Preview.TEXT_MAX_LINES)
       root.patchPreview({
         text: clipped.text,
+        html: Highlight.toRichText(Highlight.highlight(clipped.text, Preview.extensionOf(root.previewPath)).lines,
+          root.codePalette()),
         lines: clipped.total > clipped.shown ? clipped.shown + " / " + clipped.total : String(clipped.total)
       })
     }
@@ -618,6 +670,20 @@ Item {
   }
 
   Process {
+    id: thumbProbe
+    property string target: ""
+    property string output: ""
+    stderr: StdioCollector { id: thumbErr; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || thumbProbe.target !== root.previewPath) {
+        if (thumbProbe.target === root.previewPath) root.patchPreview({ thumb: "" })
+        return
+      }
+      root.patchPreview({ thumb: "file://" + thumbProbe.output + "?v=" + Date.now() })
+    }
+  }
+
+  Process {
     id: mediaProbe
     property string target: ""
     stdout: StdioCollector { id: mediaOut; waitForEnd: true }
@@ -634,8 +700,28 @@ Item {
   }
 
   Process {
+    id: browserProbe
+    command: ["xdg-settings", "get", "default-web-browser"]
+    running: true
+    stdout: StdioCollector { id: browserOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0) return
+      var name = String(browserOut.text).trim().replace(/\.desktop$/, "")
+      if (name.length > 0) root.browserName = name
+    }
+  }
+
+  Process {
+    id: agentProbe
+    command: ["which", "opencode"]
+    running: true
+    stdout: StdioCollector { id: agentOut; waitForEnd: true }
+    onExited: function(code) { root.opencodeAvailable = code === 0 }
+  }
+
+  Process {
     id: cacheDirProc
-    command: ["mkdir", "-p", root.cacheDir]
+    command: ["mkdir", "-p", root.cacheDir + "/thumbs"]
     running: true
   }
 
@@ -739,7 +825,7 @@ Item {
         id: border
         anchors.fill: parent
         cardRadius: root.cornerRadius
-        inset: Math.max(4, Style.space(8))
+        inset: Math.max(4, Style.space(9))
         color: root.glowColor
         highlight: root.foreground
         animate: root.opened && !root.closing
@@ -1029,17 +1115,96 @@ Item {
                 id: previewText
                 x: codeView.gutter + Style.space(8)
                 y: 0
-                width: previewBody.width - x - Style.space(10)
-                textFormat: Text.PlainText
-                text: codeView.source
+                width: Math.max(previewBody.width - x, implicitWidth)
+                textFormat: Text.RichText
+                text: root.previewData.html ? String(root.previewData.html) : codeView.source
                 color: root.foreground
-                opacity: 0.85
+                opacity: 0.9
                 font.family: Style.font.menuFamily
                 font.pixelSize: Style.font.bodySmall
                 lineHeight: 1.2
                 wrapMode: Text.NoWrap
-                elide: Text.ElideRight
               }
+            }
+
+            Image {
+              x: 0
+              y: 0
+              width: previewBody.width
+              height: previewBody.height
+              visible: previewPane.mode === "file" && previewPane.kind === "video"
+              source: root.previewData.thumb ? String(root.previewData.thumb) : ""
+              sourceSize.width: Math.round(width * 2)
+              sourceSize.height: Math.round(height * 2)
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              cache: false
+            }
+
+            Text {
+              x: 0
+              y: previewBody.height - height - Style.space(18)
+              width: previewBody.width - Style.space(10)
+              visible: previewPane.mode === "file" && previewPane.kind === "video"
+                && !root.previewData.thumb
+              textFormat: Text.PlainText
+              text: "▶"
+              color: root.accent
+              opacity: 0.5
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.display
+              horizontalAlignment: Text.AlignHCenter
+            }
+
+            Text {
+              x: 0
+              y: previewBody.height - height - Style.space(18)
+              width: previewBody.width - Style.space(10)
+              visible: previewPane.mode === "file"
+                && (previewPane.kind === "video" || previewPane.kind === "audio")
+              textFormat: Text.PlainText
+              text: {
+                var bits = []
+                if (root.previewData.size) bits.push(String(root.previewData.size))
+                var mediaMeta = root.previewData.meta || ({})
+                if (mediaMeta.dimensions) bits.push(String(mediaMeta.dimensions))
+                if (mediaMeta.duration) bits.push(String(mediaMeta.duration))
+                return bits.join("  ·  ")
+              }
+              color: root.foreground
+              opacity: 0.5
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
+
+            Text {
+              x: 0
+              y: previewBody.height - height
+              width: previewBody.width - Style.space(10)
+              visible: previewPane.mode === "file" && previewPane.kind === "audio"
+              textFormat: Text.PlainText
+              text: "♪  " + String(root.previewData.title || "")
+              color: root.accent
+              opacity: 0.8
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
+
+            Text {
+              x: 0
+              y: previewBody.height - height
+              width: previewBody.width - Style.space(10)
+              visible: previewPane.mode === "file"
+                && (previewPane.kind === "video" || previewPane.kind === "audio")
+              textFormat: Text.PlainText
+              text: strings.t("preview.mediaKeys")
+              color: root.foreground
+              opacity: 0.4
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
             }
 
             Column {
@@ -1051,6 +1216,8 @@ Item {
                 && previewPane.kind !== "image"
                 && previewPane.kind !== "code"
                 && previewPane.kind !== "text"
+                && previewPane.kind !== "video"
+                && previewPane.kind !== "audio"
 
               Repeater {
                 model: previewPane.metaRows()

@@ -21,5 +21,11 @@
   "preview.text": "Text",
   "preview.video": "Video",
   "preview.audio": "Audio",
-  "preview.other": "File"
+  "preview.other": "File",
+  "preview.mediaKeys": "Enter plays it in your player",
+  "intent.defaultBrowser": "default browser",
+  "intent.defaultAgent": "Default agent",
+  "intent.newSession": "new session",
+  "intent.notInstalled": "not installed",
+  "intent.modelDefault": "default model"
 }

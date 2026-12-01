@@ -255,15 +255,20 @@ Aceptación: los invariantes de §3 pasan como tests node; `mod`, `%`, `^`, `sqr
 errores; divisas con caché, fecha visible, sin red muestra última tasa con su fecha.
 Pruebas: `node tests/run-all.sh`.
 
-**Fase 3 — Web + Command Preview.**
+**Fase 3 — Web + Command Preview.** *Hecho:* `!b !g !bi !ddg !n`, preview con proveedor,
+consulta y navegador predeterminado real (`xdg-settings`); el agente reconoce `%o %c %x %p %ai`
+y muestra sesión, directorio y si el binario existe (`which`). *Pendiente:* ventana privada real,
+que es cosa de cada navegador.
 Aceptación: `!b`, `!g`, `!bi`, `!ddg`, `!n`; preview completa; buscador y navegador configurables;
 `!n` no escribe historial.
 
-**Fase 4 — Archivos + previews.** *Hecho:* búsqueda con `fd` (argv saneado, `--fixed-strings`,
+**Fase 4 — Archivos + previews.** *Hecho:* panel sólo para archivos (las apps no lo abren); búsqueda con `fd` (argv saneado, `--fixed-strings`,
 exclusiones), ranking con acentos y multi-término, resultados junto a las apps, panel de preview
-con imagen, código/texto con números de línea, PDF (páginas), vídeo/audio (duración y
-dimensiones) y metadatos; Enter abre, Shift+Enter copia la ruta. *Pendiente:* resaltado de
-sintaxis, revelar carpeta, terminal aquí, y scroll del preview.
+con imagen, código con **resaltado de sintaxis** (`core/Highlight.js`, HTML escapado) y números
+de línea, PDF (páginas), vídeo con miniatura (`ffmpeg`, cacheada) y metadatos, audio con
+metadatos; Enter abre, Shift+Enter copia la ruta. *Descartado a propósito:* reproducir vídeo
+dentro del launcher — QtMultimedia pintaba fuera de la superficie; se delega al reproductor del
+usuario. *Pendiente:* revelar carpeta, terminal aquí y scroll del preview.
 
 Aceptación: búsqueda multi-término, filtros, orden, límites; previews de imagen/código/texto/PDF
 con topes y cancelación; abrir, revelar, copiar ruta, terminal aquí.

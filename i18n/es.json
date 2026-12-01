@@ -21,5 +21,11 @@
   "preview.text": "Texto",
   "preview.video": "Vídeo",
   "preview.audio": "Audio",
-  "preview.other": "Archivo"
+  "preview.other": "Archivo",
+  "preview.mediaKeys": "Enter lo abre en tu reproductor",
+  "intent.defaultBrowser": "navegador predeterminado",
+  "intent.defaultAgent": "Agente predeterminado",
+  "intent.newSession": "sesión nueva",
+  "intent.notInstalled": "no instalado",
+  "intent.modelDefault": "modelo por defecto"
 }
