@@ -32,14 +32,20 @@ Row {
       font.pixelSize: root.pixelSize
       color: root.color
 
-      opacity: {
+      // Each character fades over a window of ~1.6 characters and the edge is
+      // smoothed (smoothstep), so the line reads as one soft sweep instead of
+      // characters snapping on one by one.
+      readonly property real reveal: {
         var count = root.chars.length
         if (count === 0) return 0
-        var value = root.progress * (count + 5) - index
-        return Math.max(0, Math.min(1, value))
+        var raw = (root.progress * (count + 5) - index) / 1.6
+        if (raw <= 0) return 0
+        if (raw >= 1) return 1
+        return raw * raw * (3 - 2 * raw)
       }
 
-      y: (1 - opacity) * Style.space(6)
+      opacity: reveal
+      y: (1 - reveal) * Style.space(5)
     }
   }
 }

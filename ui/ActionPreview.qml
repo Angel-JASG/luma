@@ -8,6 +8,8 @@ Item {
   id: root
 
   property string glyph: ""
+  property string iconSource: ""
+  property string valueIcon: ""
   property string title: ""
   property string subtitle: ""
   property string value: ""
@@ -20,23 +22,41 @@ Item {
 
   implicitHeight: root.rowHeight
 
-  Text {
-    id: glyphText
-    textFormat: Text.PlainText
-    text: root.glyph
-    color: root.state === "error" ? Commons.Color.urgent : root.accent
-    opacity: root.dim ? 0.6 : 1
-    font.family: Style.font.menuFamily
-    font.pixelSize: Style.font.title
+  Item {
+    id: glyphSlot
+    width: Style.space(24)
+    height: width
     anchors.left: parent.left
     anchors.leftMargin: Style.space(14)
     anchors.verticalCenter: parent.verticalCenter
+
+    Image {
+      anchors.fill: parent
+      anchors.margins: Style.space(1)
+      source: root.iconSource
+      sourceSize.width: 44
+      sourceSize.height: 44
+      fillMode: Image.PreserveAspectFit
+      asynchronous: true
+      visible: source != ""
+    }
+
+    Text {
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: root.glyph
+      color: root.state === "error" ? Commons.Color.urgent : root.accent
+      opacity: root.dim ? 0.6 : 1
+      font.family: Style.font.menuFamily
+      font.pixelSize: Style.font.title
+      visible: root.iconSource.length === 0
+    }
   }
 
   Text {
     id: valueText
     textFormat: Text.PlainText
-    text: root.value
+    text: (root.valueIcon.length > 0 ? root.valueIcon + "  " : "") + root.value
     color: root.state === "error" ? Commons.Color.urgent : root.accent
     opacity: root.dim ? 0.7 : 1
     font.family: Style.font.menuFamily
@@ -57,7 +77,7 @@ Item {
     opacity: root.dim ? 0.75 : 0.95
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.body
-    anchors.left: glyphText.right
+    anchors.left: glyphSlot.right
     anchors.leftMargin: Style.space(10)
     anchors.right: valueText.left
     anchors.rightMargin: Style.space(12)

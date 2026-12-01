@@ -17,6 +17,8 @@ node tests/files.test.js
 node tests/preview.test.js
 node tests/highlight.test.js
 node tests/themes.test.js
+node tests/config.test.js
+node tests/system.test.js
 node tests/borderpath.test.js
 
 echo

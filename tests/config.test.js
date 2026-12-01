@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// node tests/config.test.js
+
+const { loadLibrary, test, eq, summary } = require("./harness")
+const Config = loadLibrary("core/Config.js")
+
+test("sin archivo o con basura, todo por defecto", () => {
+  eq(Config.merge("").theme, "glass")
+  eq(Config.merge("no json").preview, "expand")
+  eq(Config.merge("{}").features.files, true)
+  eq(Config.merge(null).animations, true)
+})
+
+test("parcial: sólo lo que se escribe cambia", () => {
+  const c = Config.merge('{"theme":"graphite","features":{"files":false}}')
+  eq(c.theme, "graphite")
+  eq(c.features.files, false)
+  eq(c.features.calc, true)
+})
+
+test("valores inválidos se ignoran", () => {
+  eq(Config.merge('{"preview":"raro"}').preview, "expand")
+  eq(Config.merge('{"theme":5}').theme, "glass")
+  eq(Config.merge('{"features":{"web":"no"}}').features.web, true)
+})
+
+test("enabled respeta los interruptores", () => {
+  const c = Config.merge('{"features":{"previews":false}}')
+  eq(Config.enabled(c, "previews"), false)
+  eq(Config.enabled(c, "calc"), true)
+  eq(Config.enabled(null, "calc"), true)
+})
+
+test("los tres modos de preview", () => {
+  eq(Config.merge('{"preview":"fixed"}').preview, "fixed")
+  eq(Config.merge('{"preview":"off"}').preview, "off")
+})
+
+summary("config.test.js")

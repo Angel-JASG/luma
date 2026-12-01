@@ -211,8 +211,12 @@ superficie del tema y respeta acentos, para no romper temas claros ni `vantablac
   dirección) y la banda de luz cruza el interior del vidrio. Sin movimiento reducido, nada se
   mueve.
 - **Temas** (`core/Themes.js`): `glass` y `graphite` son el mismo árbol de QML con distintos
-  números (alfa, tinte, oscurecido, especular, barrido, respiración). `graphite` es negro
-  sólido y sin efectos.
+  números (alfa, tinte, oscurecido, especular, barrido, respiración, radio, borde y duración de
+  entrada). `graphite` es negro sólido y sin efectos.
+- **Configuración** (`core/Config.js`): `theme`, `preview` (`expand|fixed|off`), `animations` y
+  siete interruptores de funcionalidad, en `~/.config/luma/config.json`.
+- **Acciones de sistema** (`core/System.js`): lista blanca de comandos de Omarchy con palabras
+  clave en español e inglés; se ejecutan por argv y se presentan como resultados.
 - **Campo**: superficie propia dentro de la tarjeta (vidrio sobre vidrio), borde de 1 px.
 - **Saludo**: es el *placeholder* del campo y entra carácter a carácter (`ui/RevealText.qml`),
   con una sola animación de progreso; al escribir se desvanece en 110 ms.

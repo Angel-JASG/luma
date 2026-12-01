@@ -18,6 +18,8 @@ import "core/Files.js" as Files
 import "core/Preview.js" as Preview
 import "core/Highlight.js" as Highlight
 import "core/Themes.js" as Themes
+import "core/Config.js" as Config
+import "core/System.js" as SystemTargets
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -61,7 +63,9 @@ Item {
   property string browserName: ""
   property bool opencodeAvailable: false
   property string themeId: "glass"
-  readonly property var theme: Themes.resolve(root.themeId)
+  property var config: Config.defaults()
+  readonly property var theme: Themes.resolve(root.config.theme || root.themeId)
+  readonly property bool previewAllowed: root.config.preview !== "off"
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
   readonly property bool hasQuery: root.query.length > 0
@@ -91,14 +95,19 @@ Item {
     root.blurEnabled ? root.theme.surfaceAlpha : root.theme.opaqueAlpha)
   readonly property color fieldFill: Util.alpha(root.foreground, root.theme.fieldAlpha)
   readonly property color fieldBorder: Util.alpha(root.foreground, root.theme.fieldBorderAlpha)
-  readonly property int cornerRadius: Math.max(Style.space(18), Style.cornerRadius)
+  readonly property int cornerRadius: Math.max(Style.space(root.theme.radius), Style.cornerRadius)
   readonly property int fieldRadius: Math.max(0, root.cornerRadius - Style.space(8))
 
   // -------------------------------------------------------------- metrics
 
   readonly property int padding: Style.space(8)
   readonly property int windowPad: Style.space(3)
-  readonly property int cardWidth: root.twoPane
+  // "fixed" reserves the wide card whenever you are searching, so the launcher
+  // never slides sideways when a preview opens. "expand" grows only when there
+  // is a file to show; "off" never shows a preview at all.
+  readonly property bool wantsWide: root.twoPane || (root.config.preview === "fixed"
+    && root.hasQuery && root.intent.kind === "apps")
+  readonly property int cardWidth: root.wantsWide
     ? Math.min(Style.space(root.widePreview ? 1080 : 920), Math.round(root.screenWidth * 0.68))
     : Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
   // The card hangs from a fixed line: growing results must not drag the field
@@ -108,14 +117,15 @@ Item {
   readonly property int fieldHeight: Style.space(54)
   readonly property int maxRows: 7
   readonly property int listGap: Style.space(6)
-  readonly property bool twoPane: root.hasQuery && root.intent.kind === "apps"
-    && root.previewData.mode === "file"
+  readonly property bool twoPane: root.previewAllowed && root.hasQuery
+    && root.intent.kind === "apps" && root.previewData.mode === "file"
   readonly property bool widePreview: root.previewData.kind === "code" || root.previewData.kind === "text"
   readonly property int previewWidth: Style.space(root.widePreview ? 470 : 320)
   readonly property int columnGap: Style.space(12)
-  readonly property int actionHeight: root.intent.kind === "apps" ? 0 : root.rowHeight
+  readonly property int actionHeight: root.listIntent ? 0 : root.rowHeight
   readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
-  readonly property int listHeight: (root.intent.kind !== "apps" || !root.hasQuery) ? 0
+  readonly property bool listIntent: root.intent.kind === "apps" || root.intent.kind === "system"
+  readonly property int listHeight: (!root.listIntent || !root.hasQuery) ? 0
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
   readonly property int contentHeight: {
     var rows = root.listHeight
@@ -194,6 +204,11 @@ Item {
     if (found && typeof found.theme === "string") root.themeId = found.theme
   }
 
+  // Luma's own animations switch, independent from Omarchy's global one.
+  function motion(ms) {
+    return root.config.animations === false ? 0 : Style.duration(ms)
+  }
+
   function mix(base, tint, amount) {
     var t = Math.max(0, Math.min(1, Number(amount) || 0))
     return Qt.rgba(base.r + (tint.r - base.r) * t,
@@ -255,12 +270,39 @@ Item {
     root.refreshRows()
   }
 
+  function featureKey(kind) {
+    if (kind === "ai") return "agents"
+    return kind
+  }
+
+  function classify(text) {
+    var next = Router.classify(text, Calc)
+    if (next.kind !== "apps" && !Config.enabled(root.config, root.featureKey(next.kind)))
+      return { kind: "apps", query: text }
+
+    if (next.kind === "apps" && Config.enabled(root.config, "system")) {
+      var actions = SystemTargets.toRows(next.query, root.language === "en" ? "en" : "es")
+      if (actions.length > 0) return { kind: "system", query: next.query, rows: actions }
+    }
+
+    return next
+  }
+
   function refreshRows() {
-    var next = Router.classify(root.query, Calc)
+    var next = root.classify(root.query)
     root.intent = next
 
     root.fileRows = []
     root.searchGen++
+
+    if (next.kind === "system") {
+      root.appRows = []
+      root.fileRows = []
+      root.rows = next.rows
+      if (root.selectedIndex >= root.rows.length) root.selectedIndex = Math.max(0, root.rows.length - 1)
+      root.updatePreview()
+      return
+    }
 
     if (next.kind !== "apps") {
       root.appRows = []
@@ -274,7 +316,7 @@ Item {
     root.appRows = root.queryApps(next.query)
     root.rebuildRows()
 
-    if (next.query.trim().length >= 2) fileDebounce.restart()
+    if (Config.enabled(root.config, "files") && next.query.trim().length >= 2) fileDebounce.restart()
   }
 
   function queryApps(query) {
@@ -321,6 +363,12 @@ Item {
     var row = root.rows[index]
     if (!row) return
 
+    if (row.kind === "system") {
+      Quickshell.execDetached(row.command)
+      root.finishClose()
+      return
+    }
+
     if (row.kind === "file") {
       Quickshell.execDetached(["xdg-open", row.path])
       root.finishClose()
@@ -345,7 +393,7 @@ Item {
   // ---------------------------------------------------------------- preview
 
   function updatePreview() {
-    if (root.intent.kind !== "apps" || root.rows.length === 0) {
+    if (!Config.enabled(root.config, "previews") || root.intent.kind !== "apps" || root.rows.length === 0) {
       root.previewPath = ""
       root.previewData = ({ mode: "empty" })
       return
@@ -556,6 +604,32 @@ Item {
     return ""
   }
 
+  function fileGlyph(kind) {
+    if (kind === "image") return "󰋩"
+    if (kind === "video") return "󰕧"
+    if (kind === "audio") return "󰝚"
+    if (kind === "pdf") return "󰈦"
+    if (kind === "code") return "󰅩"
+    if (kind === "text") return "󰈙"
+    return "󰈔"
+  }
+
+  function providerIconSource() {
+    var it = root.intent
+    if (it.kind === "web") {
+      if (it.provider === "brave") return Quickshell.iconPath("brave-desktop", true)
+      if (it.provider === "google") return Quickshell.iconPath("google-chrome", true)
+      if (it.provider === "bing") return Quickshell.iconPath("msedge", true)
+      return ""
+    }
+    if (it.kind === "ai" && it.agent === "opencode") return Quickshell.iconPath("opencode", true)
+    return ""
+  }
+
+  function previewValueIcon() {
+    return root.intent.kind === "web" ? "󰖟" : ""
+  }
+
   function previewState() {
     var it = root.intent
     if (it.kind === "ai") return root.agentAvailable(it.agent) ? "ok" : "error"
@@ -580,7 +654,7 @@ Item {
 
   Timer {
     id: greetTimer
-    interval: Style.duration(80)
+    interval: root.motion(80)
     onTriggered: {
       root.greeted = true
       greetReveal.restart()
@@ -593,7 +667,7 @@ Item {
     property: "greetProgress"
     from: 0
     to: 1
-    duration: Style.duration(240 + Math.min(28, root.greetingText.length) * root.greetStep)
+    duration: root.motion(240 + Math.min(28, root.greetingText.length) * root.greetStep)
     easing.type: Easing.Linear
   }
 
@@ -729,6 +803,17 @@ Item {
         meta.duration = Preview.formatDuration(info.duration)
       root.patchPreview({ meta: meta })
     }
+  }
+
+  FileView {
+    id: userConfigFile
+    path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
+      + "/luma/config.json"
+    printErrors: false
+    watchChanges: true
+    onLoaded: root.config = Config.merge(text())
+    onFileChanged: root.config = Config.merge(text())
+    onLoadFailed: root.config = Config.merge("")
   }
 
   FileView {
@@ -872,6 +957,8 @@ Item {
         specularAlpha: root.theme.specularAlpha
         bevelAlpha: root.theme.innerBevelAlpha
         glow: root.theme.glow
+        glowMs: root.theme.glowMs
+        borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
         sheen: root.theme.sheen && root.opened && !root.closing && !root.hasQuery
       }
 
@@ -974,6 +1061,8 @@ Item {
           height: root.actionHeight
           visible: height > 0
           glyph: root.previewGlyph()
+          iconSource: root.providerIconSource()
+          valueIcon: root.previewValueIcon()
           title: root.previewTitle()
           subtitle: root.previewSubtitle()
           value: root.previewValue()
@@ -1047,32 +1136,47 @@ Item {
             return rows
           }
 
-          Column {
+          Row {
             id: previewHeader
             x: 0
             y: 0
             width: previewPane.width
-            spacing: 1
+            spacing: Style.space(10)
 
             Text {
+              id: previewGlyph
               textFormat: Text.PlainText
-              text: root.previewGlyph() + "   " + String(root.previewData.title || "")
-              color: root.foreground
+              text: root.fileGlyph(previewPane.kind)
+              color: root.accent
               font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.body
-              elide: Text.ElideMiddle
-              width: previewHeader.width - Style.space(10)
+              font.pixelSize: Style.font.title
+              anchors.verticalCenter: parent.verticalCenter
             }
 
-            Text {
-              textFormat: Text.PlainText
-              text: String(root.previewData.subtitle || "")
-              color: root.accent
-              opacity: 0.7
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.caption
-              elide: Text.ElideRight
-              width: previewHeader.width - Style.space(10)
+            Column {
+              width: Math.max(0, previewPane.width - previewGlyph.width - Style.space(10))
+              spacing: 1
+
+              Text {
+                textFormat: Text.PlainText
+                text: String(root.previewData.title || "")
+                color: root.foreground
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.body
+                elide: Text.ElideMiddle
+                width: parent.width
+              }
+
+              Text {
+                textFormat: Text.PlainText
+                text: String(root.previewData.subtitle || "")
+                color: root.accent
+                opacity: 0.7
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+                elide: Text.ElideRight
+                width: parent.width
+              }
             }
           }
 

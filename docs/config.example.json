@@ -1,0 +1,14 @@
+{
+  "theme": "glass",
+  "preview": "expand",
+  "animations": true,
+  "features": {
+    "files": true,
+    "previews": true,
+    "calc": true,
+    "currency": true,
+    "web": true,
+    "agents": true,
+    "system": true
+  }
+}

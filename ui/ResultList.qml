@@ -61,7 +61,9 @@ Item {
       width: view.width - root.inset * 2
       height: root.rowHeight - Style.space(2)
       radius: root.radius
-      color: hasCursor ? root.selectedBackground : "transparent"
+      color: hasCursor ? Util.alpha(root.foreground, 0.13) : "transparent"
+      border.width: hasCursor ? 1 : 0
+      border.color: Util.alpha(root.accent, 0.30)
 
       Text {
         id: glyph

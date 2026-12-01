@@ -20,6 +20,10 @@ var THEMES = {
     innerBevelAlpha: 0.38,
     sheen: true,
     glow: true,
+    radius: 18,
+    borderWidth: 1,
+    entranceMs: 180,
+    glowMs: 4200,
     rowInset: 0.006,
     rowAlpha: 0.13
   },
@@ -37,6 +41,10 @@ var THEMES = {
     innerBevelAlpha: 0.20,
     sheen: false,
     glow: false,
+    radius: 10,
+    borderWidth: 1,
+    entranceMs: 120,
+    glowMs: 0,
     rowInset: 0.006,
     rowAlpha: 0.10
   }

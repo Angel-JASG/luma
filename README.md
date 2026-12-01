@@ -58,19 +58,36 @@ luma doctor
 `bin/luma` no instala ni compila nada: habla con `omarchy-shell` y toca sólo bloques marcados
 en tu configuración.
 
-## Temas
+## Configuración
 
-Dos materiales, mismo layout. Se eligen en la entrada del plugin dentro de
-`~/.config/omarchy/shell.json` (o en la entrada de la barra, si el icono vive ahí):
+Todo es opcional. `~/.config/luma/config.json` (modelo en
+[`docs/config.example.json`](docs/config.example.json)):
 
 ```json
-{ "id": "angel-jasg.luma", "theme": "graphite" }
+{
+  "theme": "glass",
+  "preview": "expand",
+  "animations": true,
+  "features": { "files": true, "previews": true, "calc": true, "currency": true,
+                "web": true, "agents": true, "system": true }
+}
 ```
 
-- `glass` (por defecto): vidrio translúcido, especular, barrido de luz y respiración del acento.
-- `graphite`: negro sólido, sin barrido ni respiración, borde hairline. El minimalista.
+- **theme**: `glass` (vidrio translúcido, especular, barrido y respiración del acento) o
+  `graphite` (negro sólido, sin efectos, borde hairline). Cambian también radio, borde y
+  tiempos de entrada.
+- **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (ancho fijo cuando
+  buscas: nada se mueve) u `off` (sin previews).
+- **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.
+- **features**: desactiva un proveedor entero (no se clasifica, no aparece).
 
-Sin la clave `theme`, se usa `glass`.
+El `theme` también puede vivir en la entrada del plugin dentro de `shell.json`; el archivo de
+Luma gana si existe.
+
+## Acciones de Omarchy
+
+Escribe `tema`, `actualizar`, `bloquear`, `captura`, `reiniciar`… y Luma propone la acción con su
+comando real; Enter la ejecuta. Son los menús y comandos de Omarchy, en una lista blanca de argv.
 
 ## Vidrio, no humo
 

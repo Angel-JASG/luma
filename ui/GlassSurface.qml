@@ -20,6 +20,8 @@ Item {
   property real bevelAlpha: 0.38
   property bool glow: true
   property real pulse: 0
+  property int glowMs: 4200
+  property real borderWidth: 1
 
   // The light fades in and out across the lap (sin), so the loop restart is
   // invisible and the band never sits parked on an edge.
@@ -101,7 +103,7 @@ Item {
     anchors.fill: parent
     radius: root.radius
     color: "transparent"
-    border.width: Math.max(1, Style.space(1))
+    border.width: Math.max(1, root.borderWidth)
     border.color: Util.alpha(root.highlight, root.borderAlpha)
   }
 
@@ -110,9 +112,9 @@ Item {
   NumberAnimation on pulse {
     from: 0
     to: 1
-    duration: Style.duration(4200)
+    duration: Style.duration(root.glowMs)
     loops: Animation.Infinite
-    running: root.glow && !Style.reduceMotion
+    running: root.glow && root.glowMs > 0 && !Style.reduceMotion
     easing.type: Easing.InOutSine
   }
 
