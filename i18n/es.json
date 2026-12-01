@@ -29,6 +29,7 @@
   "intent.notInstalled": "no instalado",
   "intent.modelDefault": "modelo por defecto",
   "intent.enterCopies": "Enter copia",
+  "settings.openHint": "Abre la ventana de ajustes",
   "settings.title": "Ajustes de Luma",
   "settings.theme": "Tema",
   "settings.preview": "Preview",

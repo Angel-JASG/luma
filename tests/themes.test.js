@@ -18,7 +18,9 @@ test("grafito es más opaco y sin efectos", () => {
   eq(graphite.sheen, false)
   eq(graphite.glow, false)
   eq(graphite.specularAlpha < glass.specularAlpha, true)
-  eq(graphite.surfaceDarken > glass.surfaceDarken, true)
+  // Grafito ya no oscurece la paleta del escritorio: trae su propio negro.
+  eq(Themes.isOwnCanvas(graphite), true)
+  eq(graphite.surfaceDarken, 0)
 })
 
 test("ids listados", () => {

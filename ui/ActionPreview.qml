@@ -17,7 +17,13 @@ Item {
   property bool selected: false
   property color foreground: "white"
   property color accent: "white"
+  property color selectedText: "white"
   property int rowHeight: 52
+  // Same row tokens as ResultList: the action row is a row, and a theme that
+  // paints square, ringless selections has to paint this one the same way.
+  property real rowAlpha: 0.13
+  property real rowBorderAlpha: 0.30
+  property real rowRadius: 9
 
   readonly property bool dim: root.state === "loading" || root.state === "error" || root.state === "soon"
 
@@ -27,10 +33,11 @@ Item {
   // treatment as the result rows instead of looking like a label.
   Rectangle {
     anchors.fill: parent
-    radius: Style.space(9)
-    color: root.selected ? Util.alpha(root.foreground, 0.13) : "transparent"
-    border.width: root.selected ? 1 : 0
-    border.color: Util.alpha(root.accent, 0.30)
+    radius: isFinite(root.rowRadius) && root.rowRadius > 0
+      ? Math.min(Math.round(root.height / 2), Math.round(root.rowRadius)) : 0
+    color: root.selected ? Util.alpha(root.foreground, root.rowAlpha) : "transparent"
+    border.width: root.selected && root.rowBorderAlpha > 0 ? 1 : 0
+    border.color: Util.alpha(root.accent, root.rowBorderAlpha)
   }
 
   Item {
@@ -84,7 +91,7 @@ Item {
     id: titleText
     textFormat: Text.PlainText
     text: root.title
-    color: root.foreground
+    color: root.selected ? root.selectedText : root.foreground
     opacity: root.dim ? 0.75 : 0.95
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.body

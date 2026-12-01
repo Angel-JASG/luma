@@ -105,8 +105,9 @@ Luma no te manda al menú de Omarchy: hace la acción él mismo.
 - `fondo`, `bloquear`, `reiniciar`, `apagar`, `captura`, `notificaciones`: comandos directos.
 - `actualizar`, `instalar`, `desinstalar`, `atajos`: herramientas interactivas que se abren en una
   terminal flotante, nunca dentro del launcher.
-- `ajustes` abre **Ajustes de Luma**: tema, preview, animaciones y cada función, con Enter para
-  alternar el valor. Se guarda en `~/.config/luma/config.json` al instante.
+- `ajustes` (o `settings`, según el idioma) muestra la fila **Ajustes de Luma**; Enter abre su
+  propia ventana —temas, preview, línea de foco y cada función— sin dejar el lanzador detrás.
+  Todo se guarda en `~/.config/luma/config.json` al instante.
 
 `!n` abre **ventana privada** en un navegador real: usa el predeterminado si es un binario conocido
 y, si no, el primero disponible (Brave/Chromium/Chrome con `--incognito`, Firefox con

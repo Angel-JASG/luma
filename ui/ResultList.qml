@@ -103,7 +103,7 @@ Item {
         NumberAnimation { duration: Style.duration(root.selectionMs); easing.type: Easing.OutCubic }
       }
       Behavior on color {
-        NumberAnimation { duration: Style.duration(140) }
+        ColorAnimation { duration: Style.duration(140) }
       }
     }
 

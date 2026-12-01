@@ -29,6 +29,7 @@
   "intent.notInstalled": "not installed",
   "intent.modelDefault": "default model",
   "intent.enterCopies": "Enter copies",
+  "settings.openHint": "Open the settings window",
   "settings.title": "Luma settings",
   "settings.theme": "Theme",
   "settings.preview": "Preview",

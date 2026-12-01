@@ -72,6 +72,9 @@ Item {
   property string currentTheme: ""
   property var privateBrowsers: []
   property bool settingsOpen: false
+  // The host tracks opened/closed. Settings must not lie to it: the launcher is
+  // still open, only hidden behind its own window.
+  property bool launcherHidden: false
   property bool revealBurst: false
   property bool burstPending: false
   property var menuStack: []
@@ -280,6 +283,7 @@ Item {
     try { payload = JSON.parse(payloadJson || "{}") } catch (e) { payload = ({}) }
 
     closeTimer.stop()
+    settingsLeaveTimer.stop()
     root.closing = false
     root.menuStack = []
     root.menuNavigating = false
@@ -314,6 +318,15 @@ Item {
   }
 
   function close() {
+    if (root.settingsOpen) {
+      root.settingsOpen = false
+      root.launcherHidden = false
+      root.opened = false
+      root.closing = false
+      root.intent = { kind: "apps", query: "" }
+      root.rows = []
+      return
+    }
     if (!root.opened || root.closing) return
     // The exit may be longer than the fixed 130 ms of before: give the window
     // the time the theme asked for, before the binding starts animating.
@@ -411,12 +424,6 @@ Item {
   function refreshRows() {
     if (root.menuNavigating && root.intent.kind === "menu") return
 
-    if (root.settingsOpen && root.query.length === 0) {
-      root.rows = root.settingsRows()
-      root.intent = { kind: "settings", query: "" }
-      return
-    }
-
     var next = root.classify(root.query)
     root.intent = next
     root.previewIconSource = root.providerIconSource()
@@ -426,8 +433,11 @@ Item {
 
     if (next.kind === "settings") {
       root.appRows = []
-      root.rows = []
-      root.openSettings()
+      root.fileRows = []
+      root.rows = [root.settingsRow()]
+      root.armBurst(root.rows)
+      root.selectedIndex = 0
+      root.updatePreview()
       return
     }
 
@@ -542,6 +552,14 @@ Item {
         return
       }
 
+      if (String(row.id).indexOf("theme:") === 0) {
+        // A theme name comes from a directory listing: it goes as one argv
+        // element to `omarchy`, not inside a command string for the shell.
+        Quickshell.execDetached(["omarchy", "theme", "set", String(row.id).slice(6)])
+        root.finishClose()
+        return
+      }
+
       if (row.action) {
         // Omarchy's own action string, dispatched the same way a keybinding
         // would. It comes from Omarchy's menu file, never from user input.
@@ -554,7 +572,8 @@ Item {
     }
 
     if (row.kind === "setting") {
-      root.cycleSetting(index)
+      if (row.id === "luma:settings") root.openSettings()
+      else root.cycleSetting(index)
       return
     }
 
@@ -853,8 +872,39 @@ Item {
     return rows
   }
 
+  function settingsGlyph(key) {
+    if (key === "appearance") return "󰏘"
+    if (key === "features") return "󰒓"
+    if (key === "providers") return "󰈀"
+    return "󰋽"
+  }
+
+  function settingsRow() {
+    return {
+      kind: "setting",
+      id: "luma:settings",
+      name: strings.t("settings.title"),
+      subtext: strings.t("settings.openHint"),
+      glyph: "󰒓",
+      hasChildren: false,
+      action: "",
+      target: "",
+      provider: ""
+    }
+  }
+
   function openSettings() {
+    closeTimer.stop()
+    settingsLeaveTimer.stop()
+    root.closing = false
+    // The settings window is a window of its own: the launcher must not stay
+    // behind it. The host keeps the plugin alive either way.
+    root.launcherHidden = true
+    if (glass) glass.stop()
+    root.closing = false
+    root.revealBurst = false
     root.settingsOpen = true
+    root.launcherHidden = true
     root.query = ""
     if (input.text.length > 0) input.text = ""
     root.intent = { kind: "settings", query: "" }
@@ -865,13 +915,14 @@ Item {
     root.settingsSection = 0
     root.selectedIndex = 0
     root.updatePreview()
+    Qt.callLater(function() { if (settingsWindow) settingsWindow.playIn() })
   }
 
   function closeSettings() {
-    root.settingsOpen = false
-    root.intent = { kind: "apps", query: "" }
-    root.rows = []
-    root.selectedIndex = 0
+    if (!root.settingsOpen) return
+    settingsWindow.playOut()
+    settingsLeaveTimer.interval = root.motion(120)
+    settingsLeaveTimer.restart()
   }
 
   function cycleSetting(index) {
@@ -899,6 +950,7 @@ Item {
   }
 
   function execute() {
+    if (root.closing) return
     var it = root.intent
 
     if (it.kind === "apps" || it.kind === "system" || it.kind === "settings" || it.kind === "menu") {
@@ -1490,6 +1542,18 @@ Item {
     running: root.cacheDir.length > 0
   }
 
+  Timer {
+    id: settingsLeaveTimer
+    repeat: false
+    onTriggered: {
+      root.settingsOpen = false
+      root.launcherHidden = false
+      root.intent = { kind: "apps", query: "" }
+      root.rows = []
+      root.selectedIndex = 0
+    }
+  }
+
   // The staggered entrance is a greeting, not a transition: after this window
   // every new row appears at once, so typing never flickers.
   Timer {
@@ -1552,14 +1616,86 @@ Item {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "luma-settings"
 
-    Rectangle {
+    // A window that appears, not one that is switched on: fade and a breath of
+    // scale, on the window's own content item so nothing has to be wrapped.
+    function playIn() {
+      if (!contentItem || !root.settingsOpen) return
+      leaveFade.stop()
+      leaveScale.stop()
+      leaving = false
+      contentItem.transformOrigin = Item.Center
+      contentItem.opacity = 0
+      contentItem.scale = 0.985
+      enterFade.start()
+      enterScale.start()
+    }
+
+    function playOut() {
+      if (!contentItem) return
+      leaving = true
+      enterFade.stop()
+      enterScale.stop()
+      leaveFade.start()
+      leaveScale.start()
+    }
+
+    property bool leaving: false
+    onVisibleChanged: if (visible) Qt.callLater(playIn)
+
+    PropertyAnimation {
+      id: enterFade
+      target: settingsWindow.contentItem
+      property: "opacity"
+      to: 1
+      duration: root.motion(170)
+      easing.type: Easing.OutCubic
+    }
+    PropertyAnimation {
+      id: enterScale
+      target: settingsWindow.contentItem
+      property: "scale"
+      to: 1
+      duration: root.motion(220)
+      easing.type: Easing.OutCubic
+    }
+    PropertyAnimation {
+      id: leaveFade
+      target: settingsWindow.contentItem
+      property: "opacity"
+      to: 0
+      duration: root.motion(120)
+      easing.type: Easing.InCubic
+    }
+    PropertyAnimation {
+      id: leaveScale
+      target: settingsWindow.contentItem
+      property: "scale"
+      to: 0.985
+      duration: root.motion(120)
+      easing.type: Easing.InCubic
+    }
+
+    GlassSurface {
       anchors.fill: parent
       radius: root.cornerRadius
-      color: root.blurEnabled
-        ? Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor : root.mix(root.canvas, root.foreground, 0.12), 0.92)
-        : root.surfaceColor
-      border.width: 1
-      border.color: Util.alpha(root.foreground, root.theme.borderAlpha)
+      // A settings window has to be readable: the palette tint stays, but at
+      // 98.5% it never lets the desktop through and under the text.
+      tint: Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor
+        : root.mix(root.canvas, root.foreground, 0.18), 0.985)
+      highlight: root.foreground
+      accent: root.accent
+      rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
+      stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
+      rimVisible: root.theme.glow || root.theme.sheen || Themes.text(root.theme.rimTint).length > 0
+      volumeAlpha: root.theme.volumeAlpha
+      borderAlpha: root.theme.borderAlpha
+      borderStyle: String(root.theme.borderStyle || "hairline")
+      specularAlpha: root.theme.specularAlpha
+      bevelAlpha: root.theme.innerBevelAlpha
+      borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
+      glow: root.theme.glow && root.settingsOpen
+      glowMs: root.theme.glowMs
+      sheen: root.theme.sheen && root.settingsOpen
     }
 
     Text {
@@ -1632,6 +1768,7 @@ Item {
       y: Style.space(64)
       width: Style.space(190)
       spacing: Style.space(2)
+      enabled: !settingsWindow.leaving
 
       Repeater {
         model: root.settingsSections.length
@@ -1639,27 +1776,68 @@ Item {
         delegate: Rectangle {
           required property int index
           readonly property string key: root.settingsSections[index]
+          readonly property bool active: root.settingsSection === index
 
           width: Style.space(190)
           height: Style.space(38)
-          radius: Style.space(8)
-          color: root.settingsSection === index ? Util.alpha(root.foreground, 0.10) : "transparent"
+          radius: Math.min(Style.space(8), root.cornerRadius)
+          color: active ? Util.alpha(root.foreground, 0.16)
+            : (hover.containsMouse && settingsWindow.visible
+              ? Util.alpha(root.foreground, 0.09) : "transparent")
+
+          // Colours need ColorAnimation: a NumberAnimation on a color leaves
+          // the value parked, which is why hover looked stuck.
+          Behavior on color {
+            ColorAnimation { duration: root.motion(120); easing.type: Easing.OutCubic }
+          }
+
+          // A thin accent rail marks the section you are in, the same way the
+          // launcher marks a row.
+          Rectangle {
+            width: Math.max(1, Style.space(2))
+            height: Math.round(parent.height * 0.45)
+            radius: width / 2
+            x: Style.space(2)
+            anchors.verticalCenter: parent.verticalCenter
+            color: root.accent
+            opacity: active ? 0.9 : (hover.containsMouse ? 0.35 : 0)
+            Behavior on opacity {
+              NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+            }
+          }
 
           Text {
-            x: Style.space(12)
+            x: Style.space(14)
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: root.settingsGlyph(key)
+            color: active ? root.accent : root.foreground
+            opacity: active ? 1 : 0.5
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.body
+          }
+
+          Text {
+            x: Style.space(42)
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
             text: strings.t("settings.section." + key)
-            color: root.settingsSection === index ? root.accent : root.foreground
-            opacity: root.settingsSection === index ? 1 : 0.7
+            color: active ? root.accent : root.foreground
+            opacity: active ? 1
+              : (hover.containsMouse && settingsWindow.visible ? 0.95 : 0.72)
             font.family: Style.font.menuFamily
             font.pixelSize: Style.font.body
           }
 
           MouseArea {
+            id: hover
             anchors.fill: parent
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.settingsSection = index
+            onClicked: {
+              if (root.settingsSection === index) return
+              root.settingsSection = index
+            }
           }
         }
       }
@@ -1668,6 +1846,7 @@ Item {
     // Content
     Item {
       id: settingsContent
+      enabled: !settingsWindow.leaving
       x: Style.space(230)
       y: Style.space(64)
       width: settingsWindow.implicitWidth - x - Style.space(28)
@@ -1677,7 +1856,12 @@ Item {
       Column {
         width: settingsContent.width
         spacing: Style.space(10)
-        visible: root.settingsSection === 0
+        opacity: root.settingsSection === 0 ? 1 : 0
+        enabled: root.settingsSection === 0
+        visible: opacity > 0
+        Behavior on opacity {
+          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+        }
 
         Text {
           textFormat: Text.PlainText
@@ -1925,7 +2109,12 @@ Item {
       Column {
         width: settingsContent.width
         spacing: Style.space(4)
-        visible: root.settingsSection === 1
+        opacity: root.settingsSection === 1 ? 1 : 0
+        enabled: root.settingsSection === 1
+        visible: opacity > 0
+        Behavior on opacity {
+          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+        }
 
         Repeater {
           model: Config.FEATURES
@@ -1985,7 +2174,12 @@ Item {
       Column {
         width: settingsContent.width
         spacing: Style.space(16)
-        visible: root.settingsSection === 2
+        opacity: root.settingsSection === 2 ? 1 : 0
+        enabled: root.settingsSection === 2
+        visible: opacity > 0
+        Behavior on opacity {
+          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+        }
 
         Column {
           spacing: Style.space(4)
@@ -2086,7 +2280,12 @@ Item {
       Column {
         width: settingsContent.width
         spacing: Style.space(8)
-        visible: root.settingsSection === 3
+        opacity: root.settingsSection === 3 ? 1 : 0
+        enabled: root.settingsSection === 3
+        visible: opacity > 0
+        Behavior on opacity {
+          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+        }
 
         Text {
           textFormat: Text.PlainText
@@ -2123,7 +2322,7 @@ Item {
     implicitWidth: Math.round(root.cardWidth + root.windowPad * 2)
     implicitHeight: Math.round(root.cardHeight + root.windowPad * 2)
     screen: root.targetScreen
-    visible: root.opened && !!root.targetScreen
+    visible: root.opened && !root.launcherHidden && !!root.targetScreen
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
@@ -2151,6 +2350,7 @@ Item {
       color: "transparent"
       borderSpec: Border.none()
       anchors.horizontalCenter: parent.horizontalCenter
+      enabled: !root.closing
       readonly property bool shown: panel.revealed && !root.closing
       readonly property bool framed: root.motionStyle === "rise" || root.motionStyle === "fall"
       y: root.windowPad + (shown || !framed ? 0 : Style.space(10))
@@ -2337,6 +2537,10 @@ Item {
           foreground: root.foreground
           accent: root.accent
           rowHeight: root.rowHeight
+          selectedText: String(root.theme.rowText) === "accent" ? root.accent : root.foreground
+          rowAlpha: root.theme.rowAlpha
+          rowBorderAlpha: root.theme.rowBorderAlpha
+          rowRadius: root.theme.rowRadius
         }
 
         ResultList {
