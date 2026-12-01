@@ -172,8 +172,10 @@ Item {
 
   readonly property int greetStep: 18
 
-  readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME")
-    || (Quickshell.env("HOME") + "/.cache")) + "/luma"
+  readonly property bool homeOk: /^\//.test(Quickshell.env("HOME") || "")
+  readonly property string cacheDir: !root.homeOk ? ""
+    : (Quickshell.env("XDG_CACHE_HOME") && /^\//.test(Quickshell.env("XDG_CACHE_HOME"))
+      ? Quickshell.env("XDG_CACHE_HOME") : (Quickshell.env("HOME") + "/.cache")) + "/luma"
 
   readonly property real converted: {
     if (root.intent.kind !== "currency") return NaN
@@ -441,7 +443,7 @@ Item {
   }
 
   function runFileSearch() {
-    if (root.intent.kind !== "apps") return
+    if (!root.homeOk || root.intent.kind !== "apps") return
     var query = root.query.trim()
     if (query.length < 2) return
     root.searchGen++
@@ -606,6 +608,7 @@ Item {
   // the user's own player (Enter), so it never grows a second keymap for
   // seeking and volume.
   function buildThumb(path) {
+    if (root.cacheDir.length === 0) return
     var stamp = path.replace(/[^A-Za-z0-9]/g, "_") + "-" + path.length
     var out = root.cacheDir + "/thumbs/" + stamp + ".jpg"
     thumbProbe.target = path
@@ -714,6 +717,7 @@ Item {
   }
 
   function makeQr(payload) {
+    if (root.cacheDir.length === 0) return
     var path = root.cacheDir + "/qr.png"
     qrProbe.command = ["qrencode", "-o", path, "-s", "8", "-m", "2", payload]
     qrProbe.running = true
@@ -1419,8 +1423,8 @@ Item {
 
   Process {
     id: cacheDirProc
-    command: ["mkdir", "-p", root.cacheDir + "/thumbs"]
-    running: true
+    command: root.cacheDir.length > 0 ? ["mkdir", "-p", root.cacheDir + "/thumbs"] : []
+    running: root.cacheDir.length > 0
   }
 
   Timer {
