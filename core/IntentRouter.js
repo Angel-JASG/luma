@@ -110,6 +110,11 @@ function qrIntent(text) {
   return { kind: "qr", payload: match[1].trim() }
 }
 
+function screenshotIntent(text) {
+  return /^(captura|captura de pantalla|pantallazo|screenshot|screen capture)$/i.test(String(text).trim())
+    ? { kind: "screenshot" } : null
+}
+
 function colorIntent(text) {
   return /^(color|colorpicker|color picker|color de pantalla)$/i.test(String(text).trim())
     ? { kind: "color" } : null
@@ -133,6 +138,9 @@ function classify(text, calc, options) {
 
   var color = colorIntent(source)
   if (color) return color
+
+  var screenshot = screenshotIntent(source)
+  if (screenshot) return screenshot
 
   var web = webIntent(source)
   if (web) return web
@@ -161,6 +169,7 @@ if (typeof module !== "undefined" && module.exports) {
     quicklinkIntent: quicklinkIntent,
     qrIntent: qrIntent,
     colorIntent: colorIntent,
+    screenshotIntent: screenshotIntent,
     currencyIntent: currencyIntent,
     webIntent: webIntent,
     agentIntent: agentIntent,

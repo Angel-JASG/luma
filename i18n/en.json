@@ -63,5 +63,16 @@
   "settings.feature.shell": "Terminal commands",
   "settings.feature.qr": "QR generator",
   "settings.feature.color": "Colour picker",
-  "settings.closeHint": "Esc or ✕ closes this window"
+  "settings.closeHint": "Esc or ✕ closes this window",
+  "preview.size": "Size",
+  "preview.dimensions": "Dimensions",
+  "preview.duration": "Duration",
+  "preview.pages": "Pages",
+  "preview.lines": "Lines",
+  "preview.folder": "Folder",
+  "settings.on": "on",
+  "settings.off": "off",
+  "settings.auto": "auto",
+  "intent.screenshot": "Screenshot",
+  "intent.screenshotHint": "Enter takes it and copies it"
 }

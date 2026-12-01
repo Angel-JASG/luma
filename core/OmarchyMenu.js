@@ -213,6 +213,7 @@ function search(definition, translations, query, lang, skip) {
     if (score < 0) continue
 
     rows.push({
+      score: score,
       kind: "menu",
       id: "menu:" + id,
       name: (breadcrumb(id, definition, translations, lang).length > 0
@@ -227,7 +228,13 @@ function search(definition, translations, query, lang, skip) {
     })
   }
 
-  rows.sort(function(a, b) { return a.name < b.name ? -1 : 1 })
+  // Score first: a row whose label starts with the query ("Capturar") must beat
+  // a longer label that merely contains it ("Activar captura de fallos").
+  rows.sort(function(a, b) {
+    if (a.score !== b.score) return b.score - a.score
+    if (a.name.length !== b.name.length) return a.name.length - b.name.length
+    return a.name < b.name ? -1 : 1
+  })
   return rows
 }
 

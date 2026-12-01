@@ -22,6 +22,13 @@ Omarchy llegan en las siguientes fases (ver `docs/01-arquitectura-y-plan.md`).
 | `!b youtube`, `!g rust`, `!ddg arch` | Búsqueda web (Brave, Google, Bing, DuckDuckGo) |
 | `main.py`, `docs/investig` | Busca archivos; el panel derecho previsualiza sólo archivos (nunca apps) |
 | `%o analiza esto` | Muestra la sesión de OpenCode (directorio, modelo, si está instalado) |
+| `5 km to miles`, `100 F to C` | Unidades; Enter copia |
+| `time Tokyo`, `hora cdmx` | Hora de otra zona, leída con `date` y `TZ` |
+| `@gh`, `@luma` | Quicklinks de `config.quicklinks` |
+| `> neofetch` | Abre el comando en una terminal flotante |
+| `qr https://alpyr.net` | Genera el QR y lo abre |
+| `color` | Toma un color de la pantalla y copia el HEX |
+| `captura` | Captura de pantalla al portapapeles |
 
 En los archivos: **Enter** abre, **Shift+Enter** copia la ruta. Los previews son de sólo lectura:
 imagen con tamaño y dimensiones, código con **resaltado y números de línea**, PDF con páginas,

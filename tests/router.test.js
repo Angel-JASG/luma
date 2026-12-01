@@ -59,6 +59,8 @@ test("prefijo de shell, quicklinks, qr y color", () => {
   eq(Router.classify("@nada", Calc, { quicklinks: {} }).kind, "apps")
   eq(Router.classify("qr https://alpyr.net", Calc).payload, "https://alpyr.net")
   eq(Router.classify("color", Calc).kind, "color")
+  eq(Router.classify("captura", Calc).kind, "screenshot")
+  eq(Router.classify("screenshot", Calc).kind, "screenshot")
 })
 
 test("unidades y horas", () => {

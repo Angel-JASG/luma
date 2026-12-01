@@ -74,6 +74,11 @@ test("buscar una sección devuelve el submenú", () => {
   eq(rows[0].hasChildren, true)
 })
 
+test("el prefijo gana al texto contenido", () => {
+  const parsed = OmarchyMenu.parseDefinition('{"a":{"label":"Activar captura de fallos","action":"x"},"b":{"label":"Capturar","action":"y"}}')
+  eq(OmarchyMenu.search(parsed, {}, "captura", "es", [])[0].name, "Capturar")
+})
+
 test("una ruta no busca en el menú", () => {
   const parsed = OmarchyMenu.parseDefinition(JSONC)
   eq(OmarchyMenu.search(parsed, {}, "main.py", "es", []).length, 0)

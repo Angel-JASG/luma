@@ -73,6 +73,7 @@ Item {
   property var privateBrowsers: []
   property bool settingsOpen: false
   property var menuStack: []
+  property bool menuNavigating: false
   property bool writingConfig: false
   property var menuDefinition: ({})
   property var menuTranslations: ({})
@@ -255,6 +256,7 @@ Item {
 
     root.greetProgress = 0
     root.menuStack = []
+    root.menuNavigating = false
     greetTimer.restart()
     Qt.callLater(function() {
       if (input) input.forceActiveFocus()
@@ -296,32 +298,33 @@ Item {
   }
 
   function classify(text) {
-    if (/^(menu|menú|m)$/i.test(String(text).trim()))
-      return { kind: "menu", query: text, rows: root.menuRows(["root"]) }
+    var trimmed = String(text).trim()
 
-    var menuHits = OmarchyMenu.search(root.menuDefinition, root.menuTranslations,
-      String(text).trim(), root.language === "en" ? "en" : "es", ["apps"])
-    if (menuHits.length > 0 && Config.enabled(root.config, "system"))
-      return { kind: "menu", query: text, rows: menuHits }
-
+    // Explicit intents win over the menu: "color" is the colour picker, not a
+    // menu row that happens to be called Color.
     var next = Router.classify(text, Calc, {
       quicklinks: root.config.quicklinks || ({}),
       units: Units,
       time: Timezones
     })
-    if (next.kind !== "apps" && !Config.enabled(root.config, root.featureKey(next.kind)))
-      return { kind: "apps", query: text }
+    if (next.kind !== "apps" && Config.enabled(root.config, root.featureKey(next.kind)))
+      return next
 
-    if (next.kind === "apps" && Config.enabled(root.config, "system")) {
-      var actions = SystemTargets.toRows(next.query, root.language === "en" ? "en" : "es",
-        { themes: root.themeNames, currentTheme: root.currentTheme })
-      if (actions.length > 0) return { kind: "system", query: next.query, rows: actions }
+    if (/^(menu|menú|m)$/i.test(trimmed))
+      return { kind: "menu", query: text, rows: root.menuRows(["root"]) }
+
+    if (Config.enabled(root.config, "system")) {
+      var menuHits = OmarchyMenu.search(root.menuDefinition, root.menuTranslations,
+        trimmed, root.language === "en" ? "en" : "es", ["apps"])
+      if (menuHits.length > 0) return { kind: "menu", query: text, rows: menuHits }
     }
 
-    return next
+    return { kind: "apps", query: text }
   }
 
   function refreshRows() {
+    if (root.menuNavigating && root.intent.kind === "menu") return
+
     if (root.settingsOpen && root.query.length === 0) {
       root.rows = root.settingsRows()
       root.intent = { kind: "settings", query: "" }
@@ -423,8 +426,12 @@ Item {
 
     if (row.kind === "menu") {
       if (row.hasChildren) {
-        root.menuStack = root.menuStack.concat([String(row.id).replace("menu:", "")])
-        root.rows = root.menuRows(root.menuStack)
+        var nextStack = root.menuStack.length > 0
+          ? root.menuStack.concat([String(row.id).replace("menu:", "")])
+          : ["root", String(row.id).replace("menu:", "")]
+        root.menuStack = nextStack
+        root.menuNavigating = true
+        root.rows = root.menuRows(nextStack)
         root.selectedIndex = 0
         return
       }
@@ -609,7 +616,7 @@ Item {
     if (spec.field.indexOf("features.") === 0)
       return Config.enabled(root.config, spec.field.split(".")[1]) ? "on" : "off"
     var value = root.config[spec.field]
-    return value === true ? "on" : value === false ? "off" : String(value)
+    return value === true ? strings.t("settings.on") : value === false ? strings.t("settings.off") : String(value)
   }
 
   function themeCardIds() {
@@ -644,6 +651,24 @@ Item {
     if (config.theme === id) config.theme = "glass"
     root.config = config
     root.saveConfig()
+  }
+
+  property var pendingCommand: null
+
+  // Anything that takes over the screen (pickers, players, browsers) runs after
+  // the launcher is gone, never underneath it.
+  function runLater(argv) {
+    root.pendingCommand = argv
+    runLaterTimer.restart()
+  }
+
+  Timer {
+    id: runLaterTimer
+    interval: 180
+    onTriggered: {
+      if (root.pendingCommand) Quickshell.execDetached(root.pendingCommand)
+      root.pendingCommand = null
+    }
   }
 
   function makeQr(payload) {
@@ -707,7 +732,7 @@ Item {
     rows.push({ kind: "setting", id: "settings:preview", name: strings.t("settings.preview"),
       subtext: config.preview, cycle: "expand|fixed|off", field: "preview" })
     rows.push({ kind: "setting", id: "settings:animations", name: strings.t("settings.animations"),
-      subtext: config.animations ? "on" : "off", cycle: "true|false", field: "animations" })
+      subtext: config.animations ? strings.t("settings.on") : strings.t("settings.off"), cycle: "true|false", field: "animations" })
 
     for (var i = 0; i < Config.FEATURES.length; i++) {
       var feature = Config.FEATURES[i]
@@ -797,26 +822,32 @@ Item {
     }
 
     if (it.kind === "quicklink") {
-      Quickshell.execDetached(["xdg-open", it.url])
       root.finishClose()
+      root.runLater(["xdg-open", it.url])
       return
     }
 
     if (it.kind === "shell") {
-      Quickshell.execDetached(["omarchy-launch-terminal", it.command])
       root.finishClose()
+      root.runLater(["omarchy-launch-terminal", it.command])
       return
     }
 
     if (it.kind === "qr") {
-      root.makeQr(it.payload)
       root.finishClose()
+      root.makeQr(it.payload)
       return
     }
 
     if (it.kind === "color") {
-      Quickshell.execDetached(["hyprpicker", "-a"])
       root.finishClose()
+      root.runLater(["hyprpicker", "-a"])
+      return
+    }
+
+    if (it.kind === "screenshot") {
+      root.finishClose()
+      root.runLater(["omarchy", "capture", "screenshot", "fullscreen", "copy"])
       return
     }
 
@@ -902,6 +933,16 @@ Item {
     return ""
   }
 
+  function fileGlyph(kind) {
+    if (kind === "image") return "󰋩"
+    if (kind === "video") return "󰕧"
+    if (kind === "audio") return "󰝚"
+    if (kind === "pdf") return "󰈦"
+    if (kind === "code") return "󰅩"
+    if (kind === "text") return "󰈙"
+    return "󰈔"
+  }
+
   function previewTitle() {
     var it = root.intent
     if (it.kind === "units") return it.amount + " " + it.from + " → " + it.to
@@ -910,6 +951,7 @@ Item {
     if (it.kind === "shell") return "> " + it.command
     if (it.kind === "qr") return it.payload
     if (it.kind === "color") return strings.t("intent.colorPicker")
+    if (it.kind === "screenshot") return strings.t("intent.screenshot")
     if (it.kind === "calc") return it.expression
     if (it.kind === "currency") return Currency.formatAmount(it.amount) + " " + it.from
     if (it.kind === "web") return it.query
@@ -925,6 +967,7 @@ Item {
     if (it.kind === "shell") return strings.t("intent.opensTerminal")
     if (it.kind === "qr") return strings.t("intent.qrHint")
     if (it.kind === "color") return strings.t("intent.colorHint")
+    if (it.kind === "screenshot") return strings.t("intent.screenshotHint")
     if (it.kind === "calc") return strings.t("intent.calculator") + " · " + strings.t("intent.enterCopies")
     if (it.kind === "currency") {
       var rate = root.ratesDate.length > 0 ? strings.t("intent.rate").replace("%1", root.ratesDate) : ""
@@ -1733,7 +1776,7 @@ Item {
                 Text {
                   anchors.centerIn: parent
                   textFormat: Text.PlainText
-                  text: modelData.length === 0 ? "auto" : modelData
+                  text: modelData.length === 0 ? strings.t("settings.auto") : modelData
                   color: active ? root.accent : root.foreground
                   opacity: active ? 1 : 0.7
                   font.family: Style.font.menuFamily
@@ -1973,7 +2016,14 @@ Item {
             if (event.key === Qt.Key_Escape) {
               if (root.menuStack.length > 1) {
                 root.menuStack = root.menuStack.slice(0, root.menuStack.length - 1)
-                root.rows = root.menuRows(root.menuStack)
+                if (root.menuStack.length <= 1) {
+                  root.menuStack = []
+                  root.menuNavigating = false
+                  root.rows = []
+                  root.intent = { kind: "apps", query: "" }
+                } else {
+                  root.rows = root.menuRows(root.menuStack)
+                }
                 root.selectedIndex = 0
               } else if (root.settingsOpen && !root.hasQuery) root.closeSettings()
               else if (root.hasQuery) root.setQuery("")
@@ -2080,14 +2130,14 @@ Item {
           function metaRows() {
             var rows = []
             var meta = root.previewData.meta || ({})
-            if (root.previewData.size) rows.push({ label: "Tamaño", value: String(root.previewData.size) })
-            if (meta.dimensions) rows.push({ label: "Dimensiones", value: String(meta.dimensions) })
-            if (meta.duration) rows.push({ label: "Duración", value: String(meta.duration) })
-            if (meta.pages) rows.push({ label: "Páginas", value: String(meta.pages) })
-            if (root.previewData.lines) rows.push({ label: "Líneas", value: String(root.previewData.lines) })
+            if (root.previewData.size) rows.push({ label: strings.t("preview.size"), value: String(root.previewData.size) })
+            if (meta.dimensions) rows.push({ label: strings.t("preview.dimensions"), value: String(meta.dimensions) })
+            if (meta.duration) rows.push({ label: strings.t("preview.duration"), value: String(meta.duration) })
+            if (meta.pages) rows.push({ label: strings.t("preview.pages"), value: String(meta.pages) })
+            if (root.previewData.lines) rows.push({ label: strings.t("preview.lines"), value: String(root.previewData.lines) })
             if (previewPane.filePath.length > 0) {
               var slash = previewPane.filePath.lastIndexOf("/")
-              rows.push({ label: "Carpeta", value: slash > 0 ? previewPane.filePath.slice(0, slash) : previewPane.filePath })
+              rows.push({ label: strings.t("preview.folder"), value: slash > 0 ? previewPane.filePath.slice(0, slash) : previewPane.filePath })
             }
             return rows
           }

@@ -63,5 +63,16 @@
   "settings.feature.shell": "Comandos de terminal",
   "settings.feature.qr": "Generador de QR",
   "settings.feature.color": "Selector de color",
-  "settings.closeHint": "Esc o ✕ cierran esta ventana"
+  "settings.closeHint": "Esc o ✕ cierran esta ventana",
+  "preview.size": "Tamaño",
+  "preview.dimensions": "Dimensiones",
+  "preview.duration": "Duración",
+  "preview.pages": "Páginas",
+  "preview.lines": "Líneas",
+  "preview.folder": "Carpeta",
+  "settings.on": "sí",
+  "settings.off": "no",
+  "settings.auto": "auto",
+  "intent.screenshot": "Captura de pantalla",
+  "intent.screenshotHint": "Enter la toma y la copia"
 }

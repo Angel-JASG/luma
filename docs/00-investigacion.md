@@ -329,8 +329,10 @@ Si algún día se quiere refracción real, el camino es un plugin de compositor,
 
 ## 10. Deuda conocida (para no perderla)
 
-- **Submenú tras búsqueda**: al buscar una sección (`setup` → *Configurar*) y pulsar Enter, la lista
-  vuelve a la raíz en vez de abrir el submenú. La capa de datos está probada (`rowsFor(["root",
-  "setup"])` devuelve los hijos), así que el fallo está en el estado del QML: el reencuadre por
-  `menuStack` y la reclasificación asíncrona al recargar los ficheros del menú se pisan. Se ve en
-  la captura de la sesión; es lo primero a arreglar.
+- ~~Submenú tras búsqueda~~: **arreglado**. Mientras navegas, `menuNavigating` bloquea la
+  reclasificación y el nivel lo manda `menuStack`; `setup` → Enter abre sus hijos.
+- **Lección que costó dos commits**: un parche automático duplicó el cuerpo de `execute()` dentro
+  de `providerIconSource()`/`previewSubtitle()`. Las previews *ejecutaban* la acción: `>` abría
+  terminal y cerraba, y `5 km to miles` ni abría. Regla: los getters de preview no llaman nunca a
+  `execDetached`; toda ejecución vive en `execute()`, y lo que toma la pantalla (picker, qr) se
+  lanza después de cerrar con `runLater()`.
