@@ -22,12 +22,13 @@ Item {
   signal hovered(int index)
 
   readonly property bool empty: root.rows.length === 0
-  readonly property int inset: Style.space(6)
+  readonly property int inset: 0
   readonly property int radius: Style.space(9)
 
   function glyphFor(row) {
     if (!row) return "·"
     if (row.kind === "app") return ""
+    if (row.kind === "setting") return "󰒓"
 
     var kind = Preview.kindFor(String(row.path || ""))
     if (kind === "image") return "󰋩"
@@ -103,7 +104,7 @@ Item {
         font.family: Style.font.menuFamily
         font.pixelSize: Style.font.body
         elide: Text.ElideRight
-        anchors.left: (icon.visible ? icon.right : glyph.left)
+        anchors.left: icon.visible ? icon.right : glyph.right
         anchors.leftMargin: icon.visible || glyph.visible ? Style.space(10) : Style.space(14)
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(0, parent.width - x - Style.space(12) - subtext.width - Style.space(8))

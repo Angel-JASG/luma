@@ -28,5 +28,17 @@
   "intent.newSession": "new session",
   "intent.notInstalled": "not installed",
   "intent.modelDefault": "default model",
-  "intent.enterCopies": "Enter copies"
+  "intent.enterCopies": "Enter copies",
+  "settings.title": "Luma settings",
+  "settings.theme": "Theme",
+  "settings.preview": "Preview",
+  "settings.animations": "Animations",
+  "settings.feature.files": "File search",
+  "settings.feature.previews": "Previews",
+  "settings.feature.calc": "Calculator",
+  "settings.feature.currency": "Currency",
+  "settings.feature.web": "Web search",
+  "settings.feature.agents": "Agents",
+  "settings.feature.system": "System actions",
+  "intent.privateWindow": "private window in %1"
 }

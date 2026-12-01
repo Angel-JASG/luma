@@ -1,68 +1,27 @@
-// Omarchy actions Luma can offer as results: a fixed allowlist of argv commands,
-// with Spanish and English keywords. Nothing here interpolates user text into a
-// command and nothing here is a shell string.
+// Actions Luma runs itself. Omarchy's own menus are intentionally NOT called:
+// each entry here is either a real command or an interactive tool in a
+// terminal, with argv from a fixed allowlist and translations per language.
 //
-// These are Omarchy's own menus and commands; Luma does not reimplement them.
+// Theme rows are generated from the installed themes, so "tema cat" offers
+// "Aplicar tema Catppuccin" instead of opening a menu.
 
-var ACTIONS = [
-  { id: "theme", es: ["tema", "temas", "apariencia", "colores", "estilo"],
-    en: ["theme", "themes", "appearance", "colors", "style"],
-    label: { es: "Temas y apariencia", en: "Themes and appearance" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy-menu", "toggle", "theme"] },
+var DIRECT = [
+  { id: "next-background", es: ["fondo", "fondos", "siguiente fondo", "wallpaper"],
+    en: ["background", "wallpaper", "next background"],
+    label: { es: "Siguiente fondo", en: "Next wallpaper" },
+    sub: { es: "Cambia el fondo del tema actual", en: "Cycles the current theme wallpaper" },
+    command: ["omarchy", "theme", "bg", "next"] },
 
-  { id: "background", es: ["fondo", "fondos", "wallpaper", "imagen de fondo"],
-    en: ["background", "backgrounds", "wallpaper"],
-    label: { es: "Fondos de pantalla", en: "Wallpapers" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy-menu", "toggle", "background"] },
-
-  { id: "setup", es: ["ajustes", "configurar", "configuración", "pantalla", "monitor", "monitores"],
-    en: ["settings", "configure", "display", "monitor", "monitors"],
-    label: { es: "Ajustes y pantallas", en: "Settings and displays" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy-menu", "toggle", "setup"] },
-
-  { id: "install", es: ["instalar", "instalación", "software"],
-    en: ["install", "software"],
-    label: { es: "Instalar software", en: "Install software" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy-menu", "toggle", "install"] },
-
-  { id: "remove", es: ["desinstalar", "quitar", "borrar software"],
-    en: ["uninstall", "remove"],
-    label: { es: "Desinstalar software", en: "Remove software" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy-menu", "toggle", "remove"] },
-
-  { id: "update", es: ["actualizar", "actualización", "upgrade"],
-    en: ["update", "upgrade"],
-    label: { es: "Actualizar el sistema", en: "Update the system" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy-menu", "toggle", "update"] },
-
-  { id: "keybindings", es: ["atajos", "atajos de teclado", "keybinds"],
-    en: ["keybindings", "shortcuts", "keybinds"],
-    label: { es: "Atajos de teclado", en: "Keyboard shortcuts" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy", "menu", "keybindings"] },
-
-  { id: "plugins", es: ["plugins", "extensiones", "widgets"],
-    en: ["plugins", "extensions", "widgets"],
-    label: { es: "Plugins del shell", en: "Shell plugins" },
-    sub: { es: "Menú de Omarchy", en: "Omarchy menu" },
-    command: ["omarchy", "menu", "plugin", "enable"] },
-
-  { id: "lock", es: ["bloquear", "bloqueo", "cerrar sesión"],
+  { id: "lock", es: ["bloquear", "bloqueo", "pantalla bloqueada"],
     en: ["lock", "lock screen"],
     label: { es: "Bloquear la pantalla", en: "Lock the screen" },
     sub: { es: "Sistema", en: "System" },
     command: ["omarchy", "system", "lock"] },
 
-  { id: "logout", es: ["cerrar sesión", "salir"],
+  { id: "logout", es: ["cerrar sesión", "salir", "logout"],
     en: ["log out", "logout", "sign out"],
     label: { es: "Cerrar sesión", en: "Log out" },
-    sub: { es: "Sistema", en: "System" },
+    sub: { es: "Cierra las aplicaciones y sale", en: "Closes apps and signs out" },
     command: ["omarchy", "system", "logout"] },
 
   { id: "reboot", es: ["reiniciar", "reinicio"],
@@ -80,87 +39,135 @@ var ACTIONS = [
   { id: "screenshot", es: ["captura", "captura de pantalla", "screenshot"],
     en: ["screenshot", "capture", "screen capture"],
     label: { es: "Captura de pantalla", en: "Screenshot" },
-    sub: { es: "Copiar al portapapeles", en: "Copy to clipboard" },
+    sub: { es: "Al portapapeles", en: "To the clipboard" },
     command: ["omarchy", "capture", "screenshot", "smart", "copy"] },
 
   { id: "notifications", es: ["notificaciones", "silencio", "no molestar"],
     en: ["notifications", "silence", "do not disturb"],
     label: { es: "Silenciar notificaciones", en: "Silence notifications" },
-    sub: { es: "Alternar", en: "Toggle" },
+    sub: { es: "Alterna no molestar", en: "Toggles do not disturb" },
     command: ["omarchy", "toggle", "notification", "silencing"] }
+]
+
+// Interactive tools: they open in a floating terminal, never inside Luma.
+var TERMINAL = [
+  { id: "update", es: ["actualizar", "actualización", "upgrade"],
+    en: ["update", "upgrade"],
+    label: { es: "Actualizar el sistema", en: "Update the system" },
+    sub: { es: "Se abre en una terminal", en: "Opens in a terminal" },
+    command: ["omarchy", "update"] },
+
+  { id: "install", es: ["instalar", "instalación", "software"],
+    en: ["install", "software"],
+    label: { es: "Instalar software", en: "Install software" },
+    sub: { es: "Se abre en una terminal", en: "Opens in a terminal" },
+    command: ["omarchy", "install"] },
+
+  { id: "remove", es: ["desinstalar", "quitar"],
+    en: ["uninstall", "remove"],
+    label: { es: "Desinstalar software", en: "Remove software" },
+    sub: { es: "Se abre en una terminal", en: "Opens in a terminal" },
+    command: ["omarchy", "remove"] },
+
+  { id: "keybindings", es: ["atajos", "atajos de teclado"],
+    en: ["keybindings", "shortcuts"],
+    label: { es: "Atajos de teclado", en: "Keyboard shortcuts" },
+    sub: { es: "Se abre en una terminal", en: "Opens in a terminal" },
+    command: ["omarchy", "menu", "keybindings"] },
+
+  { id: "plugins", es: ["plugins", "extensiones", "widgets"],
+    en: ["plugins", "extensions", "widgets"],
+    label: { es: "Plugins del shell", en: "Shell plugins" },
+    sub: { es: "Se abre en una terminal", en: "Opens in a terminal" },
+    command: ["omarchy", "menu", "plugin"] }
 ]
 
 function normalize(value) {
   return String(value || "").toLowerCase().trim()
 }
 
-function words(query, lang) {
-  var text = normalize(query)
-  var out = []
-  var parts = text.split(/\s+/)
-  for (var i = 0; i < parts.length; i++) if (parts[i].length > 0) out.push(parts[i])
-  return out
-}
-
-function score(action, query, lang) {
+function score(entry, query, lang) {
   var text = normalize(query)
   if (text.length < 3) return -1
-  // A path or a filename is never a system action.
   if (/[\/.]/.test(text)) return -1
 
-  var keys = (lang === "en" ? action.en : action.es).concat(action.en)
+  var keys = (lang === "en" ? entry.en : entry.es).concat(entry.en)
   var total = 0
-
   for (var i = 0; i < keys.length; i++) {
     var key = normalize(keys[i])
     if (key === text) return 100
     if (key.indexOf(text) === 0) total = Math.max(total, 80 - (key.length - text.length))
     else if (key.indexOf(text) !== -1) total = Math.max(total, 50)
   }
-
-  if (total === 0) return -1
-
-  // Every word must appear somewhere in the action, so "actualizar" does not
-  // drag in unrelated entries.
-  var parts = words(text, lang)
-  var haystack = normalize(keys.join(" ") + " " + action.label.es + " " + action.label.en)
-  for (var j = 0; j < parts.length; j++) {
-    if (haystack.indexOf(parts[j]) === -1) return -1
-  }
-  return total
+  return total > 0 ? total : -1
 }
 
-function search(query, lang) {
-  var rows = []
-  for (var i = 0; i < ACTIONS.length; i++) {
-    var value = score(ACTIONS[i], query, lang)
-    if (value < 0) continue
-    rows.push({ action: ACTIONS[i], score: value })
-  }
-  rows.sort(function(a, b) {
-    if (a.score !== b.score) return b.score - a.score
-    return a.action.id < b.action.id ? -1 : 1
-  })
-  return rows
-}
-
-function toRows(query, lang) {
-  var found = search(query, lang)
+function themeRows(query, lang, context) {
+  var text = normalize(query)
+  var themes = context && context.themes ? context.themes : []
   var out = []
-  for (var i = 0; i < found.length; i++) {
-    var action = found[i].action
+
+  // "tema" alone lists every theme; "tema cat" narrows.
+  var match = text.match(/^(?:tema|temas|theme|themes)\s*(.*)$/)
+  if (!match) return out
+  var needle = normalize(match[1])
+
+  for (var i = 0; i < themes.length; i++) {
+    var name = String(themes[i])
+    if (name.length === 0) continue
+    if (needle.length > 0 && normalize(name).indexOf(needle) === -1) continue
+    var current = context && context.currentTheme === name
     out.push({
       kind: "system",
-      id: "system:" + action.id,
-      name: lang === "en" ? action.label.en : action.label.es,
-      subtext: lang === "en" ? action.sub.en : action.sub.es,
+      id: "theme:" + name,
+      name: (lang === "en" ? "Apply theme " : "Aplicar tema ") + name,
+      subtext: current ? (lang === "en" ? "current" : "actual") : (lang === "en" ? "theme" : "tema"),
       icon: "",
-      command: action.command
+      command: ["omarchy", "theme", "set", name]
     })
   }
   return out
 }
 
+function toRows(query, lang, context) {
+  var language = lang === "en" ? "en" : "es"
+  var rows = themeRows(query, language, context)
+
+  var groups = [DIRECT, TERMINAL]
+  for (var g = 0; g < groups.length; g++) {
+    for (var i = 0; i < groups[g].length; i++) {
+      var entry = groups[g][i]
+      var value = score(entry, query, language)
+      if (value < 0) continue
+      var interactive = groups[g] === TERMINAL
+      rows.push({
+        kind: "system",
+        id: "system:" + entry.id,
+        name: language === "en" ? entry.label.en : entry.label.es,
+        subtext: language === "en" ? entry.sub.en : entry.sub.es,
+        icon: "",
+        command: interactive ? ["omarchy-launch-terminal"].concat(entry.command) : entry.command
+      })
+    }
+  }
+
+  // The settings window is a first-class action, not a menu.
+  if (language === "es" ? /ajustes|configuraci[oó]n|configurar luma/.test(normalize(query))
+    : /settings|configure luma/.test(normalize(query))) {
+    rows.unshift({
+      kind: "system",
+      id: "system:luma-settings",
+      name: language === "en" ? "Luma settings" : "Ajustes de Luma",
+      subtext: language === "en" ? "Theme, previews, animations, features" : "Tema, previews, animaciones, funciones",
+      icon: "",
+      settings: true,
+      command: []
+    })
+  }
+
+  return rows
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { search: search, toRows: toRows, ACTIONS: ACTIONS }
+  module.exports = { toRows: toRows, score: score, themeRows: themeRows, DIRECT: DIRECT, TERMINAL: TERMINAL }
 }

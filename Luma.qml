@@ -64,6 +64,10 @@ Item {
   property bool opencodeAvailable: false
   property string themeId: "glass"
   property var config: Config.defaults()
+  property var themeNames: []
+  property string currentTheme: ""
+  property var privateBrowsers: []
+  property bool settingsOpen: false
   readonly property var theme: Themes.resolve(root.config.theme || root.themeId)
   readonly property bool previewAllowed: root.config.preview !== "off"
 
@@ -124,8 +128,12 @@ Item {
   readonly property int columnGap: Style.space(12)
   readonly property int actionHeight: root.listIntent ? 0 : root.rowHeight
   readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
-  readonly property bool listIntent: root.intent.kind === "apps" || root.intent.kind === "system"
-  readonly property int listHeight: (!root.listIntent || !root.hasQuery) ? 0
+  readonly property bool listIntent: root.intent.kind === "apps"
+    || root.intent.kind === "system" || root.intent.kind === "settings"
+  readonly property bool rowsVisible: root.hasQuery
+  readonly property int settingsHeight: root.settingsOpen
+    ? root.settingsSpec.length * Style.space(40) : 0
+  readonly property int listHeight: (!root.listIntent || !root.rowsVisible) ? 0
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
   readonly property int contentHeight: {
     var rows = root.listHeight
@@ -134,6 +142,7 @@ Item {
     var body = rows
     if (preview > 0) body = Math.max(body, preview)
     if (action > 0) body = Math.max(body, action)
+    if (root.settingsHeight > 0) body = Math.max(body, root.settingsHeight)
     return body
   }
   readonly property int cardHeight: root.padding * 2 + root.fieldHeight
@@ -166,6 +175,7 @@ Item {
   }
 
   readonly property string greetingText: {
+    if (root.settingsOpen) return strings.t("settings.title")
     var name = root.userName
     if (name.length === 0) return strings.t("search.placeholder")
     return Greeting.greetingText(
@@ -281,7 +291,8 @@ Item {
       return { kind: "apps", query: text }
 
     if (next.kind === "apps" && Config.enabled(root.config, "system")) {
-      var actions = SystemTargets.toRows(next.query, root.language === "en" ? "en" : "es")
+      var actions = SystemTargets.toRows(next.query, root.language === "en" ? "en" : "es",
+        { themes: root.themeNames, currentTheme: root.currentTheme })
       if (actions.length > 0) return { kind: "system", query: next.query, rows: actions }
     }
 
@@ -289,6 +300,12 @@ Item {
   }
 
   function refreshRows() {
+    if (root.settingsOpen && root.query.length === 0) {
+      root.rows = root.settingsRows()
+      root.intent = { kind: "settings", query: "" }
+      return
+    }
+
     var next = root.classify(root.query)
     root.intent = next
 
@@ -363,11 +380,22 @@ Item {
     var row = root.rows[index]
     if (!row) return
 
+    if (row.kind === "setting") {
+      root.cycleSetting(index)
+      return
+    }
+
     if (row.kind === "system") {
+      if (row.settings) {
+        root.openSettings()
+        return
+      }
       Quickshell.execDetached(row.command)
       root.finishClose()
       return
     }
+
+    if (root.intent.kind === "settings") return
 
     if (row.kind === "file") {
       Quickshell.execDetached(["xdg-open", row.path])
@@ -495,10 +523,119 @@ Item {
     root.previewData = merged
   }
 
+  readonly property var settingsSpec: [
+    { field: "theme", labelKey: "settings.theme", values: ["glass", "graphite"] },
+    { field: "preview", labelKey: "settings.preview", values: ["expand", "fixed", "off"] },
+    { field: "animations", labelKey: "settings.animations", values: [true, false] },
+    { field: "features.files", labelKey: "settings.feature.files", values: [true, false] },
+    { field: "features.previews", labelKey: "settings.feature.previews", values: [true, false] },
+    { field: "features.calc", labelKey: "settings.feature.calc", values: [true, false] },
+    { field: "features.currency", labelKey: "settings.feature.currency", values: [true, false] },
+    { field: "features.web", labelKey: "settings.feature.web", values: [true, false] },
+    { field: "features.agents", labelKey: "settings.feature.agents", values: [true, false] },
+    { field: "features.system", labelKey: "settings.feature.system", values: [true, false] }
+  ]
+  property int settingsIndex: 0
+
+  function settingValue(spec) {
+    if (!spec) return ""
+    if (spec.field.indexOf("features.") === 0)
+      return Config.enabled(root.config, spec.field.split(".")[1]) ? "on" : "off"
+    var value = root.config[spec.field]
+    return value === true ? "on" : value === false ? "off" : String(value)
+  }
+
+  function cycleSettingAt(index) {
+    var spec = root.settingsSpec[index]
+    if (!spec) return
+    var current = root.config[spec.field.indexOf("features.") === 0
+      ? "features" : spec.field]
+    if (spec.field.indexOf("features.") === 0)
+      current = Config.enabled(root.config, spec.field.split(".")[1])
+
+    var at = spec.values.indexOf(current)
+    var next = spec.values[(at + 1) % spec.values.length]
+
+    var config = Config.merge(JSON.stringify(root.config))
+    if (spec.field.indexOf("features.") === 0) config.features[spec.field.split(".")[1]] = next
+    else config[spec.field] = next
+
+    root.config = config
+    userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
+  }
+
+  function settingsRows() {
+    var rows = []
+    var config = root.config
+
+    rows.push({ kind: "setting", id: "settings:theme", name: strings.t("settings.theme"),
+      subtext: config.theme, cycle: "glass|graphite", field: "theme" })
+    rows.push({ kind: "setting", id: "settings:preview", name: strings.t("settings.preview"),
+      subtext: config.preview, cycle: "expand|fixed|off", field: "preview" })
+    rows.push({ kind: "setting", id: "settings:animations", name: strings.t("settings.animations"),
+      subtext: config.animations ? "on" : "off", cycle: "true|false", field: "animations" })
+
+    for (var i = 0; i < Config.FEATURES.length; i++) {
+      var feature = Config.FEATURES[i]
+      rows.push({ kind: "setting", id: "settings:" + feature,
+        name: strings.t("settings.feature." + feature),
+        subtext: Config.enabled(config, feature) ? "on" : "off",
+        cycle: "true|false", field: "features." + feature })
+    }
+    return rows
+  }
+
+  function openSettings() {
+    root.settingsOpen = true
+    root.query = ""
+    if (input.text.length > 0) input.text = ""
+    root.intent = { kind: "settings", query: "" }
+    root.appRows = []
+    root.fileRows = []
+    root.rows = []
+    root.settingsIndex = 0
+    root.selectedIndex = 0
+    root.updatePreview()
+  }
+
+  function closeSettings() {
+    root.settingsOpen = false
+    root.intent = { kind: "apps", query: "" }
+    root.rows = []
+    root.selectedIndex = 0
+  }
+
+  function cycleSetting(index) {
+    var row = root.rows[Apps.clampIndex(index, root.rows.length)]
+    if (!row || row.kind !== "setting") return
+
+    var current = row.field === "features." + row.field.split(".")[1] && row.field.indexOf("features.") === 0
+      ? Config.enabled(root.config, row.field.split(".")[1])
+      : root.config[row.field]
+
+    var values = String(row.cycle).split("|")
+    var at = values.indexOf(String(current))
+    var next = values[(at + 1) % values.length]
+    if (next === "true") next = true
+    else if (next === "false") next = false
+
+    var config = Config.merge(JSON.stringify(root.config))
+    if (row.field.indexOf("features.") === 0) config.features[row.field.split(".")[1]] = next
+    else config[row.field] = next
+
+    root.config = config
+    userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
+    root.rows = root.settingsRows()
+    root.selectedIndex = Apps.clampIndex(index, root.rows.length)
+  }
+
   function execute() {
     var it = root.intent
 
-    if (it.kind === "apps") { root.activate(root.selectedIndex); return }
+    if (it.kind === "apps" || it.kind === "system" || it.kind === "settings") {
+      root.activate(root.selectedIndex)
+      return
+    }
 
     if (it.kind === "calc" && it.text) {
       Quickshell.execDetached(["wl-copy", String(it.text)])
@@ -513,9 +650,27 @@ Item {
     }
 
     if (it.kind === "web") {
-      Quickshell.execDetached(["xdg-open", it.url])
+      var command = it.private ? root.privateCommand(it.url) : null
+      Quickshell.execDetached(command ? command : ["xdg-open", it.url])
       root.finishClose()
     }
+  }
+
+  // `!n` means a private window of the browser that actually exists here: the
+  // default one if it names a real binary, otherwise the first known browser.
+  function privateCommand(url) {
+    var flags = {
+      "brave": "--incognito", "brave-browser": "--incognito", "chromium": "--incognito",
+      "google-chrome": "--incognito", "firefox": "--private-window"
+    }
+    var preferred = String(root.browserName || "").replace(/\.desktop$/, "")
+    var list = root.privateBrowsers.slice()
+    if (flags[preferred]) list.unshift(preferred)
+
+    for (var i = 0; i < list.length; i++) {
+      if (flags[list[i]]) return [list[i], flags[list[i]], url]
+    }
+    return null
   }
 
   function ensureRates() {
@@ -578,7 +733,12 @@ Item {
     }
     if (it.kind === "web") {
       var browser = root.browserName.length > 0 ? root.browserName : strings.t("intent.defaultBrowser")
-      return it.providerName + " · " + browser + (it.private ? " · " + strings.t("intent.privateSoon") : "")
+      if (it.private) {
+        var command = root.privateCommand(it.url)
+        var target = command ? command[0] : strings.t("intent.defaultBrowser")
+        return it.providerName + " · " + strings.t("intent.privateWindow").replace("%1", target)
+      }
+      return it.providerName + " · " + browser
     }
     if (it.kind === "ai") {
       var lives = root.agentAvailable(it.agent)
@@ -834,6 +994,51 @@ Item {
   }
 
   Process {
+    id: themeListProbe
+    command: ["omarchy", "theme", "list"]
+    running: true
+    stdout: StdioCollector { id: themeListOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0) return
+      var names = []
+      var lines = String(themeListOut.text).split("\n")
+      for (var i = 0; i < lines.length; i++) {
+        var name = lines[i].trim()
+        if (name.length > 0) names.push(name)
+      }
+      root.themeNames = names
+    }
+  }
+
+  Process {
+    id: themeCurrentProbe
+    command: ["omarchy", "theme", "current"]
+    running: true
+    stdout: StdioCollector { id: themeCurrentOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code === 0) root.currentTheme = String(themeCurrentOut.text).trim()
+    }
+  }
+
+  Process {
+    id: browserBinProbe
+    command: ["which", "brave", "brave-browser", "chromium", "google-chrome", "firefox"]
+    running: true
+    stdout: StdioCollector { id: browserBinOut; waitForEnd: true }
+    onExited: function(code) {
+      var list = []
+      var lines = String(browserBinOut.text).split("\n")
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim()
+        if (line.length === 0) continue
+        var slash = line.lastIndexOf("/")
+        list.push(slash >= 0 ? line.slice(slash + 1) : line)
+      }
+      root.privateBrowsers = list
+    }
+  }
+
+  Process {
     id: browserProbe
     command: ["xdg-settings", "get", "default-web-browser"]
     running: true
@@ -1029,8 +1234,18 @@ Item {
 
           Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {
-              if (root.hasQuery) root.setQuery("")
+              if (root.settingsOpen && !root.hasQuery) root.closeSettings()
+              else if (root.hasQuery) root.setQuery("")
               else root.close()
+              event.accepted = true
+            } else if (root.settingsOpen && event.key === Qt.Key_Down) {
+              root.settingsIndex = Math.min(root.settingsSpec.length - 1, root.settingsIndex + 1)
+              event.accepted = true
+            } else if (root.settingsOpen && event.key === Qt.Key_Up) {
+              root.settingsIndex = Math.max(0, root.settingsIndex - 1)
+              event.accepted = true
+            } else if (root.settingsOpen && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+              root.cycleSettingAt(root.settingsIndex)
               event.accepted = true
             } else if (event.key === Qt.Key_Up) {
               root.moveSelection(-1)
@@ -1093,6 +1308,68 @@ Item {
           }
           onActivated: function(index) { root.activate(index) }
           onHovered: function(index) { root.selectIndex(index) }
+        }
+
+        // Settings view: static rows, no model indirection.
+        Item {
+          id: settingsPanel
+          visible: root.settingsOpen
+          x: 0
+          y: field.height + root.listGap
+          width: body.leftWidth
+          height: root.settingsHeight
+
+          Column {
+            width: parent.width
+            spacing: 0
+
+            Repeater {
+              model: root.settingsSpec.length
+
+              delegate: Rectangle {
+                required property int index
+                readonly property var spec: root.settingsSpec[index]
+                readonly property bool hasCursor: index === root.settingsIndex
+
+                width: settingsPanel.width
+                height: Style.space(40)
+                radius: Style.space(9)
+                color: hasCursor ? Util.alpha(root.foreground, 0.13) : "transparent"
+                border.width: hasCursor ? 1 : 0
+                border.color: Util.alpha(root.accent, 0.30)
+
+                Text {
+                  x: Style.space(14)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: strings.t(spec.labelKey)
+                  color: root.foreground
+                  opacity: 0.92
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: Style.font.body
+                }
+
+                Text {
+                  anchors.right: parent.right
+                  anchors.rightMargin: Style.space(14)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: root.settingValue(spec)
+                  color: root.accent
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: Style.font.caption
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onContainsMouseChanged: if (containsMouse) root.settingsIndex = index
+                  onClicked: { root.settingsIndex = index; root.cycleSettingAt(index) }
+                }
+              }
+            }
+          }
         }
 
         Rectangle {

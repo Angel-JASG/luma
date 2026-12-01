@@ -28,5 +28,17 @@
   "intent.newSession": "sesión nueva",
   "intent.notInstalled": "no instalado",
   "intent.modelDefault": "modelo por defecto",
-  "intent.enterCopies": "Enter copia"
+  "intent.enterCopies": "Enter copia",
+  "settings.title": "Ajustes de Luma",
+  "settings.theme": "Tema",
+  "settings.preview": "Preview",
+  "settings.animations": "Animaciones",
+  "settings.feature.files": "Búsqueda de archivos",
+  "settings.feature.previews": "Previews",
+  "settings.feature.calc": "Calculadora",
+  "settings.feature.currency": "Divisas",
+  "settings.feature.web": "Búsqueda web",
+  "settings.feature.agents": "Agentes",
+  "settings.feature.system": "Acciones del sistema",
+  "intent.privateWindow": "ventana privada en %1"
 }

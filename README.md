@@ -84,10 +84,20 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
 El `theme` también puede vivir en la entrada del plugin dentro de `shell.json`; el archivo de
 Luma gana si existe.
 
-## Acciones de Omarchy
+## Acciones de sistema, sin menús ajenos
 
-Escribe `tema`, `actualizar`, `bloquear`, `captura`, `reiniciar`… y Luma propone la acción con su
-comando real; Enter la ejecuta. Son los menús y comandos de Omarchy, en una lista blanca de argv.
+Luma no te manda al menú de Omarchy: hace la acción él mismo.
+
+- `tema` lista los temas instalados y `tema cat` filtra; Enter aplica `omarchy theme set`.
+- `fondo`, `bloquear`, `reiniciar`, `apagar`, `captura`, `notificaciones`: comandos directos.
+- `actualizar`, `instalar`, `desinstalar`, `atajos`: herramientas interactivas que se abren en una
+  terminal flotante, nunca dentro del launcher.
+- `ajustes` abre **Ajustes de Luma**: tema, preview, animaciones y cada función, con Enter para
+  alternar el valor. Se guarda en `~/.config/luma/config.json` al instante.
+
+`!n` abre **ventana privada** en un navegador real: usa el predeterminado si es un binario conocido
+y, si no, el primero disponible (Brave/Chromium/Chrome con `--incognito`, Firefox con
+`--private-window`). Si no hay ninguno, cae a `xdg-open` y lo dice en la preview.
 
 ## Vidrio, no humo
 
