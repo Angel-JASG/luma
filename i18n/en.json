@@ -1,0 +1,10 @@
+{
+  "greeting.morning": "Good morning, %1",
+  "greeting.afternoon": "Good afternoon, %1",
+  "greeting.evening": "Good evening, %1",
+  "greeting.night": "Good night, %1",
+  "search.placeholder": "Search apps, files and commands",
+  "results.count": { "one": "%1 result", "other": "%1 results" },
+  "results.empty": "No matches",
+  "results.unavailable": "Application library unavailable"
+}

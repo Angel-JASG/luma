@@ -1,0 +1,211 @@
+#!/bin/bash
+
+# Luma — thin CLI over the Omarchy shell IPC. It never installs, builds or
+# enables anything by itself: every subcommand either talks to the running
+# shell or edits a marked block in the user's own Hyprland config.
+
+set -euo pipefail
+
+PLUGIN_ID="angel-jasg.luma"
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SELF_DIR/.." && pwd)"
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/luma"
+MARKER_FILE="$STATE_DIR/blur"
+HYPR_DIR="$HOME/.config/hypr"
+LOOKNFEEL_FILE="$HYPR_DIR/looknfeel.lua"
+BINDINGS_FILE="$HYPR_DIR/bindings.lua"
+
+BLUR_BEGIN="-- >>> luma blur (managed by luma; remove with: luma remove-blur)"
+BLUR_END="-- <<< luma blur"
+BIND_BEGIN="-- >>> luma keybind (managed by luma; remove with: luma remove-keybind)"
+BIND_END="-- <<< luma keybind"
+
+die() { echo "luma: $*" >&2; exit 1; }
+
+require_shell() {
+  command -v omarchy-shell >/dev/null 2>&1 || die "omarchy-shell no está en PATH"
+}
+
+backup() {
+  cp "$1" "$1.bak.$(date +%s)"
+}
+
+escape_re() {
+  printf '%s' "$1" | sed 's/[][\.*^$/]/\\&/g'
+}
+
+# Deletes a marker-delimited block, if present.
+delete_block() {
+  local file="$1" begin="$2" end="$3"
+  sed -i "/$(escape_re "$begin")/,/$(escape_re "$end")/d" "$file"
+}
+
+hypr_reload() {
+  command -v hyprctl >/dev/null 2>&1 || return 0
+  hyprctl reload >/dev/null 2>&1 || true
+  local errors
+  errors=$(hyprctl configerrors 2>/dev/null | tr -d '\r')
+  if [ -n "$errors" ] && [ "$errors" != "ok" ] && [ "$errors" != "no errors" ]; then
+    echo "⚠ Hyprland reporta errores de configuración:" >&2
+    echo "$errors" >&2
+  fi
+}
+
+setup_blur() {
+  [ -f "$LOOKNFEEL_FILE" ] || die "no existe $LOOKNFEEL_FILE"
+  if grep -qF "$BLUR_BEGIN" "$LOOKNFEEL_FILE"; then
+    echo "✓ Luma ya tiene su regla de blur en $LOOKNFEEL_FILE"
+    return 0
+  fi
+
+  cat <<EOF
+
+Luma va a añadir este bloque al final de:
+  $LOOKNFEEL_FILE
+
+  $BLUR_BEGIN
+  require("default.hypr.glass")()
+
+  hl.layer_rule({ match = { namespace = "^luma$" }, blur = true, ignore_alpha = 0.2 })
+  $BLUR_END
+
+Activa el blur de Hyprland (afecta a cualquier superficie translúcida) y hace
+que lo que hay detrás de la tarjeta de Luma se vea borroso. Es reversible con
+'luma remove-blur'.
+
+EOF
+  read -r -p "¿Aplicar? [y/N] " answer
+  case "$answer" in
+    y | Y | yes | YES | sí | si | s) ;;
+    *) echo "Cancelado. No se tocó ningún archivo."; return 0 ;;
+  esac
+
+  backup "$LOOKNFEEL_FILE"
+  {
+    echo ""
+    echo "$BLUR_BEGIN"
+    echo 'require("default.hypr.glass")()'
+    echo 'hl.layer_rule({ match = { namespace = "^luma$" }, blur = true, ignore_alpha = 0.2 })'
+    echo "$BLUR_END"
+  } >>"$LOOKNFEEL_FILE"
+
+  mkdir -p "$STATE_DIR"
+  echo "on" >"$MARKER_FILE"
+  hypr_reload
+  echo "✓ Blur activado. Luma ya se dibuja translúcido."
+}
+
+remove_blur() {
+  if [ -f "$LOOKNFEEL_FILE" ] && grep -qF "$BLUR_BEGIN" "$LOOKNFEEL_FILE"; then
+    backup "$LOOKNFEEL_FILE"
+    delete_block "$LOOKNFEEL_FILE" "$BLUR_BEGIN" "$BLUR_END"
+    echo "✓ Regla de blur eliminada de $LOOKNFEEL_FILE"
+  else
+    echo "· No había regla de blur de Luma que quitar"
+  fi
+  rm -f "$MARKER_FILE"
+  hypr_reload
+  echo "  Ojo: si otro ajuste tuyo activa decoration:blur, seguirá activo."
+}
+
+setup_keybind() {
+  local combo="${1:-ALT + SPACE}"
+  [[ "$combo" =~ ^[A-Za-z0-9\ _+]+$ ]] || die "combinación inválida: '$combo' (usa por ejemplo 'ALT + SPACE')"
+  mkdir -p "$HYPR_DIR"
+  [ -f "$BINDINGS_FILE" ] || : >"$BINDINGS_FILE"
+
+  if grep -qF "$BIND_BEGIN" "$BINDINGS_FILE"; then
+    backup "$BINDINGS_FILE"
+    delete_block "$BINDINGS_FILE" "$BIND_BEGIN" "$BIND_END"
+  fi
+
+  backup "$BINDINGS_FILE"
+  {
+    echo ""
+    echo "$BIND_BEGIN"
+    echo "o.bind(\"$combo\", \"Luma\", \"omarchy-shell shell toggle $PLUGIN_ID\")"
+    echo "$BIND_END"
+  } >>"$BINDINGS_FILE"
+
+  hypr_reload
+  echo "✓ Atajo '$combo' → Luma en $BINDINGS_FILE"
+}
+
+remove_keybind() {
+  [ -f "$BINDINGS_FILE" ] || { echo "· No existe $BINDINGS_FILE"; return 0; }
+  if ! grep -qF "$BIND_BEGIN" "$BINDINGS_FILE"; then
+    echo "· No había atajo de Luma que quitar"
+    return 0
+  fi
+  backup "$BINDINGS_FILE"
+  delete_block "$BINDINGS_FILE" "$BIND_BEGIN" "$BIND_END"
+  hypr_reload
+  echo "✓ Atajo de Luma eliminado de $BINDINGS_FILE"
+}
+
+install_cli() {
+  mkdir -p "$HOME/.local/bin"
+  install -m 755 "$SELF_DIR/luma" "$HOME/.local/bin/luma"
+  echo "✓ CLI en $HOME/.local/bin/luma"
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) echo "  Añade ~/.local/bin a tu PATH si aún no lo está." ;;
+  esac
+}
+
+doctor() {
+  echo "Luma: $ROOT_DIR"
+  echo "Plugin id: $PLUGIN_ID"
+  require_shell
+  printf "%-20s " "omarchy-shell"; echo "ok"
+  printf "%-20s " "shell viva"
+  if omarchy-shell -q shell ping >/dev/null 2>&1; then echo "ok"; else echo "sin respuesta"; fi
+  printf "%-20s " "plugin listado"
+  if omarchy-shell shell listPlugins 2>/dev/null | grep -q "$PLUGIN_ID"; then echo "sí"; else echo "no"; fi
+  printf "%-20s " "blur"
+  if [ -f "$MARKER_FILE" ]; then echo "on"; else echo "off"; fi
+  printf "%-20s " "atajo"
+  if grep -qF "$BIND_BEGIN" "$BINDINGS_FILE" 2>/dev/null; then echo "configurado"; else echo "no"; fi
+  printf "%-20s " "fd"
+  if command -v fd >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
+}
+
+usage() {
+  cat <<USAGE
+Uso: luma [comando] [argumento]
+
+  toggle [json]           Abre Luma, o lo cierra si ya está abierto (por defecto).
+  open [json]             Abre siempre. Payload opcional: '{"query":"term"}'
+  close                   Cierra el launcher.
+  doctor                  Estado de la instalación.
+  setup-blur              Añade la regla de blur de Hyprland (con confirmación).
+  remove-blur             Quita esa regla.
+  setup-keybind [combo]   Añade el atajo global (por defecto: "ALT + SPACE").
+  remove-keybind          Quita el atajo global.
+  install-cli             Copia este script a ~/.local/bin.
+
+Ejemplos:
+  luma
+  luma open '{"query":"firefox"}'
+  luma setup-keybind "ALT + SPACE"
+USAGE
+}
+
+verb="${1:-toggle}"
+payload="${2:-}"
+[ -z "$payload" ] && payload='{}'
+
+case "$verb" in
+  toggle) require_shell; exec omarchy-shell shell toggle "$PLUGIN_ID" "$payload" ;;
+  open | summon) require_shell; exec omarchy-shell shell summon "$PLUGIN_ID" "$payload" ;;
+  close | hide) require_shell; exec omarchy-shell shell hide "$PLUGIN_ID" ;;
+  doctor) doctor ;;
+  setup-blur) setup_blur ;;
+  remove-blur) remove_blur ;;
+  setup-keybind | install-keybind) setup_keybind "$payload" ;;
+  remove-keybind | uninstall-keybind) remove_keybind ;;
+  install-cli) install_cli ;;
+  -h | --help | help) usage ;;
+  *) echo "luma: comando desconocido '$verb'. Prueba 'luma --help'." >&2; exit 2 ;;
+esac

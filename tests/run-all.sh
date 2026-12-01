@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# Luma — local verification. No CI, no runners, no network: everything here
+# runs on the machine that owns the plugin.
+
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "· lógica pura"
+node tests/greeting.test.js
+node tests/apps.test.js
+node tests/locale.test.js
+node tests/borderpath.test.js
+
+echo
+echo "· contrato del plugin"
+omarchy plugin validate .
+
+echo
+echo "· atajo y blur (sólo lectura)"
+bash -n bin/luma
+
+echo
+echo "todo en verde"

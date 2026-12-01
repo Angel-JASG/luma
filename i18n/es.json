@@ -1,0 +1,10 @@
+{
+  "greeting.morning": "Buenos días, %1",
+  "greeting.afternoon": "Buenas tardes, %1",
+  "greeting.evening": "Buenas noches, %1",
+  "greeting.night": "Buenas noches, %1",
+  "search.placeholder": "Buscar apps, archivos y comandos",
+  "results.count": { "one": "%1 resultado", "other": "%1 resultados" },
+  "results.empty": "Sin coincidencias",
+  "results.unavailable": "Biblioteca de aplicaciones no disponible"
+}

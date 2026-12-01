@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "angel-jasg.luma",
+  "name": "Luma",
+  "version": "0.1.0",
+  "author": "Angel-JASG",
+  "license": "MIT",
+  "description": "Minimalist universal command launcher for Omarchy: apps, files, math, currency, web and agents from one search field.",
+  "kinds": ["menu", "overlay", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "menu": "Luma.qml",
+    "overlay": "Luma.qml",
+    "barWidget": "Widget.qml"
+  },
+  "barWidget": {
+    "displayName": "Luma",
+    "description": "Opens the Luma launcher",
+    "category": "System",
+    "defaultSection": "left",
+    "allowMultiple": false
+  }
+}

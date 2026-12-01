@@ -1,3 +1,71 @@
-# luma
+# Luma
 
-Minimalist universal launcher for Omarchy
+Minimalist universal command launcher for Omarchy.
+
+Luma es un plugin del shell de Omarchy: se abre con un atajo, ocupa el centro de la pantalla y
+tiene una sola caja de texto. Nada de dashboard. Lo que escribas decide qué pasa: aplicaciones,
+archivos, matemáticas, divisas, búsqueda web, agentes o ajustes del sistema, con una preview de
+lo que hará Enter antes de hacerlo.
+
+Estado: **fase 1**. Hoy funcionan la ventana, las animaciones, el saludo como placeholder y la
+búsqueda de aplicaciones sobre la app library de Omarchy. El resto del sistema de intenciones
+llega por fases (ver `docs/01-arquitectura-y-plan.md`).
+
+## Instalación
+
+```bash
+omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
+omarchy restart shell
+```
+
+Para desarrollarlo desde el repo, sin clonar dos veces:
+
+```bash
+ln -sfn "$PWD" ~/.config/omarchy/plugins/angel-jasg.luma
+omarchy plugin enable angel-jasg.luma
+omarchy restart shell   # los cambios de QML no se recargan solos con symlink
+```
+
+## Uso
+
+```bash
+luma                      # abre o cierra
+luma open '{"query":"cod"}'
+luma setup-keybind        # ALT + SPACE
+luma setup-blur           # añade la regla de blur de Hyprland (pide confirmación)
+luma remove-blur
+luma doctor
+```
+
+`bin/luma` no instala ni compila nada: habla con `omarchy-shell` y toca sólo bloques marcados
+en tu configuración.
+
+## Vidrio, no humo
+
+El desenfoque de fondo lo hace Hyprland, porque un cliente Wayland no puede leer lo que hay
+detrás de él. `luma setup-blur` añade a `~/.config/hypr/looknfeel.lua` un bloque reversible que
+activa el vidrio esmerilado de Omarchy y una `layer_rule` para el namespace `luma`. Sobre eso,
+Luma dibuja su material: velo tintado, especular, filo de acento, barrido de luz y un cometa que
+recorre el borde. Sin blur, la tarjeta se vuelve opaca y se ve igual de intencional.
+
+## Verificación
+
+No hay CI ni runners: todo se comprueba en la máquina que tiene el plugin.
+
+```bash
+./tests/run-all.sh          # lógica pura + contrato del manifest + sintaxis del CLI
+omarchy plugin validate .
+omarchy-shell shell toggle angel-jasg.luma
+journalctl --user -t omarchy-shell -n 100 | grep -i luma
+```
+
+## Documentación
+
+- [`docs/00-investigacion.md`](docs/00-investigacion.md) — cómo funciona el shell de Omarchy,
+  qué exige un plugin, análisis de Omarchy Find y qué se puede y no se puede hacer con "vidrio".
+- [`docs/01-arquitectura-y-plan.md`](docs/01-arquitectura-y-plan.md) — arquitectura, módulos,
+  enrutado de intenciones, seguridad, diseño y plan por fases.
+
+## Licencia
+
+MIT © Angel-JASG
