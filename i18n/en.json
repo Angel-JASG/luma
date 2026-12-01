@@ -15,5 +15,11 @@
   "intent.offline": "Rates offline",
   "intent.rate": "rate %1",
   "intent.privateSoon": "private window pending",
-  "intent.soon": "coming soon"
+  "intent.soon": "coming soon",
+  "preview.image": "Image",
+  "preview.code": "Code",
+  "preview.text": "Text",
+  "preview.video": "Video",
+  "preview.audio": "Audio",
+  "preview.other": "File"
 }

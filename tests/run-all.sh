@@ -13,6 +13,8 @@ node tests/locale.test.js
 node tests/calc.test.js
 node tests/router.test.js
 node tests/currency.test.js
+node tests/files.test.js
+node tests/preview.test.js
 node tests/borderpath.test.js
 
 echo

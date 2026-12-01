@@ -259,7 +259,13 @@ Pruebas: `node tests/run-all.sh`.
 Aceptación: `!b`, `!g`, `!bi`, `!ddg`, `!n`; preview completa; buscador y navegador configurables;
 `!n` no escribe historial.
 
-**Fase 4 — Archivos + previews.**
+**Fase 4 — Archivos + previews.** *Hecho:* búsqueda con `fd` (argv saneado, `--fixed-strings`,
+exclusiones), ranking con acentos y multi-término, resultados junto a las apps, panel de preview
+con imagen, código/texto con números de línea, PDF (páginas), vídeo/audio (duración y
+dimensiones) y metadatos; Enter abre, Shift+Enter copia la ruta. *Pendiente:* resaltado de
+sintaxis, revelar carpeta, terminal aquí, y scroll del preview.
+
+**Fase 4b — Archivos + previews.**
 Aceptación: búsqueda multi-término, filtros, orden, límites; previews de imagen/código/texto/PDF
 con topes y cancelación; abrir, revelar, copiar ruta, terminal aquí.
 

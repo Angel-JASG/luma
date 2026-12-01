@@ -45,6 +45,19 @@ Item {
       radius: Style.cornerRadius > 0 ? Math.max(2, Style.cornerRadius - 2) : 0
       color: hasCursor ? root.selectedBackground : "transparent"
 
+      Text {
+        textFormat: Text.PlainText
+        text: modelData.kind === "file" ? "▤" : (modelData.kind === "app" ? "▣" : "·")
+        color: root.foreground
+        opacity: parent.hasCursor ? 0.9 : 0.5
+        font.family: Style.font.menuFamily
+        font.pixelSize: Style.font.bodySmall
+        anchors.left: parent.left
+        anchors.leftMargin: Style.space(12)
+        anchors.verticalCenter: parent.verticalCenter
+        visible: !icon.visible
+      }
+
       Image {
         id: icon
         anchors.left: parent.left

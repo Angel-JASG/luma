@@ -7,10 +7,10 @@ tiene una sola caja de texto. Nada de dashboard. Lo que escribas decide qué pas
 archivos, matemáticas, divisas, búsqueda web, agentes o ajustes del sistema, con una preview de
 lo que hará Enter antes de hacerlo.
 
-Estado: **fase 2**. Funcionan la ventana de vidrio, el saludo como placeholder, la búsqueda de
-aplicaciones, la calculadora, el conversor de divisas (tasas del BCE vía Frankfurter, con fecha
-y caché en `~/.cache/luma`) y la búsqueda web con prefijos. Agentes, archivos, previews de
-contenido y control de Omarchy llegan por fases (ver `docs/01-arquitectura-y-plan.md`).
+Estado: **fase 4 parcial**. Funcionan la ventana de vidrio, el saludo como placeholder, la
+búsqueda de aplicaciones y archivos con preview de contenido, la calculadora, el conversor de
+divisas (tasas del BCE, con fecha y caché) y la búsqueda web con prefijos. Agentes y control de
+Omarchy llegan en las siguientes fases (ver `docs/01-arquitectura-y-plan.md`).
 
 ## Qué entiende
 
@@ -20,7 +20,11 @@ contenido y control de Omarchy llegan por fases (ver `docs/01-arquitectura-y-pla
 | `10 + 10`, `sqrt(144)`, `200 * 10%` | Calculadora (`%` es porcentaje; módulo es `mod(a, b)`); Enter copia |
 | `10 MXN a USD`, `100 usd to mxn` | Divisas con la tasa del BCE y su fecha; Enter copia |
 | `!b youtube`, `!g rust`, `!ddg arch` | Búsqueda web (Brave, Google, Bing, DuckDuckGo) |
+| `main.py`, `docs/investig` | Busca archivos; la columna derecha previsualiza (imagen, código, texto, PDF, vídeo) |
 | `%o analiza esto` | Reconoce el agente (todavía sin ejecutar: fase 5) |
+
+En los archivos: **Enter** abre, **Shift+Enter** copia la ruta. Los previews son de sólo lectura,
+con tope de 64 KB de texto y sin ejecutar nunca el archivo.
 
 ## Instalación
 

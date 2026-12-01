@@ -15,5 +15,11 @@
   "intent.offline": "Sin conexión a tasas",
   "intent.rate": "tasa %1",
   "intent.privateSoon": "ventana privada pendiente",
-  "intent.soon": "próximamente"
+  "intent.soon": "próximamente",
+  "preview.image": "Imagen",
+  "preview.code": "Código",
+  "preview.text": "Texto",
+  "preview.video": "Vídeo",
+  "preview.audio": "Audio",
+  "preview.other": "Archivo"
 }

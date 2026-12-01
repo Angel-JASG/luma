@@ -13,6 +13,8 @@ import "core/Locale.js" as Locale
 import "core/Calc.js" as Calc
 import "core/IntentRouter.js" as Router
 import "core/Currency.js" as Currency
+import "core/Files.js" as Files
+import "core/Preview.js" as Preview
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -47,6 +49,12 @@ Item {
   property string ratesDate: ""
   property bool ratesLoading: false
   property string ratesError: ""
+  property var appRows: []
+  property var fileRows: []
+  property int searchGen: 0
+  property int pendingGen: 0
+  property var previewData: ({ mode: "empty" })
+  property string previewPath: ""
 
   readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
   readonly property bool hasQuery: root.query.length > 0
@@ -82,17 +90,32 @@ Item {
 
   readonly property int padding: Style.space(8)
   readonly property int windowPad: Style.space(3)
-  readonly property int cardWidth: Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
+  readonly property int cardWidth: root.twoPane
+    ? Math.min(Style.space(900), Math.round(root.screenWidth * 0.62))
+    : Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
   readonly property int rowHeight: Style.space(44)
   readonly property int fieldHeight: Style.space(54)
   readonly property int maxRows: 7
   readonly property int listGap: Style.space(6)
-  readonly property int previewHeight: root.intent.kind === "apps" ? 0 : root.rowHeight
+  readonly property bool twoPane: root.hasQuery && root.intent.kind === "apps"
+    && root.previewData.mode !== "empty"
+  readonly property int previewWidth: Style.space(300)
+  readonly property int columnGap: Style.space(12)
+  readonly property int actionHeight: root.intent.kind === "apps" ? 0 : root.rowHeight
+  readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
   readonly property int listHeight: (root.intent.kind !== "apps" || !root.hasQuery) ? 0
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
+  readonly property int contentHeight: {
+    var rows = root.listHeight
+    var preview = root.previewHeight
+    var action = root.actionHeight
+    var body = rows
+    if (preview > 0) body = Math.max(body, preview)
+    if (action > 0) body = Math.max(body, action)
+    return body
+  }
   readonly property int cardHeight: root.padding * 2 + root.fieldHeight
-    + (root.previewHeight > 0 ? root.listGap + root.previewHeight : 0)
-    + (root.listHeight > 0 ? root.listGap + root.listHeight : 0)
+    + (root.contentHeight > 0 ? root.listGap + root.contentHeight : 0)
 
   // ------------------------------------------------------------- screen
 
@@ -195,25 +218,57 @@ Item {
     var next = Router.classify(root.query, Calc)
     root.intent = next
 
+    root.fileRows = []
+    root.searchGen++
+
     if (next.kind !== "apps") {
+      root.appRows = []
       root.rows = []
       root.selectedIndex = 0
       if (next.kind === "currency") root.ensureRates()
+      root.updatePreview()
       return
     }
 
-    if (!root.libraryReady) { root.rows = []; return }
-    var raw = root.appLibrary.sortedEntries(root.query) || []
+    root.appRows = root.queryApps(next.query)
+    root.rebuildRows()
+
+    if (next.query.trim().length >= 2) fileDebounce.restart()
+  }
+
+  function queryApps(query) {
+    if (!root.libraryReady) return []
+    var raw = root.appLibrary.sortedEntries(query) || []
     var lib = root.appLibrary
-    root.rows = Apps.toRows(raw,
+    return Apps.toRows(raw,
       function(entry) { return lib.entryName(entry) },
       function(entry) { return lib.entrySubtext(entry) },
       function(icon) { return lib.iconSource(icon) })
   }
 
+  function rebuildRows() {
+    var rows = root.appRows.slice()
+    if (root.fileRows.length > 0) rows = rows.concat(root.fileRows)
+    root.rows = rows
+    if (root.selectedIndex >= rows.length) root.selectedIndex = Math.max(0, rows.length - 1)
+    root.updatePreview()
+  }
+
+  function runFileSearch() {
+    if (root.intent.kind !== "apps") return
+    var query = root.query.trim()
+    if (query.length < 2) return
+    root.searchGen++
+    root.pendingGen = root.searchGen
+    fdSearch.command = Files.buildArgv(query, Quickshell.env("HOME"))
+    fdSearch.running = true
+  }
+
   function selectIndex(index) {
     var next = Apps.clampIndex(index, root.rows.length)
-    if (next !== root.selectedIndex) root.selectedIndex = next
+    if (next === root.selectedIndex) return
+    root.selectedIndex = next
+    root.updatePreview()
   }
 
   function moveSelection(delta) {
@@ -223,10 +278,106 @@ Item {
 
   function activate(index) {
     var row = root.rows[index]
-    if (!row || !root.libraryReady) return
+    if (!row) return
+
+    if (row.kind === "file") {
+      Quickshell.execDetached(["xdg-open", row.path])
+      root.finishClose()
+      return
+    }
+
+    if (!root.libraryReady) return
     var lib = root.appLibrary
     if (typeof lib.launch === "function") lib.launch(row.id, row.name)
     root.finishClose()
+  }
+
+  function copySelectedPath() {
+    var row = root.rows[Apps.clampIndex(root.selectedIndex, root.rows.length)]
+    if (!row || row.kind !== "file") return
+    Quickshell.execDetached(["wl-copy", row.path])
+    root.finishClose()
+  }
+
+  // ---------------------------------------------------------------- preview
+
+  function updatePreview() {
+    if (root.intent.kind !== "apps" || root.rows.length === 0) {
+      root.previewPath = ""
+      root.previewData = ({ mode: "empty" })
+      return
+    }
+
+    var row = root.rows[Apps.clampIndex(root.selectedIndex, root.rows.length)]
+    if (!row) {
+      root.previewPath = ""
+      root.previewData = ({ mode: "empty" })
+      return
+    }
+
+    if (row.kind === "app") {
+      root.previewPath = ""
+      root.previewData = ({ mode: "app", title: row.name, subtitle: row.subtext, icon: row.icon })
+      return
+    }
+
+    if (root.previewPath === row.path) return
+    root.loadFilePreview(row)
+  }
+
+  function kindLabel(kind, path) {
+    if (kind === "code") {
+      var language = Preview.languageFor(path)
+      return language.length > 0 ? strings.t("preview.code") + " · " + language : strings.t("preview.code")
+    }
+    if (kind === "image") return strings.t("preview.image")
+    if (kind === "text") return strings.t("preview.text")
+    if (kind === "pdf") return "PDF"
+    if (kind === "video") return strings.t("preview.video")
+    if (kind === "audio") return strings.t("preview.audio")
+    return strings.t("preview.other")
+  }
+
+  function loadFilePreview(row) {
+    var kind = Preview.kindFor(row.path)
+    root.previewPath = row.path
+    root.previewData = ({
+      mode: "file",
+      kind: kind,
+      title: row.name,
+      subtitle: root.kindLabel(kind, row.path),
+      path: row.path
+    })
+
+    statProbe.target = row.path
+    statProbe.command = ["stat", "-c", "%s", row.path]
+    statProbe.running = true
+
+    if (kind === "code" || kind === "text") {
+      textProbe.target = row.path
+      textProbe.command = ["head", "-c", String(Preview.TEXT_MAX_BYTES), row.path]
+      textProbe.running = true
+    } else if (kind === "image") {
+      imageProbe.target = row.path
+      imageProbe.command = ["identify", "-format", "%wx%h", row.path]
+      imageProbe.running = true
+    } else if (kind === "pdf") {
+      pdfProbe.target = row.path
+      pdfProbe.command = ["pdfinfo", row.path]
+      pdfProbe.running = true
+    } else if (kind === "video" || kind === "audio") {
+      mediaProbe.target = row.path
+      mediaProbe.command = ["ffprobe", "-v", "error", "-show_entries",
+        "stream=width,height:format=duration", "-of", "default=noprint_wrappers=1", row.path]
+      mediaProbe.running = true
+    }
+  }
+
+  function patchPreview(patch) {
+    var merged = ({})
+    for (var key in root.previewData) merged[key] = root.previewData[key]
+    for (var patchKey in patch) merged[patchKey] = patch[patchKey]
+    root.previewData = merged
   }
 
   function execute() {
@@ -399,6 +550,89 @@ Item {
     }
   }
 
+  Timer {
+    id: fileDebounce
+    interval: Style.duration(170)
+    onTriggered: root.runFileSearch()
+  }
+
+  Process {
+    id: fdSearch
+    stdout: StdioCollector { id: fdOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || root.pendingGen !== root.searchGen) return
+      var home = Quickshell.env("HOME")
+      var items = Files.parseOutput(fdOut.text, home)
+      var ranked = Files.rank(items, root.query, 6)
+      root.fileRows = Files.toRows(ranked)
+      root.rebuildRows()
+    }
+  }
+
+  Process {
+    id: statProbe
+    property string target: ""
+    stdout: StdioCollector { id: statOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || statProbe.target !== root.previewPath) return
+      root.patchPreview({ size: Preview.humanSize(Number(String(statOut.text).trim())) })
+    }
+  }
+
+  Process {
+    id: textProbe
+    property string target: ""
+    stdout: StdioCollector { id: textOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || textProbe.target !== root.previewPath) return
+      var clipped = Preview.clipText(textOut.text, Preview.TEXT_MAX_LINES)
+      root.patchPreview({
+        text: clipped.text,
+        lines: clipped.total > clipped.shown ? clipped.shown + " / " + clipped.total : String(clipped.total)
+      })
+    }
+  }
+
+  Process {
+    id: imageProbe
+    property string target: ""
+    stdout: StdioCollector { id: imageOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || imageProbe.target !== root.previewPath) return
+      var size = String(imageOut.text).trim()
+      if (size.length === 0) return
+      root.patchPreview({ meta: { dimensions: size.replace("x", " × ") } })
+    }
+  }
+
+  Process {
+    id: pdfProbe
+    property string target: ""
+    stdout: StdioCollector { id: pdfOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || pdfProbe.target !== root.previewPath) return
+      var pages = Preview.parsePdfInfo(pdfOut.text)
+      if (isNaN(pages)) return
+      root.patchPreview({ meta: { pages: pages } })
+    }
+  }
+
+  Process {
+    id: mediaProbe
+    property string target: ""
+    stdout: StdioCollector { id: mediaOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0 || mediaProbe.target !== root.previewPath) return
+      var info = Preview.parseFfprobe(mediaOut.text)
+      var meta = {}
+      if (isFinite(info.width) && isFinite(info.height))
+        meta.dimensions = info.width + " × " + info.height
+      if (isFinite(info.duration))
+        meta.duration = Preview.formatDuration(info.duration)
+      root.patchPreview({ meta: meta })
+    }
+  }
+
   Process {
     id: cacheDirProc
     command: ["mkdir", "-p", root.cacheDir]
@@ -516,11 +750,15 @@ Item {
         anchors.fill: parent
         anchors.margins: root.padding
 
+        readonly property int leftWidth: root.twoPane
+          ? Math.max(0, width - root.previewWidth - root.columnGap)
+          : width
+
         Rectangle {
           id: field
           anchors.top: parent.top
           anchors.left: parent.left
-          anchors.right: parent.right
+          width: body.leftWidth
           height: root.fieldHeight
           radius: root.fieldRadius
           color: root.fieldFill
@@ -590,7 +828,8 @@ Item {
               root.moveSelection(5)
               event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              root.execute()
+              if (event.modifiers & Qt.ShiftModifier) root.copySelectedPath()
+              else root.execute()
               event.accepted = true
             }
           }
@@ -601,8 +840,8 @@ Item {
           anchors.top: field.bottom
           anchors.topMargin: root.listGap
           anchors.left: parent.left
-          anchors.right: parent.right
-          height: root.previewHeight
+          width: body.leftWidth
+          height: root.actionHeight
           visible: height > 0
           glyph: root.previewGlyph()
           title: root.previewTitle()
@@ -615,10 +854,10 @@ Item {
 
         ResultList {
           id: list
-          anchors.top: root.previewHeight > 0 ? preview.bottom : field.bottom
+          anchors.top: root.actionHeight > 0 ? preview.bottom : field.bottom
           anchors.topMargin: root.listGap
           anchors.left: parent.left
-          anchors.right: parent.right
+          width: body.leftWidth
           height: root.listHeight
           visible: height > 0
           opacity: root.hasQuery ? 1 : 0
@@ -634,6 +873,217 @@ Item {
           }
           onActivated: function(index) { root.activate(index) }
           onHovered: function(index) { root.selectIndex(index) }
+        }
+
+        Rectangle {
+          id: divider
+          visible: root.twoPane
+          x: body.leftWidth + root.columnGap / 2
+          y: 0
+          width: 1
+          height: body.height
+          color: Util.alpha(root.foreground, 0.10)
+        }
+
+        // Preview column. Written inline on purpose: a separate QML component
+        // here painted nothing inside the shell, and this keeps the bindings
+        // free of that indirection.
+        Item {
+          id: previewPane
+          z: 5
+          visible: root.twoPane
+          x: body.leftWidth + root.columnGap
+          y: 0
+          width: root.previewWidth
+          height: body.height
+
+          readonly property string mode: String(root.previewData.mode || "empty")
+          readonly property string kind: String(root.previewData.kind || "other")
+          readonly property string filePath: String(root.previewData.path || "")
+
+          function metaRows() {
+            var rows = []
+            var meta = root.previewData.meta || ({})
+            if (root.previewData.size) rows.push({ label: "Tamaño", value: String(root.previewData.size) })
+            if (meta.dimensions) rows.push({ label: "Dimensiones", value: String(meta.dimensions) })
+            if (meta.duration) rows.push({ label: "Duración", value: String(meta.duration) })
+            if (meta.pages) rows.push({ label: "Páginas", value: String(meta.pages) })
+            if (root.previewData.lines) rows.push({ label: "Líneas", value: String(root.previewData.lines) })
+            if (previewPane.filePath.length > 0) {
+              var slash = previewPane.filePath.lastIndexOf("/")
+              rows.push({ label: "Carpeta", value: slash > 0 ? previewPane.filePath.slice(0, slash) : previewPane.filePath })
+            }
+            return rows
+          }
+
+          Column {
+            id: previewHeader
+            x: 0
+            y: 0
+            width: previewPane.width
+            spacing: 1
+
+            Text {
+              textFormat: Text.PlainText
+              text: root.previewGlyph() + "   " + String(root.previewData.title || "")
+              color: root.foreground
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.body
+              elide: Text.ElideMiddle
+              width: previewHeader.width - Style.space(10)
+            }
+
+            Text {
+              textFormat: Text.PlainText
+              text: String(root.previewData.subtitle || "")
+              color: root.accent
+              opacity: 0.7
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+              width: previewHeader.width - Style.space(10)
+            }
+          }
+
+          Item {
+            id: previewBody
+            x: 0
+            y: previewHeader.height + Style.space(8)
+            width: previewPane.width
+            height: Math.max(0, previewPane.height - y)
+
+            Image {
+              x: 0
+              y: 0
+              width: previewBody.width
+              height: previewBody.height
+              visible: previewPane.mode === "app" || (previewPane.mode === "file" && previewPane.kind === "image")
+              source: previewPane.mode === "app"
+                ? String(root.previewData.icon || "")
+                : (previewPane.kind === "image" ? "file://" + previewPane.filePath : "")
+              sourceSize.width: Math.round(width * 2)
+              sourceSize.height: Math.round(height * 2)
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              cache: false
+            }
+
+            Text {
+              x: 0
+              y: previewBody.height - height
+              width: previewBody.width - Style.space(10)
+              visible: previewPane.mode === "file" && previewPane.kind === "image"
+              textFormat: Text.PlainText
+              text: {
+                var bits = []
+                if (root.previewData.size) bits.push(String(root.previewData.size))
+                var meta = root.previewData.meta || ({})
+                if (meta.dimensions) bits.push(String(meta.dimensions))
+                return bits.join("  ·  ")
+              }
+              color: root.foreground
+              opacity: 0.5
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
+
+            Flickable {
+              id: codeView
+              x: 0
+              y: 0
+              width: previewBody.width
+              height: previewBody.height
+              visible: previewPane.mode === "file"
+                && (previewPane.kind === "code" || previewPane.kind === "text")
+              clip: true
+              contentWidth: previewBody.width
+              contentHeight: previewText.height
+              boundsBehavior: Flickable.StopAtBounds
+              interactive: false
+
+              readonly property string source: String(root.previewData.text || "")
+              readonly property int lineCount: source.length === 0 ? 0 : source.split("\n").length
+              readonly property real gutter: Style.space(26)
+
+              Text {
+                id: lineNumbers
+                x: 0
+                y: 0
+                width: codeView.gutter
+                textFormat: Text.PlainText
+                text: {
+                  var lines = []
+                  for (var i = 1; i <= Math.min(codeView.lineCount, 400); i++) lines.push(i)
+                  return lines.join("\n")
+                }
+                color: root.foreground
+                opacity: 0.22
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+                lineHeight: 1.2
+                horizontalAlignment: Text.AlignRight
+              }
+
+              Text {
+                id: previewText
+                x: codeView.gutter + Style.space(8)
+                y: 0
+                width: previewBody.width - x - Style.space(10)
+                textFormat: Text.PlainText
+                text: codeView.source
+                color: root.foreground
+                opacity: 0.85
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+                lineHeight: 1.2
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+              }
+            }
+
+            Column {
+              x: 0
+              y: 0
+              width: previewBody.width
+              spacing: Style.space(5)
+              visible: previewPane.mode === "file"
+                && previewPane.kind !== "image"
+                && previewPane.kind !== "code"
+                && previewPane.kind !== "text"
+
+              Repeater {
+                model: previewPane.metaRows()
+
+                delegate: Row {
+                  required property var modelData
+                  width: previewBody.width
+                  spacing: Style.space(8)
+
+                  Text {
+                    textFormat: Text.PlainText
+                    text: String(modelData.label || "")
+                    color: root.foreground
+                    opacity: 0.4
+                    font.family: Style.font.menuFamily
+                    font.pixelSize: Style.font.caption
+                    width: Style.space(78)
+                  }
+
+                  Text {
+                    textFormat: Text.PlainText
+                    text: String(modelData.value || "")
+                    color: root.foreground
+                    opacity: 0.8
+                    font.family: Style.font.menuFamily
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideMiddle
+                    width: previewBody.width - Style.space(86)
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
