@@ -72,7 +72,7 @@ Item {
   // -------------------------------------------------------------- metrics
 
   readonly property int padding: Style.space(8)
-  readonly property int windowPad: Style.space(6)
+  readonly property int windowPad: Style.space(3)
   readonly property int cardWidth: Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
   readonly property int rowHeight: Style.space(44)
   readonly property int fieldHeight: Style.space(54)
@@ -302,9 +302,6 @@ Item {
       scale: (panel.revealed && !root.closing) ? 1 : 0.97
       transformOrigin: Item.Center
 
-      Behavior on height {
-        NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
-      }
       Behavior on opacity {
         NumberAnimation {
           duration: Style.duration(root.closing ? 120 : 180)
@@ -326,13 +323,14 @@ Item {
         tint: root.surfaceColor
         highlight: root.foreground
         accent: root.accent
-        sheen: root.opened && !root.closing
+        sheen: root.opened && !root.closing && !root.hasQuery
       }
 
       AnimatedBorder {
         id: border
         anchors.fill: parent
         cardRadius: root.cornerRadius
+        inset: Math.max(4, Style.space(6))
         color: root.glowColor
         highlight: root.foreground
         animate: root.opened && !root.closing

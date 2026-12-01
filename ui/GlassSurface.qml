@@ -111,11 +111,11 @@ Item {
       width: Math.max(80, root.width * 0.34)
       height: root.height * 2.2
       y: -root.height * 0.6
-      rotation: 14
+      rotation: 10
       x: -band.width + (root.width + band.width * 2) * root.sweep
       gradient: Gradient {
         GradientStop { position: 0.0; color: Util.alpha(root.highlight, 0.0) }
-        GradientStop { position: 0.5; color: Util.alpha(root.highlight, 0.07) }
+        GradientStop { position: 0.5; color: Util.alpha(root.highlight, 0.06) }
         GradientStop { position: 1.0; color: Util.alpha(root.highlight, 0.0) }
       }
     }
