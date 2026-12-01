@@ -20,6 +20,7 @@ import "core/Highlight.js" as Highlight
 import "core/Themes.js" as Themes
 import "core/Config.js" as Config
 import "core/System.js" as SystemTargets
+import "core/Menu.js" as Menu
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -68,6 +69,8 @@ Item {
   property string currentTheme: ""
   property var privateBrowsers: []
   property bool settingsOpen: false
+  property var menuStack: []
+  property bool writingConfig: false
   readonly property var theme: Themes.resolve(root.config.theme || root.themeId)
   readonly property bool previewAllowed: root.config.preview !== "off"
 
@@ -106,14 +109,12 @@ Item {
 
   readonly property int padding: Style.space(8)
   readonly property int windowPad: Style.space(3)
-  // "fixed" reserves the wide card whenever you are searching, so the launcher
-  // never slides sideways when a preview opens. "expand" grows only when there
-  // is a file to show; "off" never shows a preview at all.
-  readonly property bool wantsWide: root.twoPane || (root.config.preview === "fixed"
-    && root.hasQuery && root.intent.kind === "apps")
-  readonly property int cardWidth: root.wantsWide
-    ? Math.min(Style.space(root.widePreview ? 1080 : 920), Math.round(root.screenWidth * 0.68))
-    : Math.min(Style.space(620), Math.round(root.screenWidth * 0.46))
+  // One width, always. The preview column appears inside it, so opening a file
+  // never resizes or shifts the launcher.
+  readonly property int cardWidth: Math.min(Style.space(980), Math.round(root.screenWidth * 0.64))
+  readonly property int listWidth: root.twoPane
+    ? Math.max(0, root.cardWidth - root.padding * 2 - root.previewWidth - root.columnGap)
+    : root.cardWidth - root.padding * 2
   // The card hangs from a fixed line: growing results must not drag the field
   // up and down the screen while you type.
   readonly property int cardTop: Math.round(root.screenHeight * 0.22)
@@ -130,6 +131,7 @@ Item {
   readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
   readonly property bool listIntent: root.intent.kind === "apps"
     || root.intent.kind === "system" || root.intent.kind === "settings"
+    || root.intent.kind === "menu"
   readonly property bool rowsVisible: root.hasQuery
   readonly property int settingsHeight: root.settingsOpen
     ? root.settingsSpec.length * Style.space(40) : 0
@@ -247,6 +249,7 @@ Item {
       root.appLibrary.refreshIcons()
 
     root.greetProgress = 0
+    root.menuStack = []
     greetTimer.restart()
     Qt.callLater(function() {
       if (input) input.forceActiveFocus()
@@ -286,6 +289,9 @@ Item {
   }
 
   function classify(text) {
+    if (/^(menu|menú|m)$/i.test(String(text).trim()))
+      return { kind: "menu", query: text }
+
     var next = Router.classify(text, Calc)
     if (next.kind !== "apps" && !Config.enabled(root.config, root.featureKey(next.kind)))
       return { kind: "apps", query: text }
@@ -311,6 +317,16 @@ Item {
 
     root.fileRows = []
     root.searchGen++
+
+    if (next.kind === "menu") {
+      root.appRows = []
+      root.fileRows = []
+      root.menuStack = ["root"]
+      root.rows = Menu.rowsFor(root.menuStack, root.language === "en" ? "en" : "es")
+      root.selectedIndex = 0
+      root.updatePreview()
+      return
+    }
 
     if (next.kind === "system") {
       root.appRows = []
@@ -379,6 +395,45 @@ Item {
   function activate(index) {
     var row = root.rows[index]
     if (!row) return
+
+    if (row.kind === "menu") {
+      var lang = root.language === "en" ? "en" : "es"
+
+      if (row.hasChildren) {
+        root.menuStack = root.menuStack.concat([String(row.id).replace("menu:", "")])
+        root.rows = Menu.rowsFor(root.menuStack, lang)
+        root.selectedIndex = 0
+        return
+      }
+
+      if (row.action === "apps") {
+        root.menuStack = []
+        root.setQuery("")
+        root.rows = root.queryApps("")
+        root.rebuildRows()
+        return
+      }
+
+      if (row.action === "settings") { root.openSettings(); return }
+
+      if (row.action === "themes") {
+        root.rows = SystemTargets.themeRows("tema", lang,
+          { themes: root.themeNames, currentTheme: root.currentTheme })
+        root.selectedIndex = 0
+        return
+      }
+
+      if (row.action === "about") {
+        root.rows = [{ kind: "about", id: "about", name: "Luma 0.1.0",
+          subtext: "MIT · Angel-JASG · Omarchy plugin", icon: "󰋽" }]
+        root.selectedIndex = 0
+        return
+      }
+
+      if (row.url) { Quickshell.execDetached(["xdg-open", String(row.url)]); root.finishClose(); return }
+      if (row.command) { Quickshell.execDetached(row.command); root.finishClose(); return }
+      return
+    }
 
     if (row.kind === "setting") {
       root.cycleSetting(index)
@@ -561,7 +616,9 @@ Item {
     else config[spec.field] = next
 
     root.config = config
+    root.writingConfig = true
     userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
+    configWriteTimer.restart()
   }
 
   function settingsRows() {
@@ -624,7 +681,9 @@ Item {
     else config[row.field] = next
 
     root.config = config
+    root.writingConfig = true
     userConfigFile.setText(JSON.stringify(config, null, 2) + "\n")
+    configWriteTimer.restart()
     root.rows = root.settingsRows()
     root.selectedIndex = Apps.clampIndex(index, root.rows.length)
   }
@@ -632,7 +691,7 @@ Item {
   function execute() {
     var it = root.intent
 
-    if (it.kind === "apps" || it.kind === "system" || it.kind === "settings") {
+    if (it.kind === "apps" || it.kind === "system" || it.kind === "settings" || it.kind === "menu") {
       root.activate(root.selectedIndex)
       return
     }
@@ -972,7 +1031,7 @@ Item {
     printErrors: false
     watchChanges: true
     onLoaded: root.config = Config.merge(text())
-    onFileChanged: root.config = Config.merge(text())
+    onFileChanged: if (!root.writingConfig) root.config = Config.merge(text())
     onLoadFailed: root.config = Config.merge("")
   }
 
@@ -984,6 +1043,12 @@ Item {
     watchChanges: true
     onLoaded: root.applyShellConfig(text())
     onFileChanged: root.applyShellConfig(text())
+  }
+
+  Timer {
+    id: configWriteTimer
+    interval: 350
+    onTriggered: root.writingConfig = false
   }
 
   Timer {
@@ -1172,9 +1237,7 @@ Item {
         anchors.fill: parent
         anchors.margins: root.padding
 
-        readonly property int leftWidth: root.twoPane
-          ? Math.max(0, width - root.previewWidth - root.columnGap)
-          : width
+        readonly property int leftWidth: root.listWidth
 
         Rectangle {
           id: field
@@ -1234,7 +1297,11 @@ Item {
 
           Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {
-              if (root.settingsOpen && !root.hasQuery) root.closeSettings()
+              if (root.menuStack.length > 1) {
+                root.menuStack = root.menuStack.slice(0, root.menuStack.length - 1)
+                root.rows = Menu.rowsFor(root.menuStack, root.language === "en" ? "en" : "es")
+                root.selectedIndex = 0
+              } else if (root.settingsOpen && !root.hasQuery) root.closeSettings()
               else if (root.hasQuery) root.setQuery("")
               else root.close()
               event.accepted = true
@@ -1364,7 +1431,6 @@ Item {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onContainsMouseChanged: if (containsMouse) root.settingsIndex = index
                   onClicked: { root.settingsIndex = index; root.cycleSettingAt(index) }
                 }
               }
