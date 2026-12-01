@@ -265,7 +265,6 @@ con imagen, código/texto con números de línea, PDF (páginas), vídeo/audio (
 dimensiones) y metadatos; Enter abre, Shift+Enter copia la ruta. *Pendiente:* resaltado de
 sintaxis, revelar carpeta, terminal aquí, y scroll del preview.
 
-**Fase 4b — Archivos + previews.**
 Aceptación: búsqueda multi-término, filtros, orden, límites; previews de imagen/código/texto/PDF
 con topes y cancelación; abrir, revelar, copiar ruta, terminal aquí.
 
