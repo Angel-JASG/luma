@@ -19,7 +19,6 @@ import "core/Preview.js" as Preview
 import "core/Highlight.js" as Highlight
 import "core/Themes.js" as Themes
 import "core/Config.js" as Config
-import "core/System.js" as SystemTargets
 import "core/OmarchyMenu.js" as OmarchyMenu
 import "core/Units.js" as Units
 import "core/Timezones.js" as Timezones
@@ -155,8 +154,6 @@ Item {
     || root.intent.kind === "system" || root.intent.kind === "settings"
     || root.intent.kind === "menu"
   readonly property bool rowsVisible: root.hasQuery
-  readonly property int settingsHeight: root.settingsOpen
-    ? root.settingsSpec.length * Style.space(40) : 0
   readonly property int listHeight: (!root.listIntent || !root.rowsVisible) ? 0
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
   readonly property int contentHeight: {
@@ -166,7 +163,6 @@ Item {
     var body = rows
     if (preview > 0) body = Math.max(body, preview)
     if (action > 0) body = Math.max(body, action)
-    if (root.settingsHeight > 0) body = Math.max(body, root.settingsHeight)
     return body
   }
   readonly property int cardHeight: root.padding * 2 + root.fieldHeight
@@ -573,7 +569,6 @@ Item {
 
     if (row.kind === "setting") {
       if (row.id === "luma:settings") root.openSettings()
-      else root.cycleSetting(index)
       return
     }
 
@@ -716,19 +711,6 @@ Item {
     root.previewData = merged
   }
 
-  readonly property var settingsSpec: [
-    { field: "theme", labelKey: "settings.theme", values: Themes.ids() },
-    { field: "preview", labelKey: "settings.preview", values: ["expand", "fixed", "off"] },
-    { field: "animations", labelKey: "settings.animations", values: [true, false] },
-    { field: "features.files", labelKey: "settings.feature.files", values: [true, false] },
-    { field: "features.previews", labelKey: "settings.feature.previews", values: [true, false] },
-    { field: "features.calc", labelKey: "settings.feature.calc", values: [true, false] },
-    { field: "features.currency", labelKey: "settings.feature.currency", values: [true, false] },
-    { field: "features.web", labelKey: "settings.feature.web", values: [true, false] },
-    { field: "features.agents", labelKey: "settings.feature.agents", values: [true, false] },
-    { field: "features.system", labelKey: "settings.feature.system", values: [true, false] }
-  ]
-  property int settingsIndex: 0
   property int settingsSection: 0
   readonly property var settingsSections: ["appearance", "features", "providers", "about"]
   readonly property var presetIds: {
@@ -811,25 +793,6 @@ Item {
     configWriteTimer.restart()
   }
 
-  function cycleSettingAt(index) {
-    var spec = root.settingsSpec[index]
-    if (!spec) return
-    var current = root.config[spec.field.indexOf("features.") === 0
-      ? "features" : spec.field]
-    if (spec.field.indexOf("features.") === 0)
-      current = Config.enabled(root.config, spec.field.split(".")[1])
-
-    var at = spec.values.indexOf(current)
-    var next = spec.values[(at + 1) % spec.values.length]
-
-    var config = Config.merge(JSON.stringify(root.config))
-    if (spec.field.indexOf("features.") === 0) config.features[spec.field.split(".")[1]] = next
-    else config[spec.field] = next
-
-    root.config = config
-    root.saveConfig()
-  }
-
   function menuRows(path) {
     var lang = root.language === "en" ? "en" : "es"
     var rows = OmarchyMenu.rowsFor(root.menuDefinition, root.menuTranslations,
@@ -847,27 +810,6 @@ Item {
         { kind: "menu", id: "menu:system", name: lang === "en" ? "System" : "Sistema",
           subtext: "", icon: "", glyph: "\u{f0425}", hasChildren: true, action: "", target: "", provider: "" }
       ]
-    }
-    return rows
-  }
-
-  function settingsRows() {
-    var rows = []
-    var config = root.config
-
-    rows.push({ kind: "setting", id: "settings:theme", name: strings.t("settings.theme"),
-      subtext: config.theme, cycle: Themes.ids().join("|"), field: "theme" })
-    rows.push({ kind: "setting", id: "settings:preview", name: strings.t("settings.preview"),
-      subtext: config.preview, cycle: "expand|fixed|off", field: "preview" })
-    rows.push({ kind: "setting", id: "settings:animations", name: strings.t("settings.animations"),
-      subtext: config.animations ? strings.t("settings.on") : strings.t("settings.off"), cycle: "true|false", field: "animations" })
-
-    for (var i = 0; i < Config.FEATURES.length; i++) {
-      var feature = Config.FEATURES[i]
-      rows.push({ kind: "setting", id: "settings:" + feature,
-        name: strings.t("settings.feature." + feature),
-        subtext: Config.enabled(config, feature) ? "on" : "off",
-        cycle: "true|false", field: "features." + feature })
     }
     return rows
   }
@@ -911,7 +853,6 @@ Item {
     root.appRows = []
     root.fileRows = []
     root.rows = []
-    root.settingsIndex = 0
     root.settingsSection = 0
     root.selectedIndex = 0
     root.updatePreview()
@@ -923,30 +864,6 @@ Item {
     settingsWindow.playOut()
     settingsLeaveTimer.interval = root.motion(120)
     settingsLeaveTimer.restart()
-  }
-
-  function cycleSetting(index) {
-    var row = root.rows[Apps.clampIndex(index, root.rows.length)]
-    if (!row || row.kind !== "setting") return
-
-    var current = row.field === "features." + row.field.split(".")[1] && row.field.indexOf("features.") === 0
-      ? Config.enabled(root.config, row.field.split(".")[1])
-      : root.config[row.field]
-
-    var values = String(row.cycle).split("|")
-    var at = values.indexOf(String(current))
-    var next = values[(at + 1) % values.length]
-    if (next === "true") next = true
-    else if (next === "false") next = false
-
-    var config = Config.merge(JSON.stringify(root.config))
-    if (row.field.indexOf("features.") === 0) config.features[row.field.split(".")[1]] = next
-    else config[row.field] = next
-
-    root.config = config
-    root.saveConfig()
-    root.rows = root.settingsRows()
-    root.selectedIndex = Apps.clampIndex(index, root.rows.length)
   }
 
   function execute() {
@@ -1758,6 +1675,17 @@ Item {
         if (event.key === Qt.Key_Escape) {
           root.closeSettings()
           event.accepted = true
+          return
+        }
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
+          root.settingsSection = Math.min(root.settingsSections.length - 1,
+            root.settingsSection + 1)
+          event.accepted = true
+          return
+        }
+        if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
+          root.settingsSection = Math.max(0, root.settingsSection - 1)
+          event.accepted = true
         }
       }
     }
@@ -1899,9 +1827,18 @@ Item {
               width: Math.floor((settingsContent.width - Style.space(20)) / 3)
               height: Style.space(92)
               radius: Style.space(12)
-              color: Util.alpha(root.canvas, 0.6)
+              color: Util.alpha(root.canvas,
+                cardHover.containsMouse && !current ? 0.82 : 0.6)
               border.width: current ? 2 : 1
-              border.color: current ? root.accent : Util.alpha(root.foreground, 0.12)
+              border.color: current ? root.accent
+                : Util.alpha(root.foreground, cardHover.containsMouse ? 0.26 : 0.12)
+
+              Behavior on color {
+                ColorAnimation { duration: root.motion(120) }
+              }
+              Behavior on border.color {
+                ColorAnimation { duration: root.motion(120) }
+              }
 
               Rectangle {
                 x: Style.space(10)
@@ -1965,7 +1902,9 @@ Item {
               }
 
               MouseArea {
+                id: cardHover
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.applyTheme(modelData)
                 onPressAndHold: root.deleteTheme(modelData)
@@ -2488,15 +2427,6 @@ Item {
               } else if (root.settingsOpen && !root.hasQuery) root.closeSettings()
               else if (root.hasQuery) root.setQuery("")
               else root.close()
-              event.accepted = true
-            } else if (root.settingsOpen && event.key === Qt.Key_Down) {
-              root.settingsIndex = Math.min(root.settingsSpec.length - 1, root.settingsIndex + 1)
-              event.accepted = true
-            } else if (root.settingsOpen && event.key === Qt.Key_Up) {
-              root.settingsIndex = Math.max(0, root.settingsIndex - 1)
-              event.accepted = true
-            } else if (root.settingsOpen && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
-              root.cycleSettingAt(root.settingsIndex)
               event.accepted = true
             } else if (event.key === Qt.Key_Up) {
               root.moveSelection(-1)

@@ -66,7 +66,7 @@
   "settings.feature.shell": "Comandos de terminal",
   "settings.feature.qr": "Generador de QR",
   "settings.feature.color": "Selector de color",
-  "settings.closeHint": "Esc o ✕ cierran esta ventana",
+  "settings.closeHint": "Esc o ✕ cierran · ↑↓ cambian de sección",
   "preview.size": "Tamaño",
   "preview.dimensions": "Dimensiones",
   "preview.duration": "Duración",
