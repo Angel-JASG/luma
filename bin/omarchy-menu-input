@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# Shim de compatibilidad para el protocolo de entrada de texto. Igual que
+# omarchy-menu-select: Luma primero, binario original como red de seguridad.
+
+set -euo pipefail
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ORIGINAL="${OMARCHY_MENU_BIN:-/usr/share/omarchy/bin}/omarchy-menu-input"
+
+if [ -x "$SELF_DIR/luma" ]; then
+  exec "$SELF_DIR/luma" input "$@"
+fi
+
+[ -x "$ORIGINAL" ] || { echo "omarchy-menu-input: no existe $ORIGINAL" >&2; exit 2; }
+exec "$ORIGINAL" "$@"

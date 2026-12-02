@@ -11,10 +11,12 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`).
 - `core/*.js`: lógica pura, sin QML. Es lo único testeable fuera del shell.
 - `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no instala ni compila.
+  También implementa `select`/`input` y los shims de `bin/omarchy-menu-*` con fallback.
 - `i18n/{en,es,es-MX}.json`: catálogos propios; `Strings.qml` resuelve exacto → base → inglés.
 - `docs/00-investigacion.md`: hechos del shell. `docs/01-arquitectura-y-plan.md` es una
   **propuesta de fase 0**: menciona archivos que no existen (`Web.js`, `Agents.js`, `preview/`,
   `ui/CommandPreview.qml`) y una config en `shell.json` que el código ya no usa. Manda el código.
+- `docs/parity.md`: comparación con `omarchy.menu`; se regenera con `node scripts/parity.js`.
 
 ## Verificación (no hay CI)
 

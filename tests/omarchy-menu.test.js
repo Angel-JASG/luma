@@ -95,4 +95,14 @@ test("un grupo con un solo nieto sigue contando como padre", () => {
   eq(rows[0].hasChildren, true)
 })
 
+test("una fila de proveedor sin acción no se muestra muerta", () => {
+  const def = {
+    root: {},
+    apps: { label: "Apps", provider: "apps" },
+    fonts: { label: "Fonts", provider: "fonts" },
+    system: { label: "System" }
+  }
+  eq(OmarchyMenu.rowsFor(def, {}, ["root"], "es", []).map(row => row.id), ["menu:system"])
+})
+
 summary("omarchy-menu.test.js")

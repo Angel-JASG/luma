@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# Shim de compatibilidad. Se instala en ~/.local/bin para que los scripts que
+# llaman a omarchy-menu-select terminen en Luma. Si Luma no está cargado o no
+# responde, luma select ejecuta el binario original de Omarchy.
+
+set -euo pipefail
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ORIGINAL="${OMARCHY_MENU_BIN:-/usr/share/omarchy/bin}/omarchy-menu-select"
+
+if [ -x "$SELF_DIR/luma" ]; then
+  exec "$SELF_DIR/luma" select "$@"
+fi
+
+[ -x "$ORIGINAL" ] || { echo "omarchy-menu-select: no existe $ORIGINAL" >&2; exit 2; }
+exec "$ORIGINAL" "$@"

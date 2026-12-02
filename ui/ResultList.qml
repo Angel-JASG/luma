@@ -47,6 +47,7 @@ Item {
     if (row.kind === "app") return ""
     if (row.kind === "setting") return "󰒓"
     if (row.kind === "menu") return row.glyph || "󰅂"
+    if (row.kind === "dmenu") return row.glyph || "·"
     if (row.kind === "about") return "󰋽"
 
     var kind = Preview.kindFor(String(row.path || ""))

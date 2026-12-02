@@ -12,6 +12,10 @@ ROOT_DIR="$(cd "$SELF_DIR/.." && pwd)"
 
 DEFAULT_KEYBIND="ALT + SPACE"
 
+# Binarios originales de Omarchy. Los shims de ~/.local/bin viven delante en el
+# PATH, así que el fallback nunca puede resolverse por nombre: sería recursivo.
+OMARCHY_MENU_BIN="${OMARCHY_MENU_BIN:-/usr/share/omarchy/bin}"
+
 HYPR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 LOOKNFEEL_FILE="$HYPR_DIR/looknfeel.lua"
 BINDINGS_FILE="$HYPR_DIR/bindings.lua"
@@ -202,7 +206,7 @@ doctor() {
   require_shell
   printf "%-20s " "omarchy-shell"; echo "ok"
   printf "%-20s " "shell viva"
-  if omarchy-shell -q shell ping >/dev/null 2>&1; then echo "ok"; else echo "sin respuesta"; fi
+  if omarchy-shell shell ping >/dev/null 2>&1; then echo "ok"; else echo "sin respuesta"; fi
   printf "%-20s " "plugin listado"
   if omarchy-shell shell listPlugins 2>/dev/null | grep -q "$PLUGIN_ID"; then echo "sí"; else echo "no"; fi
   printf "%-20s " "blur"
@@ -211,7 +215,217 @@ doctor() {
   if grep -qF -- "$BIND_BEGIN" "$BINDINGS_FILE" 2>/dev/null; then echo "configurado"; else echo "no"; fi
   printf "%-20s " "fd"
   if command -v fd >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
+  printf "%-20s " "jq"
+  if command -v jq >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
 }
+
+# ------------------------------------------------------------------ dmenu
+
+# Los scripts de Omarchy llaman a omarchy-menu-select/input, que hablan con
+# omarchy.menu. Si Luma está cargado, el mismo payload se atiende aquí; si no,
+# se ejecuta el binario original para no dejar al usuario sin menú.
+menu_fallback() {
+  local tool="$1"
+  shift
+  local bin="$OMARCHY_MENU_BIN/$tool"
+  [ -x "$bin" ] || die "no existe $bin"
+  exec "$bin" "$@"
+}
+
+luma_menu_available() {
+  command -v omarchy-shell >/dev/null 2>&1 || return 1
+  command -v jq >/dev/null 2>&1 || return 1
+  omarchy-shell "$PLUGIN_ID" ping >/dev/null 2>&1
+}
+
+json_list() {
+  jq -n --args '$ARGS.positional' -- "$@"
+}
+
+menu_select() {
+  local original=("$@")
+  luma_menu_available || menu_fallback omarchy-menu-select "${original[@]}"
+
+  if (( $# < 1 )); then
+    die "uso: luma select <prompt> [opción...] [-- opciones...]"
+  fi
+
+  local prompt="$1"
+  shift
+  local options=()
+  local menu_width=""
+  local menu_maxheight=""
+  local multiple=0
+  local on_change="[]"
+  local change_key=""
+  local selected=()
+
+  while (( $# > 0 )); do
+    if [[ $1 == "--" ]]; then
+      shift
+      while (( $# > 0 )); do
+        case "$1" in
+          --on-change)
+            shift
+            (( $# > 0 )) || die "select: --on-change necesita un argv JSON"
+            on_change="$1"
+            ;;
+          --change-key)
+            shift
+            (( $# > 0 )) || die "select: --change-key necesita un valor"
+            change_key="$1"
+            ;;
+          --multiple)
+            multiple=1
+            ;;
+          --selected)
+            shift
+            (( $# > 0 )) || die "select: --selected necesita un valor"
+            selected+=("$1")
+            ;;
+          --width)
+            shift
+            (( $# > 0 )) || die "select: --width necesita píxeles"
+            menu_width="$1"
+            ;;
+          --height | --maxheight)
+            local flag="$1"
+            shift
+            (( $# > 0 )) || die "select: $flag necesita píxeles"
+            menu_maxheight="$1"
+            ;;
+          *)
+            die "select: opción desconocida '$1'"
+            ;;
+        esac
+        shift
+      done
+      break
+    fi
+    options+=("$1")
+    shift
+  done
+
+  if (( ${#options[@]} == 0 )) && [[ ! -t 0 ]]; then
+    mapfile -t options
+  fi
+  if (( ${#options[@]} == 0 )); then
+    die "uso: luma select <prompt> [opción...] [-- opciones...]"
+  fi
+
+  jq -e 'type == "array" and all(.[]; type == "string")' <<<"$on_change" >/dev/null 2>&1 \
+    || die "select: --on-change debe ser un array JSON de textos"
+  [[ -z "$menu_width" || "$menu_width" =~ ^[0-9]+$ ]] || die "select: --width debe ser un entero"
+  [[ -z "$menu_maxheight" || "$menu_maxheight" =~ ^[0-9]+$ ]] || die "select: --maxheight debe ser un entero"
+
+  local selection_file done_file payload multiple_json
+  selection_file=$(mktemp)
+  done_file=$(mktemp)
+  rm -f "$done_file"
+  trap 'rm -f "${selection_file:-}" "${done_file:-}"' EXIT
+
+  multiple_json=false
+  if (( multiple == 1 )); then
+    multiple_json=true
+  fi
+  [ -n "$change_key" ] || change_key="$on_change"
+
+  payload=$(jq -n \
+    --arg prompt "$prompt" \
+    --argjson options "$(json_list "${options[@]}")" \
+    --argjson selected "$(json_list "${selected[@]}")" \
+    --argjson onChange "$on_change" \
+    --arg changeKey "$change_key" \
+    --arg selectionFile "$selection_file" \
+    --arg doneFile "$done_file" \
+    --argjson multiple "$multiple_json" \
+    --arg width "$menu_width" \
+    --arg maxHeight "$menu_maxheight" \
+    '{
+      mode: "select", prompt: $prompt, options: $options,
+      multiple: $multiple, selected: $selected, onChange: $onChange,
+      changeKey: $changeKey, selectionFile: $selectionFile, doneFile: $doneFile
+    }
+    + (if $width != "" then {width: ($width | tonumber)} else {} end)
+    + (if $maxHeight != "" then {maxHeight: ($maxHeight | tonumber)} else {} end)') \
+    || die "select: no se pudo construir el payload"
+
+  if ! omarchy-shell shell summon "$PLUGIN_ID" "$payload" >/dev/null 2>&1; then
+    rm -f "$selection_file" "$done_file"
+    menu_fallback omarchy-menu-select "${original[@]}"
+  fi
+
+  while [[ ! -e $done_file ]]; do
+    sleep 0.05
+  done
+
+  if [[ -s $selection_file ]]; then
+    cat "$selection_file"
+  else
+    exit 1
+  fi
+}
+
+menu_input() {
+  local original=("$@")
+  luma_menu_available || menu_fallback omarchy-menu-input "${original[@]}"
+
+  local prompt="${1:-Input}"
+  if (( $# > 0 )); then
+    shift
+  fi
+  local menu_width=""
+
+  while (( $# > 0 )); do
+    case "$1" in
+      --width)
+        shift
+        (( $# > 0 )) || die "input: --width necesita píxeles"
+        menu_width="$1"
+        ;;
+      *)
+        die "input: opción desconocida '$1'"
+        ;;
+    esac
+    shift
+  done
+
+  [[ -z "$menu_width" || "$menu_width" =~ ^[0-9]+$ ]] || die "input: --width debe ser un entero"
+
+  local selection_file done_file payload
+  selection_file=$(mktemp)
+  done_file=$(mktemp)
+  rm -f "$done_file"
+  trap 'rm -f "${selection_file:-}" "${done_file:-}"' EXIT
+
+  payload=$(jq -n \
+    --arg prompt "$prompt" \
+    --arg selectionFile "$selection_file" \
+    --arg doneFile "$done_file" \
+    --arg width "$menu_width" \
+    '{
+      mode: "input", prompt: $prompt,
+      selectionFile: $selectionFile, doneFile: $doneFile
+    }
+    + (if $width != "" then {width: ($width | tonumber)} else {} end)') \
+    || die "input: no se pudo construir el payload"
+
+  if ! omarchy-shell shell summon "$PLUGIN_ID" "$payload" >/dev/null 2>&1; then
+    rm -f "$selection_file" "$done_file"
+    menu_fallback omarchy-menu-input "${original[@]}"
+  fi
+
+  while [[ ! -e $done_file ]]; do
+    sleep 0.05
+  done
+
+  if [[ -s $selection_file ]]; then
+    cat "$selection_file"
+  else
+    exit 1
+  fi
+}
+
 
 usage() {
   cat <<USAGE
@@ -220,6 +434,8 @@ Uso: luma [comando] [argumento]
   toggle [json]           Abre Luma, o lo cierra si ya está abierto (por defecto).
   open [json]             Abre siempre. Payload opcional: '{"query":"term"}'
   close                   Cierra el launcher.
+  select <prompt> [...]   Protocolo de omarchy-menu-select, atendido por Luma.
+  input <prompt> [...]    Protocolo de omarchy-menu-input, atendido por Luma.
   doctor                  Estado de la instalación.
   setup-blur              Añade la regla de blur de Hyprland (con confirmación).
   remove-blur             Quita esa regla.
@@ -244,6 +460,8 @@ case "$verb" in
   toggle) require_shell; exec omarchy-shell shell toggle "$PLUGIN_ID" "$payload" ;;
   open | summon) require_shell; exec omarchy-shell shell summon "$PLUGIN_ID" "$payload" ;;
   close | hide) require_shell; exec omarchy-shell shell hide "$PLUGIN_ID" ;;
+  select | menu-select) menu_select "${@:2}" ;;
+  input | menu-input) menu_input "${@:2}" ;;
   doctor) doctor ;;
   setup-blur) setup_blur ;;
   remove-blur) remove_blur ;;

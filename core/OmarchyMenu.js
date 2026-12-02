@@ -155,6 +155,9 @@ function rowsFor(definition, translations, path, lang, skip) {
     if (skip && skip.indexOf(child.id) !== -1) continue
 
     var entry = child.entry
+    // Un proveedor no trae acción: abrirlo exige un motor que Luma no tiene.
+    // Se oculta para no dejar una fila que no hace nada al pulsarla.
+    if (entry.provider && typeof entry.action !== "string") continue
     rows.push({
       kind: "menu",
       id: "menu:" + child.id,

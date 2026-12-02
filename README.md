@@ -21,7 +21,7 @@ Omarchy llegan en las siguientes fases (ver `docs/01-arquitectura-y-plan.md`).
 | `10 MXN a USD`, `100 usd to mxn` | Divisas con la tasa del BCE y su fecha; Enter copia |
 | `!b youtube`, `!g rust`, `!ddg arch` | Búsqueda web (Brave, Google, Bing, DuckDuckGo) |
 | `main.py`, `docs/investig` | Busca archivos; el panel derecho previsualiza sólo archivos (nunca apps) |
-| `%o analiza esto` | Muestra la sesión de OpenCode (directorio, modelo, si está instalado) |
+| `%o analiza esto` | Lanza OpenCode en una terminal con el prompt (antes comprueba que el binario exista) |
 | `5 km to miles`, `100 F to C` | Unidades; Enter copia |
 | `time Tokyo`, `hora cdmx` | Hora de otra zona, leída con `date` y `TZ` |
 | `@gh`, `@luma` | Quicklinks de `config.quicklinks` |
@@ -35,6 +35,12 @@ imagen con tamaño y dimensiones, código con **resaltado y números de línea**
 vídeo con miniatura y metadatos (Enter lo abre en tu reproductor), audio con metadatos. Tope de
 64 KB de texto y sin ejecutar nunca el archivo. En la búsqueda web se muestra el navegador
 predeterminado real; en agentes, si el binario está instalado.
+
+Luma también atiende el protocolo `omarchy-menu-select` y `omarchy-menu-input`: los scripts que
+piden una lista o un texto pueden seguir llamando a esos comandos. `luma select` y `luma input`
+implementan el mismo contrato. Luma incluye shims en `bin/` para colocarlos en `~/.local/bin`;
+si Luma no está cargado, caen al binario original de Omarchy. La tabla completa está en
+[`docs/parity.md`](docs/parity.md).
 
 ## Instalación
 
@@ -139,6 +145,8 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma
   qué exige un plugin, análisis de Omarchy Find y qué se puede y no se puede hacer con "vidrio".
 - [`docs/01-arquitectura-y-plan.md`](docs/01-arquitectura-y-plan.md) — arquitectura, módulos,
   enrutado de intenciones, seguridad, diseño y plan por fases.
+- [`docs/parity.md`](docs/parity.md): comparación fila por fila con `omarchy.menu`, protocolo
+  dmenu y decisiones sobre lo que Luma todavía no cubre.
 
 ## Licencia
 

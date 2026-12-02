@@ -12,6 +12,7 @@ node tests/apps.test.js
 node tests/locale.test.js
 node tests/calc.test.js
 node tests/router.test.js
+node tests/dmenu.test.js
 node tests/currency.test.js
 node tests/files.test.js
 node tests/preview.test.js
@@ -25,10 +26,10 @@ node tests/units.test.js
 node tests/timezones.test.js
 node tests/quicklinks.test.js
 node tests/borderpath.test.js
+bash tests/cli.test.sh
 
 echo
-echo "· contrato del plugin"
-omarchy plugin validate .
+echo "· contrato del plugin"omarchy plugin validate .
 
 echo
 echo "· atajo y blur (sólo lectura)"

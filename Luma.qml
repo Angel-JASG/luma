@@ -23,6 +23,7 @@ import "core/OmarchyMenu.js" as OmarchyMenu
 import "core/Units.js" as Units
 import "core/Timezones.js" as Timezones
 import "core/Quicklinks.js" as Quicklinks
+import "core/Dmenu.js" as Dmenu
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -64,7 +65,6 @@ Item {
   property var previewData: ({ mode: "empty" })
   property string previewPath: ""
   property string browserName: ""
-  property bool opencodeAvailable: false
   property string themeId: "glass"
   property var config: Config.defaults()
   property var themeNames: []
@@ -81,6 +81,21 @@ Item {
   property bool writingConfig: false
   property var menuDefinition: ({})
   property var menuTranslations: ({})
+  property string defaultAgent: "opencode"
+  property var agentInstalled: ({})
+  // Protocolo dmenu de Omarchy. Un request vive hasta que escribe selectionFile
+  // y crea doneFile, o hasta que el usuario cancela.
+  property bool dmenuActive: false
+  property string dmenuMode: "select"
+  property string dmenuPrompt: ""
+  property var dmenuOptions: []
+  property bool dmenuMultiple: false
+  property var dmenuSelected: []
+  property var dmenuOnChange: []
+  property string dmenuChangeKey: ""
+  property string dmenuSelectionPath: ""
+  property string dmenuDonePath: ""
+  property var dmenuSaved: []
   readonly property var theme: Themes.resolve(root.config.theme || root.themeId, root.config.themes)
   readonly property bool previewAllowed: root.config.preview !== "off"
   readonly property bool focusLine: root.config.focusLine !== false
@@ -197,6 +212,7 @@ Item {
   }
 
   readonly property string greetingText: {
+    if (root.dmenuActive && root.dmenuPrompt.length > 0) return root.dmenuPrompt
     if (root.settingsOpen) return strings.t("settings.title")
     var name = root.userName
     if (name.length === 0) return strings.t("search.placeholder")
@@ -289,12 +305,28 @@ Item {
     root.currentHour = new Date().getHours()
     root.selectedIndex = 0
     root.query = ""
+    root.dmenuActive = false
+    root.dmenuMode = "select"
+    root.dmenuPrompt = ""
+    root.dmenuOptions = []
+    root.dmenuMultiple = false
+    root.dmenuSelected = []
+    root.dmenuOnChange = []
+    root.dmenuChangeKey = ""
+    root.dmenuSelectionPath = ""
+    root.dmenuDonePath = ""
+    root.dmenuSaved = []
     if (input.text.length > 0) input.text = ""
-    root.refreshRows()
+
+    if (payload.mode === "select" || payload.mode === "input")
+      root.beginDmenu(payload)
+
+    if (root.dmenuActive) root.refreshDmenu()
+    else root.refreshRows()
 
     // A query arriving over IPC must not be able to arm a shell escape: `>` is
     // something a person types, with the preview in front of them.
-    if (typeof payload.query === "string" && !/^\s*[>%!]/.test(payload.query))
+    if (!root.dmenuActive && typeof payload.query === "string" && !/^\s*[>%!]/.test(payload.query))
       root.setQuery(payload.query)
 
     if (root.libraryReady && typeof root.appLibrary.refreshIcons === "function")
@@ -307,6 +339,11 @@ Item {
     root.menuStack = []
     root.menuNavigating = false
     greetTimer.restart()
+    if (root.dmenuActive) {
+      greetTimer.stop()
+      root.greeted = true
+      root.greetProgress = 1
+    }
     Qt.callLater(function() {
       if (input) input.forceActiveFocus()
       glass.replay()
@@ -314,6 +351,10 @@ Item {
   }
 
   function close() {
+    if (root.dmenuActive) {
+      root.dmenuFinish(null)
+      return
+    }
     if (root.settingsOpen) {
       root.settingsOpen = false
       root.launcherHidden = false
@@ -342,6 +383,12 @@ Item {
     root.settingsOpen = false
     root.opened = false
     root.closing = false
+    root.dmenuActive = false
+    root.dmenuOptions = []
+    root.dmenuSelected = []
+    root.dmenuOnChange = []
+    root.dmenuSelectionPath = ""
+    root.dmenuDonePath = ""
     root.query = ""
     if (input.text.length > 0) input.text = ""
 
@@ -365,6 +412,149 @@ Item {
     if (input.text !== value) input.text = value
     root.selectedIndex = 0
     root.refreshRows()
+  }
+
+  // El CLI comprueba que Luma está cargado antes de enviarle un payload dmenu.
+  // Sin esta respuesta, el shim cae al binario original de Omarchy.
+  function ping() { return "ok" }
+
+  // --------------------------------------------------------------- dmenu
+
+  function beginDmenu(payload) {
+    root.dmenuActive = true
+    root.dmenuMode = payload.mode === "input" ? "input" : "select"
+    var fallback = root.dmenuMode === "input"
+      ? strings.t("dmenu.inputPrompt") : strings.t("dmenu.selectPrompt")
+    root.dmenuPrompt = String(payload.prompt || fallback)
+    root.dmenuOptions = Array.isArray(payload.options) ? payload.options : []
+    root.dmenuMultiple = root.dmenuMode === "select" && payload.multiple === true
+    root.dmenuOnChange = Dmenu.argv(payload.onChange)
+    root.dmenuChangeKey = String(payload.changeKey || JSON.stringify(root.dmenuOnChange))
+    root.dmenuSelectionPath = Dmenu.filePath(payload.selectionFile)
+    root.dmenuDonePath = Dmenu.filePath(payload.doneFile)
+    root.dmenuSelected = Dmenu.selected(root.dmenuOptions,
+      Array.isArray(payload.selected) ? payload.selected : [],
+      root.dmenuOnChange.length > 0)
+    root.dmenuSaved = root.dmenuSelected.slice()
+  }
+
+  function refreshDmenu() {
+    if (!root.dmenuActive) return
+
+    if (root.dmenuMode === "input") {
+      root.rows = []
+      root.selectedIndex = 0
+      root.updatePreview()
+      return
+    }
+
+    var rows = []
+    if (root.dmenuMultiple && root.dmenuOnChange.length === 0) {
+      rows.push({
+        kind: "dmenu", id: "dmenu:apply", name: strings.t("dmenu.apply"),
+        subtext: strings.t("dmenu.selectedCount").replace("%1", String(root.dmenuSelected.length)),
+        icon: "", glyph: "󰄬", value: "", apply: true, checked: false
+      })
+    }
+
+    var hits = Dmenu.filter(root.dmenuOptions, root.query)
+    for (var i = 0; i < hits.length; i++) {
+      var hit = hits[i]
+      var checked = root.dmenuSelected.indexOf(hit.value) !== -1
+      rows.push({
+        kind: "dmenu", id: "dmenu:" + hit.index, name: hit.label,
+        subtext: hit.detail, icon: "",
+        glyph: root.dmenuMultiple ? (checked ? "󰄬" : "󰄱") : hit.icon,
+        value: hit.value, apply: false, checked: checked
+      })
+    }
+
+    root.rows = rows
+    if (root.selectedIndex >= rows.length) root.selectedIndex = Math.max(0, rows.length - 1)
+    root.updatePreview()
+  }
+
+  function dmenuActivate(index) {
+    if (root.dmenuMode === "input") {
+      var typed = String(root.query || "").trim()
+      root.dmenuFinish(typed.length > 0 ? root.query : null)
+      return
+    }
+
+    var position = typeof index === "number" ? index : root.selectedIndex
+    var row = root.rows[Apps.clampIndex(position, root.rows.length)]
+    if (!row) return
+
+    if (root.dmenuMultiple) {
+      if (row.apply) {
+        root.dmenuFinish(Dmenu.selection(Dmenu.selected(root.dmenuOptions, root.dmenuSelected, true)))
+        return
+      }
+      var next = Dmenu.toggle(root.dmenuSelected, row.value)
+      if (root.dmenuOnChange.length > 0) {
+        root.dmenuSelected = next
+        root.dmenuSaved = next
+        dmenuChangeProc.enqueue(next)
+      } else {
+        root.dmenuSelected = next
+      }
+      root.refreshDmenu()
+      return
+    }
+
+    root.dmenuFinish(row.value)
+  }
+
+  // El llamador espera dos archivos: la selección y el aviso de que terminó.
+  // Sin el segundo, un script se queda esperando para siempre.
+  function dmenuFinish(selection) {
+    if (!root.dmenuActive) return
+    var donePath = root.dmenuDonePath
+    var selectionPath = root.dmenuSelectionPath
+
+    if (donePath.length > 0) {
+      if (selection !== null && selection !== undefined && selectionPath.length > 0) {
+        dmenuSelectionFile.setText(String(selection) + "\n")
+      }
+      // FileView no crea un archivo con texto vacío; un salto de línea basta
+      // para que el llamador vea el aviso sin depender de `touch`.
+      dmenuDoneFile.setText("\n")
+    }
+
+    root.dmenuActive = false
+    root.dmenuDonePath = ""
+    root.dmenuSelectionPath = ""
+    root.rows = []
+    root.close()
+  }
+
+  function agentBinary(agent) {
+    var binary = agent === "default" ? String(root.defaultAgent || "").trim() : String(agent || "")
+    // El binario se ejecuta por argv: no admite rutas, espacios ni claves de
+    // prototipo. Un valor raro en el archivo de Omarchy se ignora.
+    return /^[A-Za-z0-9._+-]+$/.test(binary) ? binary : ""
+  }
+
+  function agentArgv(agent, prompt) {
+    var binary = root.agentBinary(agent)
+    if (binary.length === 0) return []
+    // OpenCode no acepta el prompt como directorio: usa su bandera explícita.
+    if (binary === "opencode") return ["omarchy-launch-terminal", binary, "--prompt", String(prompt)]
+    return ["omarchy-launch-terminal", binary, String(prompt)]
+  }
+
+  function probeAgent(agent) {
+    var binary = root.agentBinary(agent)
+    if (binary.length === 0) return
+    if (Object.prototype.hasOwnProperty.call(root.agentInstalled, binary)) return
+    var next = {}
+    for (var key in root.agentInstalled) next[key] = root.agentInstalled[key]
+    next[binary] = null
+    root.agentInstalled = next
+    agentProbe.target = binary
+    agentProbe.queried = binary
+    agentProbe.command = ["which", binary]
+    agentProbe.running = true
   }
 
   function featureKey(kind) {
@@ -418,11 +608,16 @@ Item {
   }
 
   function refreshRows() {
+    if (root.dmenuActive) {
+      root.refreshDmenu()
+      return
+    }
     if (root.menuNavigating && root.intent.kind === "menu") return
 
     var next = root.classify(root.query)
     root.intent = next
     root.previewIconSource = root.providerIconSource()
+    if (next.kind === "ai") root.probeAgent(next.agent)
 
     root.fileRows = []
     root.searchGen++
@@ -533,6 +728,10 @@ Item {
   }
 
   function activate(index) {
+    if (root.dmenuActive) {
+      root.dmenuActivate(index)
+      return
+    }
     var row = root.rows[index]
     if (!row) return
 
@@ -608,7 +807,7 @@ Item {
   // ---------------------------------------------------------------- preview
 
   function updatePreview() {
-    if (!Config.enabled(root.config, "previews") || root.intent.kind !== "apps" || root.rows.length === 0) {
+    if (root.dmenuActive || !Config.enabled(root.config, "previews") || root.intent.kind !== "apps" || root.rows.length === 0) {
       root.previewPath = ""
       root.previewData = ({ mode: "empty" })
       return
@@ -868,10 +1067,23 @@ Item {
 
   function execute() {
     if (root.closing) return
+    if (root.dmenuActive) {
+      root.dmenuActivate()
+      return
+    }
     var it = root.intent
 
     if (it.kind === "apps" || it.kind === "system" || it.kind === "settings" || it.kind === "menu") {
       root.activate(root.selectedIndex)
+      return
+    }
+
+    if (it.kind === "ai") {
+      if (!root.agentAvailable(it.agent)) return
+      var agentCommand = root.agentArgv(it.agent, it.prompt)
+      if (agentCommand.length === 0) return
+      root.finishClose()
+      root.runLater(agentCommand)
       return
     }
 
@@ -1103,8 +1315,10 @@ Item {
   }
 
   function agentAvailable(agent) {
-    if (agent === "opencode") return root.opencodeAvailable
-    return true
+    var binary = root.agentBinary(agent)
+    if (binary.length === 0) return false
+    if (!Object.prototype.hasOwnProperty.call(root.agentInstalled, binary)) return true
+    return root.agentInstalled[binary] !== false
   }
 
   function providerIconSource() {
@@ -1357,6 +1571,20 @@ Item {
     onFileChanged: root.applyShellConfig(text())
   }
 
+  // Archivos del protocolo dmenu. El llamador los crea con mktemp; Luma solo
+  // escribe la selección y toca el archivo de aviso.
+  FileView {
+    id: dmenuSelectionFile
+    path: root.dmenuSelectionPath
+    printErrors: false
+  }
+
+  FileView {
+    id: dmenuDoneFile
+    path: root.dmenuDonePath
+    printErrors: false
+  }
+
   Timer {
     id: configWriteTimer
     interval: 350
@@ -1447,10 +1675,81 @@ Item {
 
   Process {
     id: agentProbe
-    command: ["which", "opencode"]
-    running: true
+    property string target: ""
+    property string queried: ""
+    command: target.length > 0 ? ["which", target] : []
+    running: false
     stdout: StdioCollector { id: agentOut; waitForEnd: true }
-    onExited: function(code) { root.opencodeAvailable = code === 0 }
+    onExited: function(code) {
+      if (agentProbe.queried.length === 0) return
+      var next = {}
+      for (var key in root.agentInstalled) next[key] = root.agentInstalled[key]
+      next[agentProbe.queried] = code === 0
+      root.agentInstalled = next
+    }
+  }
+
+  FileView {
+    id: defaultAgentFile
+    path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
+      + "/omarchy/defaults/agent"
+    printErrors: false
+    watchChanges: true
+    onLoaded: {
+      var value = String(text()).trim()
+      root.defaultAgent = value.length > 0 ? value : "opencode"
+      if (root.intent.kind === "ai") root.probeAgent(root.intent.agent)
+    }
+    onFileChanged: {
+      var value = String(text()).trim()
+      root.defaultAgent = value.length > 0 ? value : "opencode"
+      if (root.intent.kind === "ai") root.probeAgent(root.intent.agent)
+    }
+  }
+
+  // onChange del protocolo dmenu: argv, nunca shell. Si el comando devuelve un
+  // array JSON, ese array manda; si falla, se vuelve a la selección anterior.
+  Process {
+    id: dmenuChangeProc
+    property var queue: []
+    property var current: []
+    property string output: ""
+
+    function enqueue(values) {
+      var argv = root.dmenuOnChange.concat([Dmenu.selection(values)])
+      queue = queue.concat([{ values: values, argv: argv }])
+      if (!running) startNext()
+    }
+
+    function startNext() {
+      if (queue.length === 0) return
+      var item = queue[0]
+      queue = queue.slice(1)
+      current = item.values
+      output = ""
+      command = item.argv
+      running = true
+    }
+
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: dmenuChangeProc.output = text
+    }
+
+    onExited: function(code) {
+      var applied = current
+      if (output.trim().length > 0) {
+        try { applied = JSON.parse(output) } catch (error) { applied = current }
+      }
+      if (code === 0 && Array.isArray(applied)) {
+        root.dmenuSelected = Dmenu.selected(root.dmenuOptions, applied, true)
+        root.dmenuSaved = root.dmenuSelected
+      } else {
+        root.dmenuSelected = root.dmenuSaved
+      }
+      root.refreshDmenu()
+      startNext()
+    }
   }
 
   Process {
@@ -2413,6 +2712,11 @@ Item {
 
           Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {
+              if (root.dmenuActive) {
+                root.dmenuFinish(null)
+                event.accepted = true
+                return
+              }
               if (root.menuStack.length > 1) {
                 root.menuStack = root.menuStack.slice(0, root.menuStack.length - 1)
                 if (root.menuStack.length <= 1) {
@@ -2441,7 +2745,8 @@ Item {
               root.moveSelection(5)
               event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              if (event.modifiers & Qt.ShiftModifier) root.copySelectedPath()
+              if (root.dmenuActive) root.execute()
+              else if (event.modifiers & Qt.ShiftModifier) root.copySelectedPath()
               else root.execute()
               event.accepted = true
             }
