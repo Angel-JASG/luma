@@ -1142,6 +1142,9 @@ Item {
   }
 
   function applyTheme(id) {
+    // Un press-and-hold puede borrar el preset y soltar con un click sobre el
+    // id ya inexistente; no se guarda un tema que no resuelve.
+    if (!Themes.THEMES[id] && !(root.config.themes && root.config.themes[id])) return
     root.config = Presets.apply(root.config, id, Config.merge)
     root.saveConfig()
   }
@@ -2329,107 +2332,32 @@ Item {
           Repeater {
             model: root.themeCardIds()
 
-            delegate: Rectangle {
+            delegate: ThemeCard {
               required property string modelData
               readonly property var cardTheme: Themes.resolve(modelData, root.config.themes)
-              readonly property bool current: root.config.theme === modelData
-              // The swatch paints the theme with its own palette, so six cards
-              // read as six different materials instead of six borders.
-              // Themes that borrow the desktop palette must be previewed with
-              // that palette, not with the palette of the active theme.
-              readonly property color paint: Themes.isOwnCanvas(cardTheme)
+
+              cardId: modelData
+              themeName: cardTheme.name
+              current: root.config.theme === modelData
+              canvasColor: root.canvas
+              foreground: root.foreground
+              accent: root.accent
+              paint: Themes.isOwnCanvas(cardTheme)
                 ? root.mix(Commons.Color.background, root.tintOf(cardTheme.canvasTint), cardTheme.canvasMix)
                 : root.mix(Commons.Color.background, Commons.Color.foreground, cardTheme.surfaceTint)
-              readonly property color ink: Themes.text(cardTheme.inkTint).length > 0
+              ink: Themes.text(cardTheme.inkTint).length > 0
                 ? root.tintOf(cardTheme.inkTint) : Commons.Color.foreground
-              readonly property color tone: Themes.text(cardTheme.accentTint).length > 0
+              tone: Themes.text(cardTheme.accentTint).length > 0
                 ? root.tintOf(cardTheme.accentTint) : Commons.Color.accent
-
-              width: Math.floor((settingsContent.width - Style.space(20)) / 3)
-              height: Style.space(92)
-              radius: Style.space(12)
-              color: Util.alpha(root.canvas,
-                cardHover.containsMouse && !current ? 0.82 : 0.6)
-              border.width: current ? 2 : 1
-              border.color: current ? root.accent
-                : Util.alpha(root.foreground, cardHover.containsMouse ? 0.26 : 0.12)
-
-              Behavior on color {
-                ColorAnimation { duration: root.motion(120) }
-              }
-              Behavior on border.color {
-                ColorAnimation { duration: root.motion(120) }
-              }
-
-              Rectangle {
-                x: Style.space(10)
-                y: Style.space(9)
-                width: parent.width - Style.space(20)
-                height: Style.space(44)
-                radius: Math.min(Style.space(8), cardTheme.radius)
-                color: cardTheme.surfaceAlpha > 0.9 ? paint : Util.alpha(paint, 0.72)
-                border.width: 1
-                border.color: Util.alpha(ink, cardTheme.borderAlpha)
-
-                // A selection pill and an accent dot: the two things the eye
-                // reads first in the real launcher.
-                Rectangle {
-                  x: Style.space(6)
-                  y: Style.space(8)
-                  width: parent.width * 0.52
-                  height: Style.space(14)
-                  radius: Style.space(4)
-                  color: Util.alpha(ink, cardTheme.rowAlpha)
-                  border.width: 1
-                  border.color: Util.alpha(tone, 0.30)
-                }
-                Rectangle {
-                  x: Style.space(6)
-                  y: Style.space(28)
-                  width: Style.space(7)
-                  height: width
-                  radius: width / 2
-                  color: tone
-                }
-                Rectangle {
-                  x: Style.space(17)
-                  y: Style.space(31)
-                  width: parent.width * 0.42
-                  height: Math.max(1, Style.space(2))
-                  radius: 1
-                  color: Util.alpha(ink, 0.45)
-                }
-              }
-
-              Text {
-                x: Style.space(12)
-                y: Style.space(58)
-                textFormat: Text.PlainText
-                text: cardTheme.name
-                color: root.foreground
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.body
-              }
-
-              Text {
-                x: Style.space(12)
-                y: Style.space(75)
-                textFormat: Text.PlainText
-                text: current ? strings.t("settings.themeActive") : modelData
-                color: current ? root.accent : root.foreground
-                opacity: current ? 1 : 0.4
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.caption
-              }
-
-              MouseArea {
-                id: cardHover
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.applyTheme(modelData)
-                onPressAndHold: root.deleteTheme(modelData)
-              }
+              cardRadius: cardTheme.radius
+              surfaceAlpha: cardTheme.surfaceAlpha
+              borderAlpha: cardTheme.borderAlpha
+              rowAlpha: cardTheme.rowAlpha
+              motionDuration: root.motion(120)
+              cardWidth: Math.floor((settingsContent.width - Style.space(20)) / 3)
+              activeLabel: strings.t("settings.themeActive")
+              onApply: root.applyTheme(modelData)
+              onRemove: root.deleteTheme(modelData)
             }
           }
         }
