@@ -388,6 +388,16 @@ Item {
       1)
   }
 
+  // Los sondeos de tema y navegador solo hacen falta con el lanzador abierto.
+  // Antes lanzaban cuatro procesos en cada arranque del shell aunque nadie
+  // abriera Luma. open() los relanza, así un tema cambiado fuera se refleja.
+  function refreshLazyProbes() {
+    themeListProbe.running = true
+    themeCurrentProbe.running = true
+    browserBinProbe.running = true
+    browserProbe.running = true
+  }
+
   function open(payloadJson) {
     var enter = Number(root.theme.entranceMs)
     root.cardMs = root.motion(isFinite(enter) ? enter : 160)
@@ -401,6 +411,7 @@ Item {
     root.menuNavigating = false
     root.settingsOpen = false
     root.opened = true
+    root.refreshLazyProbes()
     root.greeted = false
     root.currentHour = new Date().getHours()
     root.selectedIndex = 0
@@ -1877,7 +1888,7 @@ Item {
   Process {
     id: themeListProbe
     command: ["omarchy", "theme", "list"]
-    running: true
+    running: false
     stdout: StdioCollector { id: themeListOut; waitForEnd: true }
     onExited: function(code) {
       if (code !== 0) return
@@ -1894,7 +1905,7 @@ Item {
   Process {
     id: themeCurrentProbe
     command: ["omarchy", "theme", "current"]
-    running: true
+    running: false
     stdout: StdioCollector { id: themeCurrentOut; waitForEnd: true }
     onExited: function(code) {
       if (code === 0) root.currentTheme = String(themeCurrentOut.text).trim()
@@ -1904,7 +1915,7 @@ Item {
   Process {
     id: browserBinProbe
     command: ["which", "brave", "brave-browser", "chromium", "google-chrome", "firefox"]
-    running: true
+    running: false
     stdout: StdioCollector { id: browserBinOut; waitForEnd: true }
     onExited: function(code) {
       var list = []
@@ -1922,7 +1933,7 @@ Item {
   Process {
     id: browserProbe
     command: ["xdg-settings", "get", "default-web-browser"]
-    running: true
+    running: false
     stdout: StdioCollector { id: browserOut; waitForEnd: true }
     onExited: function(code) {
       if (code !== 0) return
