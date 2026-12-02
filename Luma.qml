@@ -2426,39 +2426,15 @@ Item {
       }
 
       // -------------------------------------------------- about
-      Column {
-        width: settingsContent.width
-        spacing: Style.space(8)
-        opacity: root.settingsSection === 3 ? 1 : 0
-        enabled: root.settingsSection === 3
-        visible: opacity > 0
-        Behavior on opacity {
-          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
-        }
-
-        Text {
-          textFormat: Text.PlainText
-          text: "Luma 0.1.0"
-          color: root.foreground
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.title
-        }
-        Text {
-          textFormat: Text.PlainText
-          text: "MIT · Angel-JASG · plugin de Omarchy"
-          color: root.foreground
-          opacity: 0.55
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.caption
-        }
-        Text {
-          textFormat: Text.PlainText
-          text: "~/.config/luma/config.json"
-          color: root.accent
-          opacity: 0.8
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.caption
-        }
+      SettingsAbout {
+        rowWidth: settingsContent.width
+        active: root.settingsSection === 3
+        title: "Luma 0.1.0"
+        subtitle: "MIT · Angel-JASG · plugin de Omarchy"
+        configPath: "~/.config/luma/config.json"
+        foreground: root.foreground
+        accent: root.accent
+        sectionDuration: root.motion(140)
       }
     }
   }
