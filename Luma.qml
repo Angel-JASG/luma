@@ -2467,39 +2467,22 @@ Item {
             font.family: Style.font.menuFamily
             font.pixelSize: Style.font.caption
           }
-          Row {
-            spacing: Style.space(8)
-            Repeater {
-              model: ["", "brave", "chromium", "google-chrome", "firefox"]
-              delegate: Rectangle {
-                required property string modelData
-                readonly property bool active: root.config.browser === modelData
-                width: Style.space(96)
-                height: Style.space(30)
-                radius: Style.space(8)
-                color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
-                border.width: 1
-                border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
-                Text {
-                  anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: modelData.length === 0 ? strings.t("settings.auto") : modelData
-                  color: active ? root.accent : root.foreground
-                  opacity: active ? 1 : 0.7
-                  font.family: Style.font.menuFamily
-                  font.pixelSize: Style.font.caption
-                }
-                MouseArea {
-                  anchors.fill: parent
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: {
-                    var config = Config.merge(JSON.stringify(root.config))
-                    config.browser = modelData
-                    root.config = config
-                    root.saveConfig()
-                  }
-                }
-              }
+          SegmentedChoice {
+            options: ["", "brave", "chromium", "google-chrome", "firefox"]
+            current: root.config.browser
+            itemWidth: Style.space(96)
+            itemHeight: Style.space(30)
+            labelFor: function(value) {
+              var text = String(value)
+              return text.length === 0 ? strings.t("settings.auto") : text
+            }
+            foreground: root.foreground
+            accent: root.accent
+            onChoose: function(value) {
+              var config = Config.merge(JSON.stringify(root.config))
+              config.browser = value
+              root.config = config
+              root.saveConfig()
             }
           }
         }
@@ -2514,39 +2497,18 @@ Item {
             font.family: Style.font.menuFamily
             font.pixelSize: Style.font.caption
           }
-          Row {
-            spacing: Style.space(8)
-            Repeater {
-              model: ["default", "opencode", "claude", "codex", "pi"]
-              delegate: Rectangle {
-                required property string modelData
-                readonly property bool active: root.config.agent === modelData
-                width: Style.space(96)
-                height: Style.space(30)
-                radius: Style.space(8)
-                color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
-                border.width: 1
-                border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
-                Text {
-                  anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: modelData
-                  color: active ? root.accent : root.foreground
-                  opacity: active ? 1 : 0.7
-                  font.family: Style.font.menuFamily
-                  font.pixelSize: Style.font.caption
-                }
-                MouseArea {
-                  anchors.fill: parent
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: {
-                    var config = Config.merge(JSON.stringify(root.config))
-                    config.agent = modelData
-                    root.config = config
-                    root.saveConfig()
-                  }
-                }
-              }
+          SegmentedChoice {
+            options: ["default", "opencode", "claude", "codex", "pi"]
+            current: root.config.agent
+            itemWidth: Style.space(96)
+            itemHeight: Style.space(30)
+            foreground: root.foreground
+            accent: root.accent
+            onChoose: function(value) {
+              var config = Config.merge(JSON.stringify(root.config))
+              config.agent = value
+              root.config = config
+              root.saveConfig()
             }
           }
         }
