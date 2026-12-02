@@ -29,6 +29,7 @@ import "core/Jsonc.js" as Jsonc
 import "core/Color.js" as Color
 import "core/ThemeSpec.js" as ThemeSpec
 import "core/Commands.js" as Commands
+import "core/Presentation.js" as Presentation
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -39,6 +40,7 @@ Item {
 
   // Injected by omarchy-shell when this plugin is summoned.
   property string omarchyPath: Quickshell.env("OMARCHY_PATH")
+  readonly property string homeName: (Quickshell.env("HOME") || "").split("/").pop()
   property var shell: null
   property var manifest: null
 
@@ -1051,16 +1053,7 @@ Item {
   }
 
   function kindLabel(kind, path) {
-    if (kind === "code") {
-      var language = Preview.languageFor(path)
-      return language.length > 0 ? strings.t("preview.code") + " · " + language : strings.t("preview.code")
-    }
-    if (kind === "image") return strings.t("preview.image")
-    if (kind === "text") return strings.t("preview.text")
-    if (kind === "pdf") return "PDF"
-    if (kind === "video") return strings.t("preview.video")
-    if (kind === "audio") return strings.t("preview.audio")
-    return strings.t("preview.other")
+    return Presentation.kindLabel(kind, path, strings, Preview.languageFor)
   }
 
   function loadFilePreview(row) {
@@ -1234,10 +1227,7 @@ Item {
   }
 
   function settingsGlyph(key) {
-    if (key === "appearance") return "󰏘"
-    if (key === "features") return "󰒓"
-    if (key === "providers") return "󰈀"
-    return "󰋽"
+    return Presentation.settingsGlyph(key)
   }
 
   function settingsRow() {
@@ -1434,105 +1424,39 @@ Item {
   }
 
   function previewGlyph() {
-    var kind = root.intent.kind
-    if (kind === "units") return "󰇜"
-    if (kind === "time") return "󰥔"
-    if (kind === "quicklink") return "󰌷"
-    if (kind === "shell") return "❯"
-    if (kind === "qr") return "▦"
-    if (kind === "color") return "󰃉"
-    if (kind === "calc") return "󰃬"
-    if (kind === "currency") return "$"
-    if (kind === "web") return "󰖟"
-    if (kind === "ai") return "󰚩"
-    return ""
+    return Presentation.intentGlyph(root.intent.kind)
   }
 
   function fileGlyph(kind) {
-    if (kind === "image") return "󰋩"
-    if (kind === "video") return "󰕧"
-    if (kind === "audio") return "󰝚"
-    if (kind === "pdf") return "󰈦"
-    if (kind === "code") return "󰅩"
-    if (kind === "text") return "󰈙"
-    return "󰈔"
+    return Presentation.fileGlyph(kind)
+  }
+
+  function previewContext() {
+    return {
+      strings: strings,
+      formatAmount: Currency.formatAmount,
+      formatUnits: Units.format,
+      ratesDate: root.ratesDate,
+      timeNow: root.timeNow,
+      converted: root.converted,
+      ratesError: root.ratesError,
+      browserName: root.browserName,
+      privateCommand: root.privateCommand,
+      agentAvailable: root.agentAvailable,
+      homeName: root.homeName
+    }
   }
 
   function previewTitle() {
-    var it = root.intent
-    if (it.kind === "units") return it.amount + " " + it.from + " → " + it.to
-    if (it.kind === "time") return it.city
-    if (it.kind === "quicklink") return it.alias
-    if (it.kind === "shell") return "> " + it.command
-    if (it.kind === "qr") return it.payload
-    if (it.kind === "color") return strings.t("intent.colorPicker")
-    if (it.kind === "screenshot") return strings.t("intent.screenshot")
-    if (it.kind === "calc") return it.expression
-    if (it.kind === "currency") return Currency.formatAmount(it.amount) + " " + it.from
-    if (it.kind === "web") return it.query
-    if (it.kind === "ai") return it.prompt
-    return ""
+    return Presentation.previewTitle(root.intent, root.previewContext())
   }
 
   function previewSubtitle() {
-    var it = root.intent
-    if (it.kind === "units") return strings.t("intent.units") + " · " + strings.t("intent.enterCopies")
-    if (it.kind === "time") return it.zone
-    if (it.kind === "quicklink") return it.url
-    if (it.kind === "shell") return strings.t("intent.opensTerminal")
-    if (it.kind === "qr") return strings.t("intent.qrHint")
-    if (it.kind === "color") return strings.t("intent.colorHint")
-    if (it.kind === "screenshot") return strings.t("intent.screenshotHint")
-    if (it.kind === "calc") return strings.t("intent.calculator") + " · " + strings.t("intent.enterCopies")
-    if (it.kind === "currency") {
-      var rate = root.ratesDate.length > 0 ? strings.t("intent.rate").replace("%1", root.ratesDate) : ""
-      return "→ " + it.to + (rate.length > 0 ? " · " + rate : "")
-    }
-    if (it.kind === "web") {
-      var browser = root.browserName.length > 0 ? root.browserName : strings.t("intent.defaultBrowser")
-      if (it.private) {
-        var command = root.privateCommand(it.url)
-        var target = command ? command[0] : strings.t("intent.defaultBrowser")
-        return it.providerName + " · " + strings.t("intent.privateWindow").replace("%1", target)
-      }
-      return it.providerName + " · " + browser
-    }
-    if (it.kind === "ai") {
-      var lives = root.agentAvailable(it.agent)
-      var dir = (Quickshell.env("HOME") || "").split("/").pop()
-      return root.agentLabel(it.agent) + " · "
-        + (lives ? strings.t("intent.newSession") : strings.t("intent.notInstalled")) + " · " + dir
-    }
-    return ""
+    return Presentation.previewSubtitle(root.intent, root.previewContext())
   }
 
   function previewValue() {
-    var it = root.intent
-    if (it.kind === "units") return Units.format(it.value) + " " + it.to
-    if (it.kind === "time") return root.timeNow.length > 0 ? root.timeNow : "…"
-    if (it.kind === "quicklink") {
-      var host = String(it.url).match(/^https?:\/\/([^\/]+)/)
-      return host ? host[1] : ""
-    }
-    if (it.kind === "calc") return "= " + it.text
-    if (it.kind === "currency") {
-      if (isNaN(root.converted)) return root.ratesError.length > 0 ? root.ratesError : "…"
-      return Currency.formatAmount(root.converted) + " " + it.to
-    }
-    if (it.kind === "web") {
-      var match = String(it.url || "").match(/^https?:\/\/([^\/]+)/)
-      return match ? match[1] : ""
-    }
-    if (it.kind === "ai") return strings.t("intent.modelDefault")
-    return ""
-  }
-
-  function agentLabel(agent) {
-    if (agent === "opencode") return "OpenCode"
-    if (agent === "claude") return "Claude Code"
-    if (agent === "codex") return "Codex"
-    if (agent === "pi") return "Pi"
-    return strings.t("intent.defaultAgent")
+    return Presentation.previewValue(root.intent, root.previewContext())
   }
 
   function agentAvailable(agent) {
@@ -1556,21 +1480,15 @@ Item {
 
 
   function previewValueIcon() {
-    return root.intent.kind === "web" ? "󰖟" : ""
+    return Presentation.valueIcon(root.intent.kind)
   }
 
   function previewState() {
-    var it = root.intent
-    if (it.kind === "ai") return root.agentAvailable(it.agent) ? "ok" : "error"
-    if (it.kind === "currency") {
-      if (isNaN(root.converted)) return root.ratesError.length > 0 ? "error" : "loading"
-    }
-    return "ok"
+    return Presentation.previewState(root.intent, root.previewContext())
   }
 
   function emptyLabel() {
-    if (!root.libraryReady) return strings.t("results.unavailable")
-    return strings.t("results.empty")
+    return Presentation.emptyLabel(root.libraryReady, strings)
   }
 
   // ------------------------------------------------------------------ data
