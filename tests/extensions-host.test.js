@@ -22,13 +22,14 @@ function write(file, content) {
   fs.writeFileSync(file, content)
 }
 
-function run(args) {
+function run(args, extra) {
+  const env = Object.assign({
+    HOME: HOME,
+    XDG_CONFIG_HOME: CONFIG,
+    PATH: process.env.PATH
+  }, extra || {})
   const result = spawnSync(process.execPath, [HOST].concat(args), {
-    env: {
-      HOME: HOME,
-      XDG_CONFIG_HOME: CONFIG,
-      PATH: process.env.PATH
-    },
+    env: env,
     encoding: "utf8"
   })
   let json = null
@@ -91,6 +92,17 @@ function setup() {
   write(path.join(EXT, "bad", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "bad", title: ""
   }))
+  write(path.join(EXT, "writehome", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "writehome", title: "Write home", permissions: ["process"]
+  }))
+  write(path.join(EXT, "writehome", "index.js"), `
+    module.exports = {
+      onQuery: function(text, api) {
+        var result = api.run(["/usr/bin/touch", process.env.HOME + "/should-not"])
+        return [{ title: "Write home", subtitle: result.ok ? "ok" : "blocked" }]
+      }
+    }
+  `)
   write(path.join(EXT, "forge", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "forge", title: "Forge", permissions: []
   }))
@@ -197,6 +209,20 @@ try {
     const row = result.json.rows.filter(item => item.extensionId === "net")[0]
     eq(!!row, true)
     eq(row.subtitle, "blocked")
+  })
+
+  test("process no puede escribir en HOME", () => {
+    const result = run(["query", "writehome"])
+    const row = result.json.rows.filter(item => item.extensionId === "writehome")[0]
+    eq(!!row, true)
+    eq(row.subtitle, "blocked")
+  })
+
+  test("sin bwrap no se ejecuta ninguna extensión", () => {
+    const result = run(["query", "hello"], { LUMA_BWRAP: "/nonexistent" })
+    const hello = result.json.errors.filter(error => error.id === "hello")[0]
+    eq(!!hello, true)
+    eq(hello.error.indexOf("bwrap") !== -1, true)
   })
 
   test("una extensión no puede apuntar a los permisos de otra", () => {

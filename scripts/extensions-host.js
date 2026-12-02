@@ -18,7 +18,21 @@ const MAX_ROWS = 64
 const RUNNER_TIMEOUT = 6000
 const PERMISSION_FLAG = process.allowedNodeEnvironmentFlags.has("--permission")
   ? "--permission" : "--experimental-permission"
-const BWRAP = fs.existsSync("/usr/bin/bwrap") ? "/usr/bin/bwrap" : ""
+function findBwrap() {
+  const candidates = process.env.LUMA_BWRAP !== undefined
+    ? [process.env.LUMA_BWRAP] : ["/usr/bin/bwrap", "/usr/local/bin/bwrap"]
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    try {
+      fs.accessSync(candidate, fs.constants.X_OK)
+      return candidate
+    } catch (error) {
+      // siguiente candidato
+    }
+  }
+  return ""
+}
+const BWRAP = findBwrap()
 const execFileAsync = promisify(execFile)
 
 function configHome() {
@@ -116,10 +130,11 @@ function runnerEnv(token) {
 }
 
 async function runRunner(mode, directory, payload, manifest) {
-  const wantsProcess = manifest.permissions.indexOf("process") !== -1
-  if (wantsProcess && !BWRAP) {
-    return { ok: false, error: "process requiere bwrap para aislar la red" }
+  if (!BWRAP) {
+    // Sin namespace de red no se ejecuta nada: Node no bloquea red por sí solo.
+    return { ok: false, error: "las extensiones requieren bwrap para aislar la red" }
   }
+  const wantsProcess = manifest.permissions.indexOf("process") !== -1
 
   // Con bwrap el plugin se monta en /luma y el runner se ejecuta desde ahí.
   const insideRoot = BWRAP ? "/luma" : ROOT
@@ -150,10 +165,10 @@ async function runRunner(mode, directory, payload, manifest) {
       "--ro-bind", ROOT, "/luma"
     ]
     if (wantsProcess) {
-      // process necesita el entorno completo; sin process no se monta /etc ni
-      // HOME, así un symlink en Downloads no puede alcanzar secretos.
+      // process puede ejecutar CLI, pero no escribir en HOME ni hablar con el
+      // bus de sesión, el portal o ssh-agent.
       wrap.push("--ro-bind", "/etc", "/etc")
-      wrap.push("--bind", HOME, HOME)
+      wrap.push("--ro-bind", HOME, HOME)
     } else {
       // HOME existe para cwd, pero vacío: los symlinks a .ssh no tienen destino.
       wrap.push("--dir", HOME)
@@ -163,8 +178,6 @@ async function runRunner(mode, directory, payload, manifest) {
       wrap.push("--ro-bind", directory, directory)
       for (const root of allowedRoots(directory)) wrap.push("--ro-bind", root, root)
     }
-    if (wantsProcess && process.env.XDG_RUNTIME_DIR)
-      wrap.push("--bind", process.env.XDG_RUNTIME_DIR, process.env.XDG_RUNTIME_DIR)
     wrap.push("--proc", "/proc", "--dev", "/dev", "--", "/usr/bin/node")
     command = wrap.concat(flags)
   } else {
@@ -213,9 +226,24 @@ async function runRunner(mode, directory, payload, manifest) {
   }
 }
 
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length)
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      const index = next++
+      results[index] = await fn(items[index])
+    }
+  }
+  const workers = []
+  for (let i = 0; i < Math.min(limit, items.length); i++) workers.push(worker())
+  await Promise.all(workers)
+  return results
+}
+
 async function query(text) {
   const scanned = scan()
-  const results = await Promise.all(scanned.map(async extension => {
+  const results = await mapLimit(scanned, 4, async extension => {
     if (extension.error)
       return { error: { id: path.basename(extension.directory), error: extension.error } }
 
@@ -228,7 +256,7 @@ async function query(text) {
       return { error: { id: extension.manifest.id, error: checkedRows.error } }
 
     return { extension: extension, rows: result.value.rows }
-  }))
+  })
 
   const rows = []
   const errors = []

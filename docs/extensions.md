@@ -118,8 +118,8 @@ El host requiere `node` en `PATH` y:
 - Lanza un runner por extensión con `node --permission`, dentro de
   `bwrap --unshare-net` cuando está disponible. El código de la extensión nunca
   se evalúa en el proceso del shell.
-- Las consultas se lanzan en paralelo. Cada extensión tiene 6 s y QML corta la
-  consulta completa a 8 s.
+- Las consultas se lanzan en paralelo con un máximo de 4 runners. Cada
+  extensión tiene 6 s y QML corta la consulta completa a 8 s.
 - Devuelve JSON por stdout. Los errores de una extensión van en `errors` y no
   tumban a las demás.
 
@@ -132,17 +132,18 @@ JSON de stdout.
   `bwrap`: sin `--allow-child-process` no hay procesos, sin `--allow-fs-write`
   no hay escritura y sin red en el namespace no hay salida, ni siquiera con
   `process` o `node:http`.
-- `process` requiere `bwrap`; sin él se rechaza para no prometer una red que no
-  se puede cerrar. No es un contenedor completo del sistema; instala
-  extensiones que hayas revisado.
+- Todas las extensiones requieren `bwrap`. Si no está, se rechazan: sin
+  namespace de red no se puede prometer que `files` no exfiltre. No es un
+  contenedor completo del sistema; instala extensiones que hayas revisado.
 - `files` monta solo el directorio de la extensión y `Documents`, `Downloads`,
   `Pictures`, `Videos` y `Desktop`. Sin `process` no se monta `$HOME` ni `/etc`,
   así un symlink dentro de esas carpetas no alcanza `~/.ssh` ni otros secretos.
   La API limita a 64 KB y 256 entradas; `fs` crudo dentro de las carpetas
   montadas no pasa por esos topes, pero tampoco sale de ellas.
 - `process` usa argv separado, `shell: false`, `cwd: $HOME`, timeout de 5 s y
-  salida máxima de 64 KB. Concede ejecución como tu usuario y acceso a todo
-  `$HOME`, pero el namespace de red sigue cerrado.
+  salida máxima de 64 KB. Monta `$HOME` en solo lectura, sin bus de sesión,
+  portal, Wayland ni ssh-agent: puede ejecutar CLI, no abrir ventanas ni
+  escribir en tu configuración. Para acciones gráficas usa `commands.jsonc`.
 - `extension.json` e `index.js` no pueden ser symlinks, y el directorio debe
   estar bajo `~/.config/luma/extensions/`.
 - Un manifiesto inválido, un `index.js` roto o una consulta lenta no impiden
