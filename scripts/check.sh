@@ -37,13 +37,21 @@ if [ -z "$qml_lint" ] && [ -x /usr/lib/qt6/bin/qmllint ]; then
 fi
 if [ -n "$qml_lint" ]; then
   omarchy_shell="${OMARCHY_PATH:-/usr/share/omarchy}/shell"
-  if "$qml_lint" -I "$omarchy_shell" -I /usr/lib/qt6/qml \
+  # Qt busca <import>/qs/Commons, pero Omarchy instala el módulo en
+  # shell/Commons. Un árbol temporal de enlaces permite resolver qs.*.
+  qml_imports=$(mktemp -d)
+  mkdir -p "$qml_imports/qs"
+  ln -s "$omarchy_shell/Commons" "$qml_imports/qs/Commons"
+  ln -s "$omarchy_shell/Ui" "$qml_imports/qs/Ui"
+  if "$qml_lint" -I "$qml_imports" -I /usr/lib/qt6/qml \
     Luma.qml Widget.qml Strings.qml ui/*.qml >/tmp/luma-check-qml 2>&1; then
     ok "qmllint"
   else
     bad "qmllint"
     tail -40 /tmp/luma-check-qml
   fi
+  rm -f "$qml_imports/qs/Commons" "$qml_imports/qs/Ui"
+  rmdir "$qml_imports/qs" "$qml_imports"
 else
   warn "qmllint no está instalado; se omite la sintaxis QML"
 fi

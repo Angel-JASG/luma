@@ -243,7 +243,15 @@ menu_fallback() {
 luma_menu_available() {
   command -v omarchy-shell >/dev/null 2>&1 || return 1
   command -v jq >/dev/null 2>&1 || return 1
-  omarchy-shell shell call "$PLUGIN_ID" ping "" >/dev/null 2>&1
+  # callIfLoaded devuelve "unknown" con exit 0 si el plugin no está cargado.
+  # El código de salida no basta: hay que mirar la respuesta.
+  [ "$(omarchy-shell shell call "$PLUGIN_ID" ping "" 2>/dev/null)" = "ok" ]
+}
+
+menu_summon() {
+  local payload="$1" answer
+  answer=$(omarchy-shell shell summon "$PLUGIN_ID" "$payload" 2>/dev/null) || return 1
+  [ "$answer" = "ok" ]
 }
 
 json_list() {
@@ -393,7 +401,7 @@ menu_select() {
     + (if $maxHeight != "" then {maxHeight: ($maxHeight | tonumber)} else {} end)') \
     || die "select: no se pudo construir el payload"
 
-  if ! omarchy-shell shell summon "$PLUGIN_ID" "$payload" >/dev/null 2>&1; then
+  if ! menu_summon "$payload"; then
     cleanup_menu_dir "$runtime_dir"
     menu_fallback omarchy-menu-select "${original[@]}"
   fi
@@ -414,8 +422,9 @@ menu_input() {
   local original=("$@")
   luma_menu_available || menu_fallback omarchy-menu-input "${original[@]}"
 
-  local prompt="${1:-Input}"
-  if (( $# > 0 )); then
+  local prompt="Input"
+  if (( $# > 0 )) && [[ $1 != --* ]]; then
+    prompt="$1"
     shift
   fi
   local menu_width=""
@@ -457,7 +466,7 @@ menu_input() {
     + (if $width != "" then {width: ($width | tonumber)} else {} end)') \
     || die "input: no se pudo construir el payload"
 
-  if ! omarchy-shell shell summon "$PLUGIN_ID" "$payload" >/dev/null 2>&1; then
+  if ! menu_summon "$payload"; then
     cleanup_menu_dir "$runtime_dir"
     menu_fallback omarchy-menu-input "${original[@]}"
   fi

@@ -311,9 +311,10 @@ omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 200 | grep -i "luma\|error"
 ```
 
-No hay `qmllint` ni `shellcheck` en el sistema, así que el QML se verifica cargándolo de verdad y
-leyendo el journal. Los tiempos se medirán con `/usr/bin/time` y repetición manual; se publicará
-el método, no sólo el número.
+`qmllint` existe en `/usr/lib/qt6/bin`, fuera de `PATH`, y `scripts/check.sh` lo usa. `shellcheck`
+no está: el CLI se valida con `bash -n`. El QML se confirma cargándolo de verdad y leyendo el
+journal. Los tiempos se medirán con `/usr/bin/time` y repetición manual; se publicará el método,
+no sólo el número.
 
 ## 14. Decisiones que necesito antes de escribir la Fase 1
 

@@ -8,15 +8,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/good" "$TMP/bad" "$TMP/silent" "$TMP/original"
+mkdir -p "$TMP/good" "$TMP/bad" "$TMP/silent" "$TMP/disabled" "$TMP/original"
 
 cat >"$TMP/good/omarchy-shell" <<'FAKE'
 #!/bin/bash
 set -euo pipefail
 if [[ "${1:-}" == "shell" && "${2:-}" == "call" && "${3:-}" == "angel-jasg.luma" && "${4:-}" == "ping" ]]; then
-  exit 0
-fi
-if [[ "${1:-}" == "angel-jasg.luma" && "${2:-}" == "ping" ]]; then
+  printf 'ok\n'
   exit 0
 fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "summon" ]]; then
@@ -30,6 +28,7 @@ if [[ "${1:-}" == "shell" && "${2:-}" == "summon" ]]; then
     printf 'Dos\tSegundo\n' >"$selection"
   fi
   : >"$done"
+  printf 'ok\n'
   exit 0
 fi
 exit 1
@@ -44,12 +43,25 @@ cat >"$TMP/silent/omarchy-shell" <<'FAKE'
 #!/bin/bash
 set -euo pipefail
 if [[ "${1:-}" == "shell" && "${2:-}" == "call" && "${3:-}" == "angel-jasg.luma" && "${4:-}" == "ping" ]]; then
-  exit 0
-fi
-if [[ "${1:-}" == "angel-jasg.luma" && "${2:-}" == "ping" ]]; then
+  printf 'ok\n'
   exit 0
 fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "summon" ]]; then
+  printf 'ok\n'
+  exit 0
+fi
+exit 1
+FAKE
+
+cat >"$TMP/disabled/omarchy-shell" <<'FAKE'
+#!/bin/bash
+set -euo pipefail
+if [[ "${1:-}" == "shell" && "${2:-}" == "call" ]]; then
+  printf 'unknown\n'
+  exit 0
+fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "summon" ]]; then
+  printf 'unknown\n'
   exit 0
 fi
 exit 1
@@ -65,7 +77,7 @@ cat >"$TMP/original/omarchy-menu-input" <<'FAKE'
 printf 'fallback-input:%s\n' "$*"
 FAKE
 
-chmod +x "$TMP/good/omarchy-shell" "$TMP/bad/omarchy-shell" "$TMP/silent/omarchy-shell" \
+chmod +x "$TMP/good/omarchy-shell" "$TMP/bad/omarchy-shell" "$TMP/silent/omarchy-shell" "$TMP/disabled/omarchy-shell" \
   "$TMP/original/omarchy-menu-select" "$TMP/original/omarchy-menu-input"
 
 fail=0
@@ -109,6 +121,12 @@ check "input devuelve el texto" "texto libre" "$actual"
 check "payload de input" "input|Escribe|400" \
   "$(jq -r '[.mode, .prompt, .width] | join("|")' "$payload")"
 
+actual="$(PATH="$TMP/good:$PATH" LUMA_CAPTURE="$payload" \
+  "$ROOT/bin/luma" input --width 400)"
+check "input sin prompt usa el valor por defecto" "texto libre" "$actual"
+check "payload de input sin prompt" "input|Input|400" \
+  "$(jq -r '[.mode, .prompt, .width] | join("|")' "$payload")"
+
 # 4. Sin Luma cargado, el binario original recibe los mismos argumentos.
 actual="$(PATH="$TMP/bad:$PATH" OMARCHY_MENU_BIN="$TMP/original" \
   "$ROOT/bin/luma" select "Elige" "Uno")"
@@ -131,7 +149,12 @@ set -e
 check "timeout de Luma" "1" "$code"
 check "mensaje de timeout" "si" "$([[ "$message" == *"no respondió"* ]] && echo si || echo no)"
 
-# 7. Un fallback que apunta al propio shim se detecta y no recursa.
+# 7. Un plugin deshabilitado responde "unknown" con exit 0: debe caer al original.
+actual="$(PATH="$TMP/disabled:$PATH" OMARCHY_MENU_BIN="$TMP/original" \
+  "$ROOT/bin/luma" select "Elige" "Uno")"
+check "plugin deshabilitado cae al original" "fallback:Elige Uno" "$actual"
+
+# 8. Un fallback que apunta al propio shim se detecta y no recursa.
 set +e
 message="$(PATH="$TMP/bad:$PATH" OMARCHY_MENU_BIN="$ROOT/bin" \
   "$ROOT/bin/luma" select "Elige" "Uno" 2>&1)"
@@ -145,4 +168,4 @@ if ((fail > 0)); then
   exit 1
 fi
 
-echo "cli.test.sh: 15 passed, 0 failed"
+echo "cli.test.sh: 18 passed, 0 failed"

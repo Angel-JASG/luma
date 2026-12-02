@@ -38,9 +38,10 @@ predeterminado real; en agentes, si el binario está instalado.
 
 Luma también atiende el protocolo `omarchy-menu-select` y `omarchy-menu-input`: los scripts que
 piden una lista o un texto pueden seguir llamando a esos comandos. `luma select` y `luma input`
-implementan el mismo contrato. Luma incluye shims en `bin/` para colocarlos en `~/.local/bin`;
-si Luma no está cargado, caen al binario original de Omarchy. La tabla completa está en
-[`docs/parity.md`](docs/parity.md).
+implementan el mismo contrato. Los shims están en `bin/`; cópialos a mano a `~/.local/bin`
+junto a `luma` o espera al instalador con rollback de la Fase 2. `install-cli` solo copia
+`bin/luma`. Si Luma no está cargado, los shims caen al binario original de Omarchy. La tabla
+completa está en [`docs/parity.md`](docs/parity.md).
 
 ## Instalación
 
