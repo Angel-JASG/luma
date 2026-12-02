@@ -467,23 +467,78 @@ theme_command() {
   esac
 }
 
+# Dependencias de Luma: name|kind|para qué. "core" es lo que rompe el uso
+# diario; el resto solo habilita una función y puede faltar sin drama.
+DOCTOR_DEPS=(
+  "omarchy-shell|core|IPC con el shell"
+  "xdg-open|core|abrir archivos y URLs"
+  "timeout|core|límite de la búsqueda de archivos"
+  "stat|core|tamaño en la preview"
+  "head|core|texto en la preview"
+  "omarchy|extra|validar e instalar el plugin"
+  "node|extra|temas y extensiones"
+  "bwrap|extra|aislar red y PID de extensiones"
+  "fd|extra|búsqueda de archivos"
+  "jq|extra|protocolo omarchy-menu-select/input"
+  "curl|extra|tasas del BCE"
+  "qrencode|extra|códigos QR"
+  "ffprobe|extra|metadatos de vídeo"
+  "ffmpeg|extra|miniaturas de vídeo"
+  "pdfinfo|extra|páginas de PDF"
+  "identify|extra|dimensiones de imagen"
+)
+
+doctor_json() {
+  local spec name kind first=1 missing="" ok=true
+  printf '{"tools":{'
+  for spec in "${DOCTOR_DEPS[@]}"; do
+    IFS='|' read -r name kind _ <<<"$spec"
+    if [ "$first" -eq 1 ]; then first=0; else printf ','; fi
+    if command -v "$name" >/dev/null 2>&1; then
+      printf '"%s":true' "$name"
+    else
+      printf '"%s":false' "$name"
+      missing="${missing:+$missing,}\"$name\""
+      if [ "$kind" = "core" ]; then ok=false; fi
+    fi
+  done
+  printf '},"missing":[%s],"ok":%s}\n' "$missing" "$ok"
+  if [ "$ok" = true ]; then return 0; else return 1; fi
+}
+
 doctor() {
+  local format="${1:-}"
+  case "$format" in
+    --json) doctor_json; return ;;
+    "") ;;
+    *) die "uso: luma doctor [--json]" ;;
+  esac
+
   echo "Luma: $(plugin_root)"
   echo "Plugin id: $PLUGIN_ID"
-  require_shell
-  printf "%-20s " "omarchy-shell"; echo "ok"
-  printf "%-20s " "shell viva"
-  if omarchy-shell shell ping >/dev/null 2>&1; then echo "ok"; else echo "sin respuesta"; fi
-  printf "%-20s " "plugin listado"
-  if omarchy-shell shell listPlugins 2>/dev/null | grep -q "$PLUGIN_ID"; then echo "sí"; else echo "no"; fi
-  printf "%-20s " "blur"
+  printf "%-16s " "omarchy-shell"
+  if command -v omarchy-shell >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
+  printf "%-16s " "shell viva"
+  if command -v omarchy-shell >/dev/null 2>&1 \
+    && omarchy-shell shell ping >/dev/null 2>&1; then echo "ok"; else echo "sin respuesta"; fi
+  printf "%-16s " "plugin listado"
+  if command -v omarchy-shell >/dev/null 2>&1 \
+    && omarchy-shell shell listPlugins 2>/dev/null | grep -q "$PLUGIN_ID"; then echo "sí"; else echo "no"; fi
+  printf "%-16s " "blur"
   if [ -f "$(marker_file)" ]; then echo "on"; else echo "off"; fi
-  printf "%-20s " "atajo"
+  printf "%-16s " "atajo"
   if grep -qF -- "$BIND_BEGIN" "$BINDINGS_FILE" 2>/dev/null; then echo "configurado"; else echo "no"; fi
-  printf "%-20s " "fd"
-  if command -v fd >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
-  printf "%-20s " "jq"
-  if command -v jq >/dev/null 2>&1; then echo "ok"; else echo "FALTA"; fi
+
+  echo
+  echo "Dependencias:"
+  local spec name kind use state missing_core=0
+  for spec in "${DOCTOR_DEPS[@]}"; do
+    IFS='|' read -r name kind use <<<"$spec"
+    if command -v "$name" >/dev/null 2>&1; then state="ok"; else state="FALTA"; fi
+    if [ "$state" = "FALTA" ] && [ "$kind" = "core" ]; then missing_core=1; fi
+    printf "  %-14s %-6s %s\n" "$name" "$state" "$use"
+  done
+  return "$missing_core"
 }
 
 # ------------------------------------------------------------------ dmenu
@@ -760,7 +815,7 @@ Uso: luma [comando] [argumento]
   close                   Cierra el launcher.
   select <prompt> [...]   Protocolo de omarchy-menu-select, atendido por Luma.
   input <prompt> [...]    Protocolo de omarchy-menu-input, atendido por Luma.
-  doctor                  Estado de la instalación.
+  doctor [--json]         Estado de la instalación y de sus dependencias.
   theme validate --all    Valida los temas de themes/ y ~/.config/luma/themes.
   install                 Instala CLI, wrapper y shims; toma SUPER + SPACE.
   uninstall               Restaura config, keybind y archivos, y borra el estado.
@@ -794,7 +849,7 @@ case "$verb" in
   install) install_luma ;;
   uninstall) uninstall_luma ;;
   rollback) rollback_luma ;;
-  doctor) doctor ;;
+  doctor) doctor "$arg" ;;
   setup-blur) setup_blur ;;
   remove-blur) remove_blur ;;
   setup-keybind | install-keybind) setup_keybind "$arg" ;;

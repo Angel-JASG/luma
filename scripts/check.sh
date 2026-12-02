@@ -74,7 +74,7 @@ for file in manifest.json docs/config.example.json theme.schema.json i18n/*.json
 done
 
 step "sintaxis de bash"
-for file in bin/luma bin/luma-toggle bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh tests/cli.test.sh tests/toggle.test.sh tests/install.test.sh tests/theme-validate.test.sh; do
+for file in bin/luma bin/luma-toggle bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh tests/cli.test.sh tests/doctor.test.sh tests/toggle.test.sh tests/install.test.sh tests/theme-validate.test.sh; do
   [ -f "$file" ] || continue
   if bash -n "$file"; then
     :

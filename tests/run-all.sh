@@ -35,6 +35,7 @@ node tests/timezones.test.js
 node tests/quicklinks.test.js
 node tests/borderpath.test.js
 bash tests/cli.test.sh
+bash tests/doctor.test.sh
 bash tests/toggle.test.sh
 bash tests/install.test.sh
 bash tests/theme-validate.test.sh

@@ -92,6 +92,12 @@ luma doctor
 `bin/luma` no compila nada: habla con `omarchy-shell` y toca sólo bloques marcados. `luma
 install` copia archivos a `~/.local/bin` con backup y hash previo.
 
+`luma doctor` muestra el estado del plugin y qué binarios encuentra. Los marcados como
+`core` (`omarchy-shell`, `timeout`, `stat`, `head`, `xdg-open`) hacen falta para el uso
+diario; el resto habilita una función concreta (`fd` archivos, `bwrap` extensiones, `node`
+temas, `curl` divisas). `luma doctor --json` devuelve la misma tabla como objeto para
+scripts y tests.
+
 ## Configuración
 
 Todo es opcional. `~/.config/luma/config.json` (modelo en
