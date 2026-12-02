@@ -853,7 +853,7 @@ Item {
 
   function runExtensionQuery() {
     if (root.extensionQueryText.length < 2) return
-    extensionQuery.command = ["timeout", "5s", "node", root.extensionsHost, "query", root.extensionQueryText]
+    extensionQuery.command = ["timeout", "8s", "node", root.extensionsHost, "query", root.extensionQueryText]
     extensionQuery.running = true
   }
 
@@ -889,7 +889,7 @@ Item {
 
     if (row.kind === "extension") {
       if (!row.extensionDir) return
-      extensionActivate.command = ["timeout", "5s", "node", root.extensionsHost,
+      extensionActivate.command = ["timeout", "8s", "node", root.extensionsHost,
         "activate", row.extensionDir, JSON.stringify(row.item || {})]
       extensionActivate.running = true
       root.finishClose()

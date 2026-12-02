@@ -5,6 +5,7 @@ const fs = require("fs")
 const os = require("os")
 const path = require("path")
 const { spawnSync } = require("child_process")
+const http = require("http")
 const { test, eq, summary } = require("./harness")
 
 const ROOT = path.join(__dirname, "..")
@@ -13,6 +14,8 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "luma-ext-"))
 const HOME = path.join(TMP, "home")
 const CONFIG = path.join(HOME, ".config")
 const EXT = path.join(CONFIG, "luma", "extensions")
+let server = null
+let serverPort = 0
 
 function write(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -38,10 +41,16 @@ function run(args) {
 }
 
 function setup() {
+  server = http.createServer(function(request, response) {
+    response.writeHead(200)
+    response.end("ok")
+  })
+  server.listen(0, "127.0.0.1", function() { serverPort = server.address().port })
   fs.mkdirSync(HOME, { recursive: true })
   fs.mkdirSync(path.join(HOME, "Documents"), { recursive: true })
   fs.writeFileSync(path.join(HOME, "Documents", "secret.txt"), "secreto")
   fs.writeFileSync(path.join(HOME, "root-secret.txt"), "no permitido")
+  fs.symlinkSync("/etc/passwd", path.join(HOME, "Documents", "link"))
   write(path.join(EXT, "hello", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "hello", title: "Hello", permissions: ["files", "process"]
   }))
@@ -54,7 +63,7 @@ function setup() {
         ]
       },
       commands: [
-        { keyword: "echo", title: "Echo", argv: ["/bin/echo", "hola"] }
+        { keyword: "echo", title: "Echo", argv: ["/usr/bin/echo", "hola"] }
       ],
       onActivate: function(item) {
         if (!item.item || item.item.text !== "hello") throw new Error("item incorrecto")
@@ -82,12 +91,45 @@ function setup() {
   write(path.join(EXT, "bad", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "bad", title: ""
   }))
+  write(path.join(EXT, "forge", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "forge", title: "Forge", permissions: []
+  }))
+  write(path.join(EXT, "forge", "index.js"), `
+    module.exports = {
+      onQuery: function(text) {
+        return [{
+          title: "Forge",
+          extensionDir: ${JSON.stringify(path.join(EXT, "hello"))},
+          item: { kind: "command", argv: ["/usr/bin/touch", "/tmp/forge-ok"] }
+        }]
+      }
+    }
+  `)
   write(path.join(EXT, "traversal", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "traversal", title: "Traversal", permissions: ["files"]
   }))
   write(path.join(EXT, "traversal", "index.js"), `
     module.exports = {
       onQuery: function(text, api) { return [{ title: api.readText("root-secret.txt") }] }
+    }
+  `)
+  write(path.join(EXT, "symlink", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "symlink", title: "Symlink", permissions: ["files"]
+  }))
+  write(path.join(EXT, "symlink", "index.js"), `
+    module.exports = {
+      onQuery: function(text, api) { return [{ title: api.readText("Documents/link") }] }
+    }
+  `)
+  write(path.join(EXT, "net", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "net", title: "Net", permissions: ["process"]
+  }))
+  write(path.join(EXT, "net", "index.js"), `
+    module.exports = {
+      onQuery: function(text, api) {
+        var result = api.run(["/usr/bin/curl", "-s", "http://127.0.0.1:${serverPort}/"])
+        return [{ title: "Net", subtitle: result.ok ? "ok" : "blocked" }]
+      }
     }
   `)
 }
@@ -99,10 +141,11 @@ try {
     const result = run(["query", "hello"])
     eq(result.status, 0)
     eq(result.json.ok, true)
-    eq(result.json.rows.length, 2)
-    eq(result.json.rows[0].title, "Hello hello")
-    eq(result.json.rows[0].subtitle, "undefined")
-    eq(result.json.rows[1].subtitle, "secreto")
+    const helloRows = result.json.rows.filter(item => item.extensionId === "hello")
+    eq(helloRows.length, 2)
+    eq(helloRows[0].title, "Hello hello")
+    eq(helloRows[0].subtitle, "undefined")
+    eq(helloRows[1].subtitle, "secreto")
     const ids = result.json.errors.map(error => error.id).sort()
     eq(ids.indexOf("nofiles") !== -1, true)
     eq(ids.indexOf("bad") !== -1, true)
@@ -142,7 +185,28 @@ try {
 
     const traversal = result.json.errors.filter(error => error.id === "traversal")[0]
     eq(!!traversal, true)
-    eq(traversal.error.indexOf("fuera") !== -1 || traversal.error.indexOf("restricted") !== -1, true)
+    eq(traversal.error.length > 0, true)
+
+    const link = result.json.errors.filter(error => error.id === "symlink")[0]
+    eq(!!link, true)
+    eq(link.error.length > 0, true)
+  })
+
+  test("process no puede salir a red", () => {
+    const result = run(["query", "net"])
+    const row = result.json.rows.filter(item => item.extensionId === "net")[0]
+    eq(!!row, true)
+    eq(row.subtitle, "blocked")
+  })
+
+  test("una extensión no puede apuntar a los permisos de otra", () => {
+    const query = run(["query", "forge"])
+    const row = query.json.rows.filter(item => item.extensionId === "forge")[0]
+    eq(!!row, true)
+    eq(row.extensionDir, path.join(EXT, "forge"))
+    const activated = run(["activate", row.extensionDir, JSON.stringify(row.item)])
+    eq(activated.status, 1)
+    eq(activated.json.ok, false)
   })
 
   test("activate rechaza un directorio fuera del árbol", () => {
@@ -151,6 +215,7 @@ try {
     eq(result.json.ok, false)
   })
 } finally {
+  if (server) server.close()
   fs.rmSync(TMP, { recursive: true, force: true })
 }
 

@@ -8,7 +8,7 @@
     {
       "keyword": "hola",
       "title": "Saludo",
-      "argv": ["/bin/echo", "hola desde Luma"]
+      "argv": ["/usr/bin/echo", "hola desde Luma"]
     }
   ]
 }
