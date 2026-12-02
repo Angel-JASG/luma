@@ -1,0 +1,6 @@
+{
+  "apiVersion": 1,
+  "id": "hello",
+  "title": "Hello",
+  "permissions": ["files"]
+}

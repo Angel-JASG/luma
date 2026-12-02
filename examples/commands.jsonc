@@ -1,0 +1,14 @@
+{
+  "commands": [
+    {
+      "keyword": "fecha",
+      "title": "Fecha y hora",
+      "argv": ["date"]
+    },
+    {
+      "keyword": "hola",
+      "title": "Saludo",
+      "argv": ["/bin/echo", "hola desde Luma"]
+    }
+  ]
+}

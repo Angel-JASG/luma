@@ -5,7 +5,7 @@
 // so its provider is unreachable rather than hidden after the fact.
 
 var FEATURES = ["files", "previews", "calc", "currency", "units", "time", "quicklinks",
-  "shell", "qr", "color", "web", "agents", "system"]
+  "shell", "qr", "color", "web", "agents", "system", "extensions", "commands"]
 
 var DEFAULTS = {
   theme: "glass",
@@ -16,7 +16,8 @@ var DEFAULTS = {
   browser: "",
   themes: {},
   quicklinks: {},
-  features: { files: true, previews: true, calc: true, currency: true, web: true, agents: true, system: true }
+  features: { files: true, previews: true, calc: true, currency: true, web: true, agents: true,
+    system: true, extensions: true, commands: true }
 }
 
 function defaults() {

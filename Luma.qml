@@ -28,6 +28,7 @@ import "core/Agents.js" as Agents
 import "core/Jsonc.js" as Jsonc
 import "core/Color.js" as Color
 import "core/ThemeSpec.js" as ThemeSpec
+import "core/Commands.js" as Commands
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -99,6 +100,13 @@ Item {
   property string dmenuSelectionPath: ""
   property string dmenuDonePath: ""
   property var dmenuSaved: []
+  property var commands: []
+  property var commandRows: []
+  property var extensionRows: []
+  property int extensionGen: 0
+  property string extensionQueryText: ""
+  readonly property string extensionsHost: decodeURIComponent(
+    String(Qt.resolvedUrl("scripts/extensions-host.js")).replace("file://", ""))
   property var userThemeSpec: null
   property string userThemeError: ""
   readonly property string requestedTheme: String(root.config.theme || root.themeId)
@@ -292,6 +300,22 @@ Item {
     }
     root.userThemeSpec = resolved.theme
     root.userThemeError = ""
+  }
+
+  function loadCommands(raw) {
+    var parsed = Jsonc.parse(raw)
+    if (!parsed.ok) {
+      root.commands = []
+      console.warn("Luma commands.jsonc:", parsed.error)
+      return
+    }
+    var checked = Commands.parse(parsed.value)
+    if (!checked.ok) {
+      root.commands = []
+      console.warn("Luma commands.jsonc:", checked.error)
+      return
+    }
+    root.commands = checked.commands
   }
 
   function applyShellConfig(raw) {
@@ -716,6 +740,9 @@ Item {
     if (next.kind === "ai") root.probeAgent(next.agent)
 
     root.fileRows = []
+    root.commandRows = []
+    root.extensionRows = []
+    root.extensionGen++
     root.searchGen++
 
     if (next.kind === "settings") {
@@ -766,8 +793,11 @@ Item {
       return
     }
 
+    root.commandRows = Config.enabled(root.config, "commands")
+      ? Commands.match(root.commands, next.query) : []
     root.appRows = root.queryApps(next.query)
     root.rebuildRows()
+    root.scheduleExtensions(next.query)
 
     if (Config.enabled(root.config, "files") && next.query.trim().length >= 2) fileDebounce.restart()
   }
@@ -793,12 +823,32 @@ Item {
   }
 
   function rebuildRows() {
-    var rows = root.appRows.slice()
+    var rows = root.commandRows.slice().concat(root.appRows)
     if (root.fileRows.length > 0) rows = rows.concat(root.fileRows)
+    if (root.extensionRows.length > 0) rows = rows.concat(root.extensionRows)
     root.rows = rows
     root.armBurst(rows)
     if (root.selectedIndex >= rows.length) root.selectedIndex = Math.max(0, rows.length - 1)
     root.updatePreview()
+  }
+
+  function scheduleExtensions(text) {
+    root.extensionGen++
+    var query = String(text === undefined || text === null ? "" : text).trim()
+    if (!Config.enabled(root.config, "extensions") || query.length < 2) {
+      root.extensionRows = []
+      root.rebuildRows()
+      return
+    }
+    root.extensionQueryText = query
+    extensionQuery.gen = root.extensionGen
+    extensionDebounce.restart()
+  }
+
+  function runExtensionQuery() {
+    if (root.extensionQueryText.length < 2) return
+    extensionQuery.command = ["timeout", "5s", "node", root.extensionsHost, "query", root.extensionQueryText]
+    extensionQuery.running = true
   }
 
   function runFileSearch() {
@@ -830,6 +880,22 @@ Item {
     }
     var row = root.rows[index]
     if (!row) return
+
+    if (row.kind === "extension") {
+      if (!row.extensionDir) return
+      extensionActivate.command = ["timeout", "5s", "node", root.extensionsHost,
+        "activate", row.extensionDir, JSON.stringify(row.item || {})]
+      extensionActivate.running = true
+      root.finishClose()
+      return
+    }
+
+    if (row.kind === "command") {
+      if (!row.argv || row.argv.length === 0) return
+      root.finishClose()
+      root.runLater(row.argv)
+      return
+    }
 
     if (row.kind === "menu") {
       if (row.hasChildren) {
@@ -916,7 +982,7 @@ Item {
       return
     }
 
-    if (row.kind === "app") {
+    if (row.kind === "app" || row.kind === "extension" || row.kind === "command") {
       root.previewPath = ""
       root.previewData = ({ mode: "empty" })
       return
@@ -1516,6 +1582,64 @@ Item {
     onTriggered: root.runFileSearch()
   }
 
+  Timer {
+    id: extensionDebounce
+    interval: 180
+    onTriggered: root.runExtensionQuery()
+  }
+
+  Process {
+    id: extensionQuery
+    property int gen: 0
+    command: []
+    running: false
+    stdout: StdioCollector { id: extensionOut; waitForEnd: true }
+    onExited: function(code) {
+      if (gen !== root.extensionGen) return
+      if (code !== 0) {
+        root.extensionRows = []
+        root.rebuildRows()
+        return
+      }
+      var parsed = null
+      try { parsed = JSON.parse(extensionOut.text) } catch (error) { parsed = null }
+      if (!parsed || !parsed.ok || !Array.isArray(parsed.rows)) {
+        root.extensionRows = []
+        root.rebuildRows()
+        return
+      }
+      var rows = []
+      for (var i = 0; i < parsed.rows.length && rows.length < 32; i++) {
+        var item = parsed.rows[i]
+        if (!item || typeof item.title !== "string") continue
+        rows.push({
+          kind: "extension",
+          id: "ext:" + String(item.extensionId || "") + ":" + i,
+          name: item.title,
+          subtext: String(item.subtitle || ""),
+          icon: "",
+          glyph: "󰚩",
+          extensionId: String(item.extensionId || ""),
+          extensionDir: String(item.extensionDir || ""),
+          item: item.item || {}
+        })
+      }
+      root.extensionRows = rows
+      root.rebuildRows()
+      if (parsed.errors && parsed.errors.length > 0)
+        console.warn("Luma extensiones", JSON.stringify(parsed.errors))
+    }
+  }
+
+  Process {
+    id: extensionActivate
+    command: []
+    running: false
+    onExited: function(code) {
+      if (code !== 0) console.warn("Luma extensión no pudo activar")
+    }
+  }
+
   Process {
     id: fdSearch
     stdout: StdioCollector { id: fdOut; waitForEnd: true }
@@ -1672,6 +1796,16 @@ Item {
       root.userThemeSpec = null
       root.userThemeError = ""
     }
+  }
+
+  FileView {
+    id: userCommandsFile
+    path: root.themeConfigHome() + "/luma/commands.jsonc"
+    printErrors: false
+    watchChanges: true
+    onLoaded: root.loadCommands(text())
+    onFileChanged: root.loadCommands(text())
+    onLoadFailed: root.commands = []
   }
 
   FileView {

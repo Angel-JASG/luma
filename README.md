@@ -173,6 +173,8 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma
   dmenu y decisiones sobre lo que Luma todavía no cubre.
 - [`docs/theme-spec.md`](docs/theme-spec.md): formato JSONC de temas, funciones de color,
   parts, animaciones, shaders y validación.
+- [`docs/extensions.md`](docs/extensions.md): extensiones con permisos, `commands.jsonc`,
+  host Node y ejemplo funcional.
 
 ## Licencia
 

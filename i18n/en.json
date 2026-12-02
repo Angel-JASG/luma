@@ -45,6 +45,8 @@
   "settings.feature.web": "Web search",
   "settings.feature.agents": "Agents",
   "settings.feature.system": "System actions",
+  "settings.feature.extensions": "Extensions",
+  "settings.feature.commands": "Custom commands",
   "intent.privateWindow": "private window in %1",
   "settings.gallery": "Themes",
   "settings.themeActive": "in use",

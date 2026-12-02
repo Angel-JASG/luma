@@ -92,7 +92,7 @@ else
 fi
 
 step "guiones largos"
-strict_docs=(AGENTS.md docs/parity.md docs/theme-spec.md)
+strict_docs=(AGENTS.md docs/parity.md docs/theme-spec.md docs/extensions.md)
 for file in "${strict_docs[@]}"; do
   [ -f "$file" ] || continue
   if grep -n '—' "$file" >/tmp/luma-check-dash 2>/dev/null; then
