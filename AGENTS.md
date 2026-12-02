@@ -10,8 +10,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`).
 - `core/*.js`: lógica pura, sin QML. Es lo único testeable fuera del shell.
-- `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no instala ni compila.
-  También implementa `select`/`input` y los shims de `bin/omarchy-menu-*` con fallback.
+- `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no compila.
+  También implementa `select`/`input`, `install`/`uninstall`/`rollback` y los shims
+  `bin/omarchy-menu-*` con fallback.
 - `i18n/{en,es,es-MX}.json`: catálogos propios; `Strings.qml` resuelve exacto → base → inglés.
 - `docs/00-investigacion.md`: hechos del shell. `docs/01-arquitectura-y-plan.md` es una
   **propuesta de fase 0**: menciona archivos que no existen (`Web.js`, `Agents.js`, `preview/`,
@@ -56,3 +57,8 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carg
   `es.json`/`es-MX.json`.
 - **Recarga:** con el plugin enlazado por symlink, los cambios de QML no se recargan solos:
   `omarchy restart shell`. El namespace de blur cubre `luma` y `luma-settings`.
+- **Instalación:** `luma install` copia a `~/.local/bin`, escribe un bloque `o.rebind` en
+  `~/.config/hypr/bindings.lua` y guarda backups con `sha256` en `$XDG_STATE_HOME/luma/install`.
+  `uninstall`/`rollback` restauran el hash exacto. No toques `~/.local/share/omarchy`.
+- **Arranque:** el manifiesto usa `keepLoaded: false`; el overlay se carga bajo demanda y
+  `bin/luma-toggle` cae a `omarchy-menu` si Luma no responde.

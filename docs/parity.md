@@ -32,7 +32,7 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `selectionFile` y `doneFile` | Cubierto | Solo dentro de `luma-menu-<token>/` con archivos `selection` y `done` |
 | Cancelar con Esc | Cubierto | Escribe `doneFile` y desbloquea al script |
 | `width` y `maxHeight` | Aplazado | Luma conserva su ancho de tarjeta; no cambia el layout por payload |
-| Scripts existentes | Parcial | Shims listos en `bin/`; el instalador con rollback llega en la Fase 2 |
+| Scripts existentes | Cubierto | `luma install` copia los shims con backup y `luma rollback` los retira |
 
 ## Matriz de funciones
 

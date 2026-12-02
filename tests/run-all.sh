@@ -28,6 +28,8 @@ node tests/timezones.test.js
 node tests/quicklinks.test.js
 node tests/borderpath.test.js
 bash tests/cli.test.sh
+bash tests/toggle.test.sh
+bash tests/install.test.sh
 
 echo
 echo "· contrato del plugin"

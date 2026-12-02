@@ -47,7 +47,17 @@ completa está en [`docs/parity.md`](docs/parity.md).
 
 ```bash
 omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
+~/.config/omarchy/plugins/angel-jasg.luma/bin/luma install
 omarchy restart shell
+```
+
+`luma install` copia el CLI, `luma-toggle` y los shims a `~/.local/bin`, y toma SUPER + SPACE
+con un bloque reversible en `~/.config/hypr/bindings.lua`. El overlay no se carga al inicio
+(`keepLoaded: false`); el icono de la barra es un widget aparte y se puede quitar.
+
+```bash
+luma rollback    # restaura config, keybind y archivos; conserva el estado
+luma uninstall   # restaura lo mismo y retira el estado
 ```
 
 Para desarrollarlo desde el repo, sin clonar dos veces:
@@ -63,14 +73,17 @@ omarchy restart shell   # los cambios de QML no se recargan solos con symlink
 ```bash
 luma                      # abre o cierra
 luma open '{"query":"cod"}'
+luma install              # CLI, wrapper, shims y SUPER + SPACE
+luma rollback             # restaura el estado anterior
+luma uninstall            # restaura y retira el estado
 luma setup-keybind        # ALT + SPACE (si usas dictación en Omarchy, elige otro)
 luma setup-blur           # añade la regla de blur de Hyprland (pide confirmación)
 luma remove-blur
 luma doctor
 ```
 
-`bin/luma` no instala ni compila nada: habla con `omarchy-shell` y toca sólo bloques marcados
-en tu configuración.
+`bin/luma` no compila nada: habla con `omarchy-shell` y toca sólo bloques marcados. `luma
+install` copia archivos a `~/.local/bin` con backup y hash previo.
 
 ## Configuración
 

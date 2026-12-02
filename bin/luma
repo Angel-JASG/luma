@@ -200,6 +200,151 @@ install_cli() {
   esac
 }
 
+config_home() {
+  printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}"
+}
+
+sha256() {
+  sha256sum "$1" | awk '{print $1}'
+}
+
+# ------------------------------------------------------------ install state
+
+backup_target() {
+  local kind="$1" target="$2" name="$3"
+  if [ -L "$target" ]; then
+    die "no sobrescribo el symlink $target; muévelo tú"
+  fi
+  if [ -e "$target" ]; then
+    local backup="$BACKUP_DIR/$name"
+    cp -p "$target" "$backup"
+    printf '%s\t%s\t%s\t%s\t1\n' "$kind" "$target" "$backup" "$(sha256 "$target")" >> "$INSTALL_MANIFEST"
+  else
+    printf '%s\t%s\t-\t-\t0\n' "$kind" "$target" >> "$INSTALL_MANIFEST"
+  fi
+}
+
+install_target() {
+  local source="$1" target="$2"
+  if [ -e "$target" ] && cmp -s "$source" "$target"; then
+    return 0
+  fi
+  install -m 755 "$source" "$target"
+}
+
+install_luma() {
+  require_sane_env
+  command -v sha256sum >/dev/null 2>&1 || die "falta sha256sum"
+  command -v install >/dev/null 2>&1 || die "falta install"
+  command -v tac >/dev/null 2>&1 || die "falta tac"
+
+  local state config_path bindings_path
+  state="$(state_dir)"
+  INSTALL_DIR="$state/install"
+  BACKUP_DIR="$INSTALL_DIR/backups"
+  INSTALL_MANIFEST="$INSTALL_DIR/manifest.tsv"
+
+  if [ -e "$INSTALL_MANIFEST" ]; then
+    if [ "$(cat "$INSTALL_DIR/status" 2>/dev/null || true)" = "rolledback" ]; then
+      mv "$INSTALL_DIR" "$INSTALL_DIR.rolledback.$(date +%s).$$"
+    else
+      die "Luma ya está instalado. Usa 'luma uninstall' o 'luma rollback'."
+    fi
+  fi
+
+  config_path="$(config_home)/luma/config.json"
+  bindings_path="$HYPR_DIR/bindings.lua"
+  [ -f "$bindings_path" ] || die "no existe $bindings_path"
+  mkdir -p "$BACKUP_DIR" "$HOME/.local/bin"
+  : > "$INSTALL_MANIFEST"
+
+  backup_target config "$config_path" "config.json"
+  backup_target bindings "$bindings_path" "bindings.lua"
+  backup_target bin "$HOME/.local/bin/luma" "luma"
+  backup_target bin "$HOME/.local/bin/luma-toggle" "luma-toggle"
+  backup_target bin "$HOME/.local/bin/omarchy-menu-select" "omarchy-menu-select"
+  backup_target bin "$HOME/.local/bin/omarchy-menu-input" "omarchy-menu-input"
+
+  # El bloque anterior de Luma se reemplaza, no se duplica.
+  if grep -qF -- "$BIND_BEGIN" "$bindings_path"; then
+    delete_block "$bindings_path" "$BIND_BEGIN" "$BIND_END" || die "bloque de keybind incompleto"
+  fi
+  {
+    echo ""
+    echo "$BIND_BEGIN"
+    echo 'o.rebind("SUPER + SPACE", "Luma", "luma-toggle")'
+    echo "$BIND_END"
+  } >> "$bindings_path"
+
+  install_target "$SELF_DIR/luma" "$HOME/.local/bin/luma"
+  install_target "$SELF_DIR/luma-toggle" "$HOME/.local/bin/luma-toggle"
+  install_target "$SELF_DIR/omarchy-menu-select" "$HOME/.local/bin/omarchy-menu-select"
+  install_target "$SELF_DIR/omarchy-menu-input" "$HOME/.local/bin/omarchy-menu-input"
+
+  printf 'installed\n' > "$INSTALL_DIR/status"
+  hypr_reload
+
+  echo "✓ Luma instalado"
+  echo "  SUPER + SPACE -> luma-toggle"
+  echo "  archivos: $HOME/.local/bin/{luma,luma-toggle,omarchy-menu-select,omarchy-menu-input}"
+  echo "  deshacer: luma uninstall"
+  if command -v omarchy >/dev/null 2>&1 && ! omarchy plugin list 2>/dev/null | grep -q "$PLUGIN_ID"; then
+    echo "⚠ el plugin $PLUGIN_ID no aparece en 'omarchy plugin list'" >&2
+  fi
+}
+
+restore_install() {
+  local status_label="$1"
+  require_sane_env
+  command -v sha256sum >/dev/null 2>&1 || die "falta sha256sum"
+  command -v tac >/dev/null 2>&1 || die "falta tac"
+
+  local state
+  state="$(state_dir)"
+  INSTALL_DIR="$state/install"
+  INSTALL_MANIFEST="$INSTALL_DIR/manifest.tsv"
+  [ -f "$INSTALL_MANIFEST" ] || die "no hay instalación de Luma que restaurar"
+
+  local removed_dir="$INSTALL_DIR/removed"
+  mkdir -p "$removed_dir"
+
+  while IFS=$'\t' read -r kind target backup hash existed; do
+    [ -n "$target" ] || continue
+    if [ "$existed" = "1" ]; then
+      [ -f "$backup" ] || die "falta el backup $backup"
+      mkdir -p "$(dirname "$target")"
+      cp -p "$backup" "$target"
+      [ "$(sha256 "$target")" = "$hash" ] || die "hash distinto al restaurar $target"
+    else
+      if [ -e "$target" ] || [ -L "$target" ]; then
+        local name dest
+        name="$(basename "$target")"
+        dest="$removed_dir/${name}.$(date +%s).$$"
+        mv "$target" "$dest"
+      fi
+    fi
+  done < <(tac "$INSTALL_MANIFEST")
+
+  printf '%s\n' "$status_label" > "$INSTALL_DIR/status"
+  hypr_reload
+  echo "✓ Estado de Luma restaurado"
+  echo "  config: $(config_home)/luma/config.json"
+  echo "  keybind: SUPER + SPACE vuelve a su valor anterior"
+}
+
+uninstall_luma() {
+  restore_install "uninstalled"
+  local destination
+  destination="$INSTALL_DIR.uninstalled.$(date +%s).$$"
+  mv "$INSTALL_DIR" "$destination"
+  echo "  backups: $destination"
+}
+
+rollback_luma() {
+  restore_install "rolledback"
+  echo "  estado conservado; 'luma install' puede empezar de cero"
+}
+
 doctor() {
   echo "Luma: $ROOT_DIR"
   echo "Plugin id: $PLUGIN_ID"
@@ -494,6 +639,9 @@ Uso: luma [comando] [argumento]
   select <prompt> [...]   Protocolo de omarchy-menu-select, atendido por Luma.
   input <prompt> [...]    Protocolo de omarchy-menu-input, atendido por Luma.
   doctor                  Estado de la instalación.
+  install                 Instala CLI, wrapper y shims; toma SUPER + SPACE.
+  uninstall               Restaura config, keybind y archivos, y borra el estado.
+  rollback                Restaura todo pero conserva el estado para auditar.
   setup-blur              Añade la regla de blur de Hyprland (con confirmación).
   remove-blur             Quita esa regla.
   setup-keybind [combo]   Añade el atajo global (por defecto: "$DEFAULT_KEYBIND").
@@ -519,6 +667,9 @@ case "$verb" in
   close | hide) require_shell; exec omarchy-shell shell hide "$PLUGIN_ID" ;;
   select | menu-select) menu_select "${@:2}" ;;
   input | menu-input) menu_input "${@:2}" ;;
+  install) install_luma ;;
+  uninstall) uninstall_luma ;;
+  rollback) rollback_luma ;;
   doctor) doctor ;;
   setup-blur) setup_blur ;;
   remove-blur) remove_blur ;;

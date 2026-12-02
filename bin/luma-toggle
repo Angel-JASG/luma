@@ -1,0 +1,40 @@
+#!/bin/bash
+
+# Atajo de SUPER+SPACE. Nunca deja al usuario sin lanzador: si el IPC de Luma
+# no responde en 300 ms o devuelve "unknown", abre omarchy.menu. No espera a que
+# el QML termine de cargar: la carga normal no debe abrir Omarchy encima.
+
+set -euo pipefail
+
+PLUGIN_ID="angel-jasg.luma"
+
+fallback() {
+  omarchy-shell -q shell hide "$PLUGIN_ID" >/dev/null 2>&1 || true
+  if command -v omarchy-menu >/dev/null 2>&1; then
+    exec omarchy-menu toggle root
+  fi
+  exec omarchy-shell shell toggle omarchy.menu '{"menu":"root"}'
+}
+
+command -v omarchy-shell >/dev/null 2>&1 || fallback
+
+# Hook de prueba: simula que Luma está caído sin deshabilitar el plugin.
+if [[ "${LUMA_FORCE_FALLBACK:-0}" == "1" ]]; then
+  fallback
+fi
+
+# Primero se comprueba que el plugin exista y que el shell esté vivo. El
+# toggle puede devolver "unknown" aunque Luma abra; mirar su salida hacía que
+# se abriera Omarchy encima y cerrara Luma.
+enabled="$(omarchy-shell shell listPlugins 2>/dev/null \
+  | jq -r --arg id "$PLUGIN_ID" '.[] | select(.id == $id) | .enabled' 2>/dev/null)"
+[ "$enabled" = "true" ] || fallback
+
+alive="$(timeout 0.3s omarchy-shell shell ping 2>/dev/null)" || fallback
+[ "$alive" = "ok" ] || fallback
+
+omarchy-shell shell toggle "$PLUGIN_ID" '{}' >/dev/null 2>&1 || fallback
+
+# El shell ya aceptó el toggle. No se espera a que el QML termine de cargar:
+# hacerlo cerraba Luma a media animación y abría Omarchy encima.
+exit 0

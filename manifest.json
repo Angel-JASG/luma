@@ -7,7 +7,7 @@
   "license": "MIT",
   "description": "Minimalist universal command launcher for Omarchy: apps, files, math, currency, web and agents from one search field.",
   "kinds": ["menu", "overlay", "bar-widget"],
-  "keepLoaded": true,
+  "keepLoaded": false,
   "entryPoints": {
     "menu": "Luma.qml",
     "overlay": "Luma.qml",

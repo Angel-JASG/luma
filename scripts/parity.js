@@ -154,7 +154,7 @@ lines.push("| Opciones con icono y subtexto | Cubierto | Se separan por tabulado
 lines.push("| `selectionFile` y `doneFile` | Cubierto | Solo dentro de `luma-menu-<token>/` con archivos `selection` y `done` |")
 lines.push("| Cancelar con Esc | Cubierto | Escribe `doneFile` y desbloquea al script |")
 lines.push("| `width` y `maxHeight` | Aplazado | Luma conserva su ancho de tarjeta; no cambia el layout por payload |")
-lines.push("| Scripts existentes | Parcial | Shims listos en `bin/`; el instalador con rollback llega en la Fase 2 |")
+lines.push("| Scripts existentes | Cubierto | `luma install` copia los shims con backup y `luma rollback` los retira |")
 lines.push("")
 lines.push("## Matriz de funciones")
 lines.push("")
