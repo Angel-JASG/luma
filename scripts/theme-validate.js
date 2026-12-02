@@ -36,16 +36,29 @@ function themeFiles(directory) {
 
 function checkShaders(spec, file) {
   const directory = path.dirname(file)
+  let base
+  try {
+    base = fs.realpathSync(directory)
+  } catch (error) {
+    return "no se pudo resolver el directorio del tema"
+  }
+
   for (const name of Object.keys(spec.shaders || {})) {
     const shader = spec.shaders[name]
-    const target = path.resolve(directory, shader.file)
-    const relative = path.relative(directory, target)
+    const original = path.resolve(directory, shader.file)
+    if (!fs.existsSync(original)) return `shaders.${name}.file no existe: ${shader.file}`
+    if (fs.lstatSync(original).isSymbolicLink()) return `shaders.${name}.file es un symlink`
+
+    let target
+    try {
+      target = fs.realpathSync(original)
+    } catch (error) {
+      return `shaders.${name}.file no se pudo resolver`
+    }
+    const relative = path.relative(base, target)
     if (relative.startsWith("..") || path.isAbsolute(relative))
       return `shaders.${name}.file sale del tema`
-    if (!fs.existsSync(target)) return `shaders.${name}.file no existe: ${shader.file}`
-    const stat = fs.lstatSync(target)
-    if (stat.isSymbolicLink()) return `shaders.${name}.file es un symlink`
-    if (!stat.isFile()) return `shaders.${name}.file no es un archivo`
+    if (!fs.lstatSync(target).isFile()) return `shaders.${name}.file no es un archivo`
   }
   return ""
 }
@@ -53,6 +66,8 @@ function checkShaders(spec, file) {
 function validateFile(file) {
   let raw
   try {
+    if (fs.statSync(file).size > 65536)
+      return { ok: false, error: "el archivo supera 64 KB" }
     raw = fs.readFileSync(file, "utf8")
   } catch (error) {
     return { ok: false, error: "no se pudo leer: " + error.message }

@@ -34,6 +34,7 @@ node tests/borderpath.test.js
 bash tests/cli.test.sh
 bash tests/toggle.test.sh
 bash tests/install.test.sh
+bash tests/theme-validate.test.sh
 
 echo
 echo "· contrato del plugin"

@@ -33,6 +33,7 @@ test("variables anidadas y detección de ciclos", () => {
 
 test("valores inválidos no lanzan", () => {
   eq(Color.parse("rojo"), null)
+  eq(Color.parse("rgba(1.2.3, 0, 0, 1)"), null)
   eq(Color.resolve("mix(#fff)", null, []), null)
   eq(Color.resolve("desconocido(#fff)", null, []), null)
 })

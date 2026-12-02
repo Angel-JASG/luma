@@ -49,11 +49,16 @@ function parse(value) {
 
   var rgb = /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+)\s*)?\)$/i.exec(text)
   if (!rgb) return null
+  var r = Number(rgb[1])
+  var g = Number(rgb[2])
+  var b = Number(rgb[3])
+  var a = rgb[4] === undefined ? 1 : Number(rgb[4])
+  if (!isFinite(r) || !isFinite(g) || !isFinite(b) || !isFinite(a)) return null
   return {
-    r: clamp(Number(rgb[1]) / 255, 0, 1),
-    g: clamp(Number(rgb[2]) / 255, 0, 1),
-    b: clamp(Number(rgb[3]) / 255, 0, 1),
-    a: rgb[4] === undefined ? 1 : clamp(Number(rgb[4]), 0, 1)
+    r: clamp(r / 255, 0, 1),
+    g: clamp(g / 255, 0, 1),
+    b: clamp(b / 255, 0, 1),
+    a: clamp(a, 0, 1)
   }
 }
 
@@ -128,9 +133,11 @@ function splitArgs(text) {
   return args
 }
 
-function resolveColor(expression, lookup, stack) {
+function resolveColor(expression, lookup, stack, depth) {
+  var level = typeof depth === "number" ? depth : 0
+  if (level > 64) return null
   var text = String(expression === undefined || expression === null ? "" : expression).trim()
-  if (text.length === 0) return null
+  if (text.length === 0 || text.length > 4096) return null
 
   var parsed = parse(text)
   if (parsed) return format(parsed)
@@ -142,7 +149,7 @@ function resolveColor(expression, lookup, stack) {
       if (variable !== undefined && variable !== null && String(variable) !== text) {
         if (stack.indexOf(text) !== -1) return null
         stack.push(text)
-        var resolved = resolveColor(variable, lookup, stack)
+        var resolved = resolveColor(variable, lookup, stack, level + 1)
         stack.pop()
         return resolved
       }
@@ -158,14 +165,14 @@ function resolveColor(expression, lookup, stack) {
     if (value === undefined || value === null) return null
     if (stack.indexOf(args[0]) !== -1) return null
     stack.push(args[0])
-    var result = resolveColor(value, lookup, stack)
+    var result = resolveColor(value, lookup, stack, level + 1)
     stack.pop()
     return result
   }
 
   // rgba(color, alpha) es la forma del formato de temas.
   if (name === "rgba" && args.length === 2) {
-    var baseColor = resolveColor(args[0], lookup, stack)
+    var baseColor = resolveColor(args[0], lookup, stack, level + 1)
     var alphaValue = Number(args[1])
     if (!baseColor || !isFinite(alphaValue)) return null
     var parsedBase = parse(baseColor)
@@ -185,7 +192,7 @@ function resolveColor(expression, lookup, stack) {
 
   if (name === "lighten" || name === "darken") {
     if (args.length !== 2) return null
-    var base = resolveColor(args[0], lookup, stack)
+    var base = resolveColor(args[0], lookup, stack, level + 1)
     var amount = Number(args[1])
     if (!base || !isFinite(amount)) return null
     return name === "lighten" ? lighten(base, amount) : darken(base, amount)
@@ -193,8 +200,8 @@ function resolveColor(expression, lookup, stack) {
 
   if (name === "mix") {
     if (args.length !== 3) return null
-    var first = resolveColor(args[0], lookup, stack)
-    var second = resolveColor(args[1], lookup, stack)
+    var first = resolveColor(args[0], lookup, stack, level + 1)
+    var second = resolveColor(args[1], lookup, stack, level + 1)
     var ratio = Number(args[2])
     if (!first || !second || !isFinite(ratio)) return null
     return mix(first, second, ratio)

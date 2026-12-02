@@ -261,7 +261,14 @@ Item {
       root.userThemeError = ""
       return
     }
-    var parsed = Jsonc.parse(raw)
+    var content = String(raw === undefined || raw === null ? "" : raw)
+    if (content.length > 65536) {
+      root.userThemeSpec = null
+      root.userThemeError = "tema demasiado grande"
+      console.warn("Luma", root.userThemeError)
+      return
+    }
+    var parsed = Jsonc.parse(content)
     if (!parsed.ok) {
       root.userThemeSpec = null
       root.userThemeError = "tema inválido: " + parsed.error

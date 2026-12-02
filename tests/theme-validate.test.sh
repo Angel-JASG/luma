@@ -1,0 +1,36 @@
+#!/bin/bash
+
+# La validación de temas rechaza shaders que salen del directorio del tema,
+# incluso cuando el escape es un symlink en un directorio intermedio.
+
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -r "$TMP"' EXIT
+
+mkdir -p "$TMP/config/luma/themes/symlink" "$TMP/outside"
+cp "$ROOT/themes/neon/shaders/border.frag" "$TMP/outside/border.frag"
+sed 's/"id": "neon"/"id": "symlink"/' "$ROOT/themes/neon/theme.jsonc" \
+  >"$TMP/config/luma/themes/symlink/theme.jsonc"
+ln -s "$TMP/outside" "$TMP/config/luma/themes/symlink/shaders"
+
+set +e
+output="$(XDG_CONFIG_HOME="$TMP/config" XDG_RUNTIME_DIR="$TMP" \
+  node "$ROOT/scripts/theme-validate.js" --all 2>&1)"
+code=$?
+set -e
+
+if [[ "$code" -ne 1 ]]; then
+  echo "FAIL theme-validate.test.sh: se esperaba exit 1, fue $code"
+  echo "$output"
+  exit 1
+fi
+
+if [[ "$output" != *"sale del tema"* && "$output" != *"symlink"* ]]; then
+  echo "FAIL theme-validate.test.sh: no se detectó el shader fuera del tema"
+  echo "$output"
+  exit 1
+fi
+
+echo "ok   shader fuera del tema rechazado"
+echo "theme-validate.test.sh: 1 passed, 0 failed"

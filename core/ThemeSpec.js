@@ -18,6 +18,7 @@ var BORDER_KEYS = ["color", "width", "inset", "style", "glow"]
 var GLOW_KEYS = ["color", "radius", "opacity"]
 var ANIMATION_KEYS = ["entrance", "exit", "duration", "selection", "stagger", "border"]
 var ANIMATION_BORDER_KEYS = ["keyframes", "loop", "duration", "fallback"]
+var TYPOGRAPHY_KEYS = ["family", "size", "rowSize", "lineHeight"]
 
 function own(object, key) {
   return Object.prototype.hasOwnProperty.call(object || {}, key)
@@ -85,6 +86,8 @@ function validate(spec) {
 
   if (spec.typography !== undefined) {
     if (!isObject(spec.typography)) return fail("typography debe ser un objeto")
+    var typeUnknown = rejectUnknown(spec.typography, TYPOGRAPHY_KEYS, "typography")
+    if (typeUnknown) return fail(typeUnknown)
     if (spec.typography.family !== undefined && typeof spec.typography.family !== "string")
       return fail("typography.family debe ser texto")
     if (spec.typography.size !== undefined && !inRange(spec.typography.size, 8, 32))
@@ -214,7 +217,7 @@ function validate(spec) {
   return { ok: true, error: "" }
 }
 
-function resolve(spec, builtIns, Color) {
+function resolveInner(spec, builtIns, Color) {
   var checked = validate(spec)
   if (!checked.ok) return checked
 
@@ -348,10 +351,13 @@ function resolve(spec, builtIns, Color) {
   else if (animations.duration !== undefined) theme.exitMs = animations.duration
   if (transitions.row !== undefined) theme.transitionRow = transitions.row
 
-  theme.typography = {
-    family: "sans", size: 15, rowSize: 14, lineHeight: 1.25
+  theme.typography = { family: "sans", size: 15, rowSize: 14, lineHeight: 1.25 }
+  if (spec.typography) {
+    for (var ti = 0; ti < TYPOGRAPHY_KEYS.length; ti++) {
+      var typeKey = TYPOGRAPHY_KEYS[ti]
+      if (own(spec.typography, typeKey)) theme.typography[typeKey] = spec.typography[typeKey]
+    }
   }
-  for (var typeKey in spec.typography || {}) theme.typography[typeKey] = spec.typography[typeKey]
 
   theme.panelColor = panelBg
   theme.panelBorder = panelBorder.color || ""
@@ -372,6 +378,14 @@ function resolve(spec, builtIns, Color) {
   theme.vars = resolvedVars
 
   return { ok: true, theme: theme }
+}
+
+function resolve(spec, builtIns, Color) {
+  try {
+    return resolveInner(spec, builtIns, Color)
+  } catch (error) {
+    return fail("no se pudo resolver: " + String(error && error.message ? error.message : error))
+  }
 }
 
 if (typeof module !== "undefined" && module.exports) {

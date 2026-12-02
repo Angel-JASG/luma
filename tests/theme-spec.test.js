@@ -80,6 +80,20 @@ test("rechaza colores irresolubles y vars cíclicas", () => {
   eq(ThemeSpec.resolve(cycle, Themes.THEMES, Color).ok, false)
 })
 
+test("rechaza tipografía con claves reservadas", () => {
+  const bad = example("nocturne")
+  bad.typography = JSON.parse('{"__proto__": {"size": 999999}}')
+  eq(ThemeSpec.resolve(bad, Themes.THEMES, Color).ok, false)
+})
+
+test("una expresión de color muy profunda no lanza", () => {
+  const deep = "lighten(".repeat(200) + "#ffffff" + ")".repeat(200)
+  const bad = example("nocturne")
+  bad.palette.canvas = deep
+  const result = ThemeSpec.resolve(bad, Themes.THEMES, Color)
+  eq(result.ok, false)
+})
+
 test("rechaza claves reservadas en vars", () => {
   const bad = example("nocturne")
   bad.vars = JSON.parse('{"__proto__": "#fff"}')
