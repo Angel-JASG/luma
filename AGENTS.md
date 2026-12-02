@@ -6,7 +6,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 ## Mapa
 
 - `Luma.qml`: entrada `menu`/`overlay`. Contiene el launcher **y** la ventana de Ajustes
-  (segundo `WlrLayershell`, namespace `luma-settings`). Son ~2800 líneas: no lo dividas sin motivo.
+  (segundo `WlrLayershell`, namespace `luma-settings`). Ronda las 3100 líneas: las hojas van
+  a `ui/` y la lógica pura a `core/`, pero no lo dividas de golpe.
 - `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`,
   `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`).
