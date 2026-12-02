@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Luma — thin CLI over the Omarchy shell IPC. It never installs, builds or
-# enables anything by itself: every subcommand either talks to the running
-# shell or edits a marked block in the user's own Hyprland config.
+# Luma — thin CLI over the Omarchy shell IPC. It does not build or enable the
+# plugin: every subcommand talks to the running shell, edits a marked block in
+# the user's own Hyprland config, or installs the wrapper/shims with backups.
 
 set -euo pipefail
 
@@ -67,7 +67,7 @@ delete_block() {
     return 1
   fi
 
-  sed -i "${begins},${ends}d" "$file"
+  sed -i --follow-symlinks "${begins},${ends}d" "$file"
 }
 
 hypr_reload() {
@@ -142,8 +142,18 @@ remove_blur() {
   echo "  Ojo: si otro ajuste tuyo activa decoration:blur, seguirá activo."
 }
 
+install_managed() {
+  local dir
+  dir="$(state_dir)/install"
+  [ -f "$dir/manifest.tsv" ] || return 1
+  [ "$(cat "$dir/status" 2>/dev/null || true)" = "installed" ]
+}
+
 setup_keybind() {
   require_sane_env
+  if install_managed; then
+    die "El atajo lo gestiona 'luma install'. Usa 'luma uninstall' para cambiarlo."
+  fi
   local combo="${1:-$DEFAULT_KEYBIND}"
   [[ "$combo" =~ ^[A-Za-z0-9\ _+]+$ ]] || die "combinación inválida: '$combo' (usa por ejemplo '$DEFAULT_KEYBIND')"
   mkdir -p "$HYPR_DIR"
@@ -167,6 +177,9 @@ setup_keybind() {
 
 remove_keybind() {
   require_sane_env
+  if install_managed; then
+    die "El atajo lo gestiona 'luma install'. Usa 'luma uninstall' para quitarlo."
+  fi
   [ -f "$BINDINGS_FILE" ] || { echo "· No existe $BINDINGS_FILE"; return 0; }
   if ! grep -qF -- "$BIND_BEGIN" "$BINDINGS_FILE"; then
     echo "· No había atajo de Luma que quitar"
@@ -211,14 +224,24 @@ sha256() {
 # ------------------------------------------------------------ install state
 
 backup_target() {
-  local kind="$1" target="$2" name="$3"
+  local kind="$1" target="$2" name="$3" allow_link="${4:-0}"
   if [ -L "$target" ]; then
-    die "no sobrescribo el symlink $target; muévelo tú"
+    # Un dotfile con Stow/chezmoi es normal. Se edita el archivo real y se
+    # conserva el enlace; para los binarios de ~/.local/bin no se permite.
+    if [ "$allow_link" = "1" ]; then
+      target="$(readlink -f "$target")"
+      [ -f "$target" ] || die "symlink roto: $target"
+    else
+      die "no sobrescribo el symlink $target; muévelo tú"
+    fi
   fi
   if [ -e "$target" ]; then
-    local backup="$BACKUP_DIR/$name"
+    local backup="$BACKUP_DIR/$name" sum
     cp -p "$target" "$backup"
-    printf '%s\t%s\t%s\t%s\t1\n' "$kind" "$target" "$backup" "$(sha256 "$target")" >> "$INSTALL_MANIFEST"
+    # El hash se calcula sobre el backup, no sobre el original: si el shell
+    # reescribe el config entre cp y sha256, el manifiesto quedaría mintiendo.
+    sum="$(sha256 "$backup")"
+    printf '%s\t%s\t%s\t%s\t1\n' "$kind" "$target" "$backup" "$sum" >> "$INSTALL_MANIFEST"
   else
     printf '%s\t%s\t-\t-\t0\n' "$kind" "$target" >> "$INSTALL_MANIFEST"
   fi
@@ -244,26 +267,57 @@ install_luma() {
   BACKUP_DIR="$INSTALL_DIR/backups"
   INSTALL_MANIFEST="$INSTALL_DIR/manifest.tsv"
 
-  if [ -e "$INSTALL_MANIFEST" ]; then
-    if [ "$(cat "$INSTALL_DIR/status" 2>/dev/null || true)" = "rolledback" ]; then
-      mv "$INSTALL_DIR" "$INSTALL_DIR.rolledback.$(date +%s).$$"
-    else
+  mkdir -p "$state"
+  if [ -d "$INSTALL_DIR" ]; then
+    local previous owner
+    previous="$(cat "$INSTALL_DIR/status" 2>/dev/null || true)"
+    owner="$(cat "$INSTALL_DIR/pid" 2>/dev/null || true)"
+    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+      die "instalación en curso (pid $owner)"
+    fi
+    if [ "$previous" = "installed" ]; then
       die "Luma ya está instalado. Usa 'luma uninstall' o 'luma rollback'."
     fi
+    if [ "$previous" = "installing" ] && [ -f "$INSTALL_MANIFEST" ]; then
+      die "instalación incompleta; usa 'luma rollback'"
+    fi
+    mv "$INSTALL_DIR" "$INSTALL_DIR.stale.$(date +%s).$$"
   fi
+
+  # mkdir es el cerrojo: dos install simultáneos no comparten backups fijos.
+  mkdir "$INSTALL_DIR" || die "no se pudo crear $INSTALL_DIR"
+  printf '%s\n' "$$" > "$INSTALL_DIR/pid"
+  printf 'installing\n' > "$INSTALL_DIR/status"
+  : > "$INSTALL_MANIFEST"
+  trap 'echo "instalación incompleta; usa luma rollback" >&2' ERR
 
   config_path="$(config_home)/luma/config.json"
   bindings_path="$HYPR_DIR/bindings.lua"
-  [ -f "$bindings_path" ] || die "no existe $bindings_path"
   mkdir -p "$BACKUP_DIR" "$HOME/.local/bin"
-  : > "$INSTALL_MANIFEST"
 
-  backup_target config "$config_path" "config.json"
-  backup_target bindings "$bindings_path" "bindings.lua"
+  backup_target config "$config_path" "config.json" 1
+  if [ -L "$bindings_path" ] && [ ! -f "$bindings_path" ]; then
+    die "symlink roto: $bindings_path"
+  fi
+  if [ -f "$bindings_path" ]; then
+    backup_target bindings "$bindings_path" "bindings.lua" 1
+  else
+    # No había bindings.lua: se crea y uninstall lo retira.
+    printf 'bindings\t%s\t-\t-\t0\n' "$bindings_path" >> "$INSTALL_MANIFEST"
+    mkdir -p "$HYPR_DIR"
+    : > "$bindings_path"
+  fi
   backup_target bin "$HOME/.local/bin/luma" "luma"
   backup_target bin "$HOME/.local/bin/luma-toggle" "luma-toggle"
   backup_target bin "$HOME/.local/bin/omarchy-menu-select" "omarchy-menu-select"
   backup_target bin "$HOME/.local/bin/omarchy-menu-input" "omarchy-menu-input"
+
+  # Los binarios primero: si el keybind se escribe y la copia falla, la tecla
+  # quedaría apuntando a un wrapper inexistente.
+  install_target "$SELF_DIR/luma" "$HOME/.local/bin/luma"
+  install_target "$SELF_DIR/luma-toggle" "$HOME/.local/bin/luma-toggle"
+  install_target "$SELF_DIR/omarchy-menu-select" "$HOME/.local/bin/omarchy-menu-select"
+  install_target "$SELF_DIR/omarchy-menu-input" "$HOME/.local/bin/omarchy-menu-input"
 
   # El bloque anterior de Luma se reemplaza, no se duplica.
   if grep -qF -- "$BIND_BEGIN" "$bindings_path"; then
@@ -272,25 +326,45 @@ install_luma() {
   {
     echo ""
     echo "$BIND_BEGIN"
-    echo 'o.rebind("SUPER + SPACE", "Luma", "luma-toggle")'
+    printf 'o.rebind("SUPER + SPACE", "Luma", "%s")\n' "$HOME/.local/bin/luma-toggle"
     echo "$BIND_END"
   } >> "$bindings_path"
 
-  install_target "$SELF_DIR/luma" "$HOME/.local/bin/luma"
-  install_target "$SELF_DIR/luma-toggle" "$HOME/.local/bin/luma-toggle"
-  install_target "$SELF_DIR/omarchy-menu-select" "$HOME/.local/bin/omarchy-menu-select"
-  install_target "$SELF_DIR/omarchy-menu-input" "$HOME/.local/bin/omarchy-menu-input"
-
   printf 'installed\n' > "$INSTALL_DIR/status"
+  rm -f "$INSTALL_DIR/pid"
+  trap - ERR
   hypr_reload
 
   echo "✓ Luma instalado"
   echo "  SUPER + SPACE -> luma-toggle"
   echo "  archivos: $HOME/.local/bin/{luma,luma-toggle,omarchy-menu-select,omarchy-menu-input}"
   echo "  deshacer: luma uninstall"
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) echo "⚠ añade $HOME/.local/bin a PATH; el atajo llama a luma-toggle" >&2 ;;
+  esac
   if command -v omarchy >/dev/null 2>&1 && ! omarchy plugin list 2>/dev/null | grep -q "$PLUGIN_ID"; then
     echo "⚠ el plugin $PLUGIN_ID no aparece en 'omarchy plugin list'" >&2
   fi
+}
+
+validate_manifest() {
+  local kind target backup hash existed
+  while IFS=$'\t' read -r kind target backup hash existed; do
+    [ -n "$target" ] || continue
+    [ -n "$existed" ] || die "manifiesto truncado en $target"
+    case "$kind" in config | bindings | bin) ;; *) die "tipo desconocido en manifiesto: $kind" ;; esac
+    case "$existed" in 0 | 1) ;; *) die "existed inválido en manifiesto: $existed" ;; esac
+    [[ "$target" == /* ]] || die "target relativo en manifiesto: $target"
+    case "$target" in */../* | */..) die "target con .. en manifiesto: $target" ;; esac
+    if [ "$existed" = "1" ]; then
+      [[ "$backup" == "$BACKUP_DIR"/* ]] || die "backup fuera de $BACKUP_DIR: $backup"
+      case "$backup" in */../* | */..) die "backup con .. en manifiesto: $backup" ;; esac
+      [ -f "$backup" ] || die "falta el backup $backup"
+      [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || die "hash inválido en manifiesto: $hash"
+      [ "$(sha256 "$backup")" = "$hash" ] || die "hash del backup no coincide: $backup"
+    fi
+  done < "$INSTALL_MANIFEST"
 }
 
 restore_install() {
@@ -302,28 +376,42 @@ restore_install() {
   local state
   state="$(state_dir)"
   INSTALL_DIR="$state/install"
+  BACKUP_DIR="$INSTALL_DIR/backups"
   INSTALL_MANIFEST="$INSTALL_DIR/manifest.tsv"
   [ -f "$INSTALL_MANIFEST" ] || die "no hay instalación de Luma que restaurar"
 
-  local removed_dir="$INSTALL_DIR/removed"
+  # Se valida todo antes de tocar un solo archivo: un manifiesto roto no puede
+  # dejar media restauración hecha.
+  validate_manifest
+
+  local removed_dir="$INSTALL_DIR/removed" removed_count=0 restore_failed=0
   mkdir -p "$removed_dir"
 
   while IFS=$'\t' read -r kind target backup hash existed; do
     [ -n "$target" ] || continue
+    if [ -e "$target" ] || [ -L "$target" ]; then
+      local name dest
+      name="$(basename "$target")"
+      removed_count=$((removed_count + 1))
+      dest="$removed_dir/${name}.$(date +%s).$$.$removed_count"
+      mv "$target" "$dest"
+    fi
+
     if [ "$existed" = "1" ]; then
-      [ -f "$backup" ] || die "falta el backup $backup"
       mkdir -p "$(dirname "$target")"
       cp -p "$backup" "$target"
-      [ "$(sha256 "$target")" = "$hash" ] || die "hash distinto al restaurar $target"
-    else
-      if [ -e "$target" ] || [ -L "$target" ]; then
-        local name dest
-        name="$(basename "$target")"
-        dest="$removed_dir/${name}.$(date +%s).$$"
-        mv "$target" "$dest"
+      if [ "$(sha256 "$target")" != "$hash" ]; then
+        echo "⚠ hash distinto al restaurar $target" >&2
+        restore_failed=1
       fi
     fi
   done < <(tac "$INSTALL_MANIFEST")
+
+  rm -f "$INSTALL_DIR/pid"
+  if [ "$restore_failed" = "1" ]; then
+    printf 'failed\n' > "$INSTALL_DIR/status"
+    die "restauración incompleta; revisa $INSTALL_DIR"
+  fi
 
   printf '%s\n' "$status_label" > "$INSTALL_DIR/status"
   hypr_reload
@@ -342,7 +430,7 @@ uninstall_luma() {
 
 rollback_luma() {
   restore_install "rolledback"
-  echo "  estado conservado; 'luma install' puede empezar de cero"
+  echo "  reinstalar: $ROOT_DIR/bin/luma install"
 }
 
 doctor() {

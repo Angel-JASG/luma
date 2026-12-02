@@ -12,9 +12,6 @@ mkdir -p "$TMP/good" "$TMP/unknown" "$TMP/slow" "$TMP/weird" "$TMP/no-shell"
 
 cat >"$TMP/good/omarchy-shell" <<'FAKE'
 #!/bin/bash
-if [[ "${1:-}" == "shell" && "${2:-}" == "listPlugins" ]]; then
-  printf '[{"id":"angel-jasg.luma","enabled":true}]\n'; exit 0
-fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "ping" ]]; then printf 'ok\n'; exit 0; fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "toggle" ]]; then printf 'ok\n'; exit 0; fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "call" ]]; then printf 'ok\n'; exit 0; fi
@@ -24,34 +21,53 @@ FAKE
 
 cat >"$TMP/unknown/omarchy-shell" <<'FAKE'
 #!/bin/bash
-if [[ "${1:-}" == "shell" && "${2:-}" == "listPlugins" ]]; then
-  printf '[{"id":"angel-jasg.luma","enabled":false}]\n'; exit 0
-fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "ping" ]]; then printf 'ok\n'; exit 0; fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "toggle" ]]; then printf 'unknown\n'; exit 0; fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "call" ]]; then printf 'unknown\n'; exit 0; fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "hide" ]]; then exit 0; fi
 exit 1
 FAKE
 
 cat >"$TMP/slow/omarchy-shell" <<'FAKE'
 #!/bin/bash
-if [[ "${1:-}" == "shell" && "${2:-}" == "listPlugins" ]]; then
-  printf '[{"id":"angel-jasg.luma","enabled":true}]\n'; exit 0
-fi
 sleep 1
 printf 'ok\n'
 FAKE
 
-mkdir -p "$TMP/weird"
 cat >"$TMP/weird/omarchy-shell" <<'FAKE'
 #!/bin/bash
-if [[ "${1:-}" == "shell" && "${2:-}" == "listPlugins" ]]; then
-  printf '[{"id":"angel-jasg.luma","enabled":true}]\n'; exit 0
-fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "ping" ]]; then printf 'ok\n'; exit 0; fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "toggle" ]]; then printf 'unknown\n'; exit 0; fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "call" ]]; then printf 'ok\n'; exit 0; fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "hide" ]]; then exit 0; fi
 exit 1
 FAKE
+
+mkdir -p "$TMP/layer"
+cat >"$TMP/layer/omarchy-shell" <<'FAKE'
+#!/bin/bash
+if [[ "${1:-}" == "shell" && "${2:-}" == "ping" ]]; then printf 'ok\n'; exit 0; fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "toggle" ]]; then printf 'unknown\n'; exit 0; fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "call" ]]; then printf 'unknown\n'; exit 0; fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "hide" ]]; then exit 0; fi
+exit 1
+FAKE
+cat >"$TMP/layer/hyprctl" <<'FAKE'
+#!/bin/bash
+printf 'Layer 1: namespace: luma\n'
+FAKE
+cat >"$TMP/layer/omarchy-menu" <<'FAKE'
+#!/bin/bash
+printf '%s\n' "$*" >> "$FALLBACK_LOG"
+FAKE
+
+# hyprctl falso: sin capa luma, salvo que el test la escriba.
+for dir in "$TMP/good" "$TMP/unknown" "$TMP/weird"; do
+  cat >"$dir/hyprctl" <<'FAKE'
+#!/bin/bash
+exit 0
+FAKE
+done
 
 for dir in "$TMP/good" "$TMP/unknown" "$TMP/slow" "$TMP/weird"; do
   cat >"$dir/omarchy-menu" <<'FAKE'
@@ -65,7 +81,7 @@ cat >"$TMP/no-shell/omarchy-menu" <<'FAKE'
 printf '%s\n' "$*" >> "$FALLBACK_LOG"
 FAKE
 
-chmod +x "$TMP"/*/omarchy-shell "$TMP"/*/omarchy-menu 2>/dev/null || true
+chmod +x "$TMP"/*/omarchy-shell "$TMP"/*/omarchy-menu "$TMP"/good/hyprctl "$TMP"/unknown/hyprctl "$TMP"/weird/hyprctl "$TMP"/layer/hyprctl 2>/dev/null || true
 
 fail=0
 check() {
@@ -90,7 +106,8 @@ check "Luma responde" "" "$(cat "$log")"
 
 # 2. El plugin devuelve unknown: se abre Omarchy.
 : >"$log"
-PATH="$TMP/unknown:$PATH" FALLBACK_LOG="$log" "$ROOT/bin/luma-toggle"
+PATH="$TMP/unknown:$PATH" FALLBACK_LOG="$log" LUMA_TOGGLE_GRACE=1 "$ROOT/bin/luma-toggle"
+sleep 1.2
 check "unknown cae a Omarchy" "toggle root" "$(cat "$log")"
 
 # 3. El shell no responde en 300 ms: se abre Omarchy.
@@ -103,12 +120,18 @@ check "timeout cae a Omarchy" "toggle root" "$(cat "$log")"
 PATH="$TMP/weird:$PATH" FALLBACK_LOG="$log" "$ROOT/bin/luma-toggle"
 check "unknown no cierra Luma" "" "$(cat "$log")"
 
-# 5. El hook de prueba fuerza el fallback sin deshabilitar el plugin.
+# 5. Luma está visible aunque ping no responda: no se abre Omarchy.
+: >"$log"
+PATH="$TMP/layer:$PATH" FALLBACK_LOG="$log" LUMA_TOGGLE_GRACE=1 "$ROOT/bin/luma-toggle"
+sleep 1.2
+check "capa luma evita el fallback" "" "$(cat "$log")"
+
+# 6. El hook de prueba fuerza el fallback sin deshabilitar el plugin.
 : >"$log"
 PATH="$TMP/good:$PATH" FALLBACK_LOG="$log" LUMA_FORCE_FALLBACK=1 "$ROOT/bin/luma-toggle"
 check "fallback forzado" "toggle root" "$(cat "$log")"
 
-# 6. Sin omarchy-shell: se abre Omarchy.
+# 7. Sin omarchy-shell: se abre Omarchy.
 : >"$log"
 PATH="$TMP/no-shell" FALLBACK_LOG="$log" "$ROOT/bin/luma-toggle"
 check "sin shell cae a Omarchy" "toggle root" "$(cat "$log")"
@@ -118,4 +141,4 @@ if ((fail > 0)); then
   exit 1
 fi
 
-echo "toggle.test.sh: 6 passed, 0 failed"
+echo "toggle.test.sh: 7 passed, 0 failed"

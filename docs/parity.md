@@ -75,6 +75,9 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
   no se aceptan rutas, `.`, `..` ni nombres que empiecen por guion.
 - La espera del CLI tiene límite (`LUMA_MENU_TIMEOUT`, 300 s por defecto) para
   que un lanzador caído no deje un script colgado.
+- `luma install` resuelve symlinks de `config.json` y `bindings.lua` sin romper el
+  enlace; en `~/.local/bin` rechaza symlinks. El atajo apunta a
+  `$HOME/.local/bin/luma-toggle`, no a un nombre en `PATH`.
 
 ## Apéndice: filas de Omarchy
 

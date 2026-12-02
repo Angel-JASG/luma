@@ -38,10 +38,10 @@ predeterminado real; en agentes, si el binario está instalado.
 
 Luma también atiende el protocolo `omarchy-menu-select` y `omarchy-menu-input`: los scripts que
 piden una lista o un texto pueden seguir llamando a esos comandos. `luma select` y `luma input`
-implementan el mismo contrato. Los shims están en `bin/`; cópialos a mano a `~/.local/bin`
-junto a `luma` o espera al instalador con rollback de la Fase 2. `install-cli` solo copia
-`bin/luma`. Si Luma no está cargado, los shims caen al binario original de Omarchy. La tabla
-completa está en [`docs/parity.md`](docs/parity.md).
+implementan el mismo contrato. Los shims están en `bin/`; `luma install` los copia a
+`~/.local/bin` junto al CLI. `install-cli` solo copia `bin/luma`. Si Luma no está cargado, los
+shims caen al binario original de Omarchy. La tabla completa está en
+[`docs/parity.md`](docs/parity.md).
 
 ## Instalación
 
@@ -52,13 +52,19 @@ omarchy restart shell
 ```
 
 `luma install` copia el CLI, `luma-toggle` y los shims a `~/.local/bin`, y toma SUPER + SPACE
-con un bloque reversible en `~/.config/hypr/bindings.lua`. El overlay no se carga al inicio
-(`keepLoaded: false`); el icono de la barra es un widget aparte y se puede quitar.
+con un bloque reversible en `~/.config/hypr/bindings.lua`. El overlay no se mantiene cargado
+(`keepLoaded: false`); se instancia al primer toggle. El icono de la barra es un widget aparte
+y se puede quitar. El atajo llama a `$HOME/.local/bin/luma-toggle`, así que `~/.local/bin` debe
+estar en `PATH`.
 
 ```bash
 luma rollback    # restaura config, keybind y archivos; conserva el estado
 luma uninstall   # restaura lo mismo y retira el estado
 ```
+
+`uninstall` y `rollback` restauran el snapshot de `config.json` y `bindings.lua` anterior a la
+instalación. Los cambios hechos después se archivan en
+`$XDG_STATE_HOME/luma/install/removed` antes de restaurar.
 
 Para desarrollarlo desde el repo, sin clonar dos veces:
 

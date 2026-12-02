@@ -26,7 +26,7 @@ run_luma() {
   XDG_CONFIG_HOME="$CONFIG_DIR" \
   XDG_STATE_HOME="$STATE_DIR" \
   XDG_DATA_HOME="$DATA_DIR" \
-  PATH="$FAKE_BIN:/usr/bin:/bin" \
+  PATH="$FAKE_BIN:$HOME_DIR/.local/bin:/usr/bin:/bin" \
   "$ROOT/bin/luma" "$@"
 }
 
@@ -62,13 +62,15 @@ config="$CONFIG_DIR/luma/config.json"
 bin_dir="$HOME_DIR/.local/bin"
 shim="$bin_dir/omarchy-menu-select"
 
-cat >"$bindings" <<'LUA'
+mkdir -p "$TMP/dotfiles"
+cat >"$TMP/dotfiles/bindings.lua" <<'LUA'
 o.bind("SUPER + SPACE", "Omarchy menu", { menu = "root" })
 o.bind("SUPER + Q", "Custom", "true")
 -- >>> luma keybind (managed by luma; remove with: luma remove-keybind)
 o.bind("ALT + SPACE", "Luma", "omarchy-shell shell toggle angel-jasg.luma")
 -- <<< luma keybind
 LUA
+ln -s "$TMP/dotfiles/bindings.lua" "$bindings"
 printf '{"theme":"graphite"}\n' >"$config"
 printf '#!/bin/bash\nprintf "shim original\\n"\n' >"$shim"
 printf '#!/bin/bash\nprintf "luma original\\n"\n' >"$bin_dir/luma"
@@ -78,13 +80,13 @@ config_hash="$(sha256_of "$config")"
 bindings_hash="$(sha256_of "$bindings")"
 
 # 1. Instalación.
-run_luma install >/tmp/luma-install.out
+run_luma install >$TMP/install.out
 check_file "instala luma" "$bin_dir/luma"
 check_file "instala luma-toggle" "$bin_dir/luma-toggle"
 check_file "instala shim select" "$shim"
 check_file "instala shim input" "$bin_dir/omarchy-menu-input"
 check "config intacto al instalar" "$config_hash" "$(sha256_of "$config")"
-check "keybind SUPER + SPACE" "si" "$(grep -q 'o.rebind("SUPER + SPACE", "Luma", "luma-toggle")' "$bindings" && echo si || echo no)"
+check "keybind SUPER + SPACE" "si" "$(grep -q 'o.rebind("SUPER + SPACE", "Luma", ".*luma-toggle")' "$bindings" && echo si || echo no)"
 check "bloque anterior reemplazado" "0" "$(grep -c 'ALT + SPACE' "$bindings" || true)"
 check_file "manifiesto" "$STATE_DIR/luma/install/manifest.tsv"
 
@@ -99,7 +101,7 @@ fi
 printf '{"theme":"glass"}\n' >"$config"
 
 # 4. Desinstalación: hash exacto y archivos previos restaurados.
-run_luma uninstall >/tmp/luma-uninstall.out
+run_luma uninstall >$TMP/uninstall.out
 check "config vuelve al hash previo" "$config_hash" "$(sha256_of "$config")"
 check "keybind vuelve al hash previo" "$bindings_hash" "$(sha256_of "$bindings")"
 check "luma original restaurado" "luma original" "$("$bin_dir/luma")"
@@ -107,22 +109,32 @@ check "shim original restaurado" "shim original" "$("$shim")"
 check_absent "luma-toggle retirado" "$bin_dir/luma-toggle"
 check_absent "shim input retirado" "$bin_dir/omarchy-menu-input"
 check_absent "estado retirado" "$STATE_DIR/luma/install"
+check "bindings sigue siendo symlink" "si" "$([[ -L "$bindings" ]] && echo si || echo no)"
 
-# 5. Desinstalar dos veces falla.
+# 5. Con Luma instalado, setup-keybind no pisa el wrapper.
+run_luma install >/dev/null
+if run_luma setup-keybind "SUPER + ALT + L" >/dev/null 2>&1; then
+  check "setup-keybind bloqueado" "1" "0"
+else
+  check "setup-keybind bloqueado" "1" "1"
+fi
+run_luma uninstall >/dev/null
+
+# 6. Desinstalar dos veces falla.
 if run_luma uninstall >/dev/null 2>&1; then
   check "segundo uninstall falla" "1" "0"
 else
   check "segundo uninstall falla" "1" "1"
 fi
 
-# 6. Rollback conserva el estado y también restaura el hash.
+# 7. Rollback conserva el estado y también restaura el hash.
 run_luma install >/dev/null
 printf '{"theme":"linear"}\n' >"$config"
-run_luma rollback >/tmp/luma-rollback.out
+run_luma rollback >$TMP/rollback.out
 check "rollback restaura config" "$config_hash" "$(sha256_of "$config")"
 check "rollback conserva estado" "si" "$([[ "$(cat "$STATE_DIR/luma/install/status")" == "rolledback" ]] && echo si || echo no)"
 
-# 7. Tras rollback, instalar de nuevo archiva el estado anterior.
+# 8. Tras rollback, instalar de nuevo archiva el estado anterior.
 run_luma install >/dev/null
 check "reinstala tras rollback" "si" "$([[ -f "$STATE_DIR/luma/install/manifest.tsv" ]] && echo si || echo no)"
 
@@ -134,4 +146,4 @@ if ((fail > 0)); then
   exit 1
 fi
 
-echo "install.test.sh: 20 passed, 0 failed"
+echo "install.test.sh: 22 passed, 0 failed"
