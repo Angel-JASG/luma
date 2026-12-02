@@ -2215,83 +2215,23 @@ Item {
     }
 
     // Sidebar
-    Column {
+    SettingsSections {
       x: Style.space(24)
       y: Style.space(64)
-      width: Style.space(190)
-      spacing: Style.space(2)
       enabled: !settingsWindow.leaving
-
-      Repeater {
-        model: root.settingsSections.length
-
-        delegate: Rectangle {
-          required property int index
-          readonly property string key: root.settingsSections[index]
-          readonly property bool active: root.settingsSection === index
-
-          width: Style.space(190)
-          height: Style.space(38)
-          radius: Math.min(Style.space(8), root.cornerRadius)
-          color: active ? Util.alpha(root.foreground, 0.16)
-            : (hover.containsMouse && settingsWindow.visible
-              ? Util.alpha(root.foreground, 0.09) : "transparent")
-
-          // Colours need ColorAnimation: a NumberAnimation on a color leaves
-          // the value parked, which is why hover looked stuck.
-          Behavior on color {
-            ColorAnimation { duration: root.motion(120); easing.type: Easing.OutCubic }
-          }
-
-          // A thin accent rail marks the section you are in, the same way the
-          // launcher marks a row.
-          Rectangle {
-            width: Math.max(1, Style.space(2))
-            height: Math.round(parent.height * 0.45)
-            radius: width / 2
-            x: Style.space(2)
-            anchors.verticalCenter: parent.verticalCenter
-            color: root.accent
-            opacity: active ? 0.9 : (hover.containsMouse ? 0.35 : 0)
-            Behavior on opacity {
-              NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
-            }
-          }
-
-          Text {
-            x: Style.space(14)
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: root.settingsGlyph(key)
-            color: active ? root.accent : root.foreground
-            opacity: active ? 1 : 0.5
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.body
-          }
-
-          Text {
-            x: Style.space(42)
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: strings.t("settings.section." + key)
-            color: active ? root.accent : root.foreground
-            opacity: active ? 1
-              : (hover.containsMouse && settingsWindow.visible ? 0.95 : 0.72)
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.body
-          }
-
-          MouseArea {
-            id: hover
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-              if (root.settingsSection === index) return
-              root.settingsSection = index
-            }
-          }
-        }
+      sections: root.settingsSections
+      current: root.settingsSection
+      glyphFor: function(key) { return root.settingsGlyph(key) }
+      labelFor: function(key) { return strings.t("settings.section." + key) }
+      foreground: root.foreground
+      accent: root.accent
+      cornerRadius: root.cornerRadius
+      hoverable: settingsWindow.visible
+      motionDuration: root.motion(120)
+      railDuration: root.motion(140)
+      onSelect: function(index) {
+        if (root.settingsSection === index) return
+        root.settingsSection = index
       }
     }
 
@@ -2401,44 +2341,17 @@ Item {
           font.pixelSize: Style.font.caption
         }
 
-        Row {
-          spacing: Style.space(8)
-
-          Repeater {
-            model: ["expand", "fixed", "off"]
-
-            delegate: Rectangle {
-              required property string modelData
-              readonly property bool active: root.config.preview === modelData
-
-              width: Style.space(110)
-              height: Style.space(32)
-              radius: Style.space(8)
-              color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
-              border.width: 1
-              border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
-
-              Text {
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: modelData
-                color: active ? root.accent : root.foreground
-                opacity: active ? 1 : 0.7
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.caption
-              }
-
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                  var config = Config.merge(JSON.stringify(root.config))
-                  config.preview = modelData
-                  root.config = config
-                  root.saveConfig()
-                }
-              }
-            }
+        SegmentedChoice {
+          options: ["expand", "fixed", "off"]
+          current: root.config.preview
+          labelFor: function(value) { return value }
+          foreground: root.foreground
+          accent: root.accent
+          onChoose: function(value) {
+            var config = Config.merge(JSON.stringify(root.config))
+            config.preview = value
+            root.config = config
+            root.saveConfig()
           }
         }
 
@@ -2451,44 +2364,19 @@ Item {
           font.pixelSize: Style.font.caption
         }
 
-        Row {
-          spacing: Style.space(8)
-
-          Repeater {
-            model: [true, false]
-
-            delegate: Rectangle {
-              required property bool modelData
-              readonly property bool active: root.focusLine === modelData
-
-              width: Style.space(110)
-              height: Style.space(32)
-              radius: Style.space(8)
-              color: active ? Util.alpha(root.accent, 0.22) : Util.alpha(root.foreground, 0.06)
-              border.width: 1
-              border.color: active ? Util.alpha(root.accent, 0.5) : Util.alpha(root.foreground, 0.10)
-
-              Text {
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: modelData ? strings.t("settings.on") : strings.t("settings.off")
-                color: active ? root.accent : root.foreground
-                opacity: active ? 1 : 0.7
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.caption
-              }
-
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                  var config = Config.merge(JSON.stringify(root.config))
-                  config.focusLine = modelData
-                  root.config = config
-                  root.saveConfig()
-                }
-              }
-            }
+        SegmentedChoice {
+          options: [true, false]
+          current: root.focusLine
+          labelFor: function(value) {
+            return strings.t(value ? "settings.on" : "settings.off")
+          }
+          foreground: root.foreground
+          accent: root.accent
+          onChoose: function(value) {
+            var config = Config.merge(JSON.stringify(root.config))
+            config.focusLine = value
+            root.config = config
+            root.saveConfig()
           }
         }
       }

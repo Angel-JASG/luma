@@ -8,7 +8,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `Luma.qml`: entrada `menu`/`overlay`. Contiene el launcher **y** la ventana de Ajustes
   (segundo `WlrLayershell`, namespace `luma-settings`). Son ~2800 líneas: no lo dividas sin motivo.
 - `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
-- `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`).
+- `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`,
+  `ThemeCard`, `SettingsSections`, `SegmentedChoice`).
 - `core/*.js`: lógica pura, sin QML. Es lo único testeable fuera del shell.
 - `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no compila.
   También implementa `select`/`input`, `install`/`uninstall`/`rollback` y los shims
