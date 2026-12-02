@@ -128,10 +128,10 @@ JSON de stdout.
 
 ## Límites y seguridad
 
-- El aislamiento es el modelo de permisos de Node más un namespace de red de
-  `bwrap`: sin `--allow-child-process` no hay procesos, sin `--allow-fs-write`
-  no hay escritura y sin red en el namespace no hay salida, ni siquiera con
-  `process` o `node:http`.
+- El aislamiento es el modelo de permisos de Node más namespaces de red y PID
+  de `bwrap`: sin `--allow-child-process` no hay procesos, sin
+  `--allow-fs-write` no hay escritura y sin red en el namespace no hay salida,
+  ni siquiera con `process` o `node:http`.
 - Todas las extensiones requieren `bwrap`. Si no está, se rechazan: sin
   namespace de red no se puede prometer que `files` no exfiltre. No es un
   contenedor completo del sistema; instala extensiones que hayas revisado.

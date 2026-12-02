@@ -155,7 +155,7 @@ async function runRunner(mode, directory, payload, manifest) {
   let command
   if (BWRAP) {
     const wrap = [
-      BWRAP, "--unshare-net", "--die-with-parent",
+      BWRAP, "--unshare-net", "--unshare-pid", "--die-with-parent",
       "--ro-bind", "/usr", "/usr",
       "--ro-bind", "/lib", "/lib",
       "--ro-bind", "/lib64", "/lib64",
