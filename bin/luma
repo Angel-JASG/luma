@@ -229,17 +229,57 @@ menu_fallback() {
   shift
   local bin="$OMARCHY_MENU_BIN/$tool"
   [ -x "$bin" ] || die "no existe $bin"
+
+  # Si el fallback apunta al propio shim, exec se llamaría a sí mismo para
+  # siempre. El valor por defecto es seguro; una variable de entorno no.
+  local self="$SELF_DIR/$tool"
+  if [ -e "$self" ] && [ "$(readlink -f "$bin")" = "$(readlink -f "$self")" ]; then
+    die "fallback recursivo: $bin"
+  fi
+
   exec "$bin" "$@"
 }
 
 luma_menu_available() {
   command -v omarchy-shell >/dev/null 2>&1 || return 1
   command -v jq >/dev/null 2>&1 || return 1
-  omarchy-shell "$PLUGIN_ID" ping >/dev/null 2>&1
+  omarchy-shell shell call "$PLUGIN_ID" ping "" >/dev/null 2>&1
 }
 
 json_list() {
   jq -n --args '$ARGS.positional' -- "$@"
+}
+
+menu_runtime_dir() {
+  local root="${XDG_RUNTIME_DIR:-/tmp}"
+  [[ $root == /* ]] || root="/tmp"
+  mktemp -d "$root/luma-menu-XXXXXX"
+}
+
+menu_timeout() {
+  local value="${LUMA_MENU_TIMEOUT:-300}"
+  [[ $value =~ ^[0-9]+$ ]] || value=300
+  printf '%s' "$value"
+}
+
+cleanup_menu_dir() {
+  local dir="${1:-}"
+  [ -n "$dir" ] || return 0
+  rm -f "$dir/selection" "$dir/done" 2>/dev/null || true
+  rmdir "$dir" 2>/dev/null || true
+}
+
+wait_for_done() {
+  local file="$1" timeout deadline
+  timeout=$(menu_timeout)
+  deadline=$((SECONDS + timeout))
+  while [[ ! -e $file ]]; do
+    if (( SECONDS >= deadline )); then
+      return 1
+    fi
+    sleep 0.05
+  done
+  return 0
 }
 
 menu_select() {
@@ -319,10 +359,13 @@ menu_select() {
   [[ -z "$menu_maxheight" || "$menu_maxheight" =~ ^[0-9]+$ ]] || die "select: --maxheight debe ser un entero"
 
   local selection_file done_file payload multiple_json
-  selection_file=$(mktemp)
-  done_file=$(mktemp)
-  rm -f "$done_file"
-  trap 'rm -f "${selection_file:-}" "${done_file:-}"' EXIT
+  runtime_dir=$(menu_runtime_dir)
+  chmod 700 "$runtime_dir"
+  selection_file="$runtime_dir/selection"
+  done_file="$runtime_dir/done"
+  : >"$selection_file"
+  chmod 600 "$selection_file"
+  trap 'cleanup_menu_dir "${runtime_dir:-}"' EXIT
 
   multiple_json=false
   if (( multiple == 1 )); then
@@ -351,13 +394,15 @@ menu_select() {
     || die "select: no se pudo construir el payload"
 
   if ! omarchy-shell shell summon "$PLUGIN_ID" "$payload" >/dev/null 2>&1; then
-    rm -f "$selection_file" "$done_file"
+    cleanup_menu_dir "$runtime_dir"
     menu_fallback omarchy-menu-select "${original[@]}"
   fi
 
-  while [[ ! -e $done_file ]]; do
-    sleep 0.05
-  done
+  if ! wait_for_done "$done_file"; then
+    omarchy-shell -q shell hide "$PLUGIN_ID" >/dev/null 2>&1 || true
+    cleanup_menu_dir "$runtime_dir"
+    die "select: Luma no respondió en $(menu_timeout)s"
+  fi
 
   if [[ -s $selection_file ]]; then
     cat "$selection_file"
@@ -393,10 +438,13 @@ menu_input() {
   [[ -z "$menu_width" || "$menu_width" =~ ^[0-9]+$ ]] || die "input: --width debe ser un entero"
 
   local selection_file done_file payload
-  selection_file=$(mktemp)
-  done_file=$(mktemp)
-  rm -f "$done_file"
-  trap 'rm -f "${selection_file:-}" "${done_file:-}"' EXIT
+  runtime_dir=$(menu_runtime_dir)
+  chmod 700 "$runtime_dir"
+  selection_file="$runtime_dir/selection"
+  done_file="$runtime_dir/done"
+  : >"$selection_file"
+  chmod 600 "$selection_file"
+  trap 'cleanup_menu_dir "${runtime_dir:-}"' EXIT
 
   payload=$(jq -n \
     --arg prompt "$prompt" \
@@ -411,13 +459,15 @@ menu_input() {
     || die "input: no se pudo construir el payload"
 
   if ! omarchy-shell shell summon "$PLUGIN_ID" "$payload" >/dev/null 2>&1; then
-    rm -f "$selection_file" "$done_file"
+    cleanup_menu_dir "$runtime_dir"
     menu_fallback omarchy-menu-input "${original[@]}"
   fi
 
-  while [[ ! -e $done_file ]]; do
-    sleep 0.05
-  done
+  if ! wait_for_done "$done_file"; then
+    omarchy-shell -q shell hide "$PLUGIN_ID" >/dev/null 2>&1 || true
+    cleanup_menu_dir "$runtime_dir"
+    die "input: Luma no respondió en $(menu_timeout)s"
+  fi
 
   if [[ -s $selection_file ]]; then
     cat "$selection_file"

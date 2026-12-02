@@ -39,13 +39,15 @@ test("alternar mantiene el orden de los valores elegidos", () => {
   eq(Dmenu.toggle(null, "a"), ["a"])
 })
 
-test("solo se aceptan rutas absolutas y sin control", () => {
-  eq(Dmenu.filePath("/tmp/x"), "/tmp/x")
-  eq(Dmenu.filePath(""), "")
-  eq(Dmenu.filePath("tmp/x"), "")
-  eq(Dmenu.filePath("/tmp/a\nb"), "")
-  eq(Dmenu.filePath("/tmp/a\u0000b"), "")
-  eq(Dmenu.filePath(5), "")
+test("solo se aceptan las rutas privadas del protocolo", () => {
+  const prefix = "/run/user/1000/luma-menu-"
+  eq(Dmenu.filePath(prefix + "abc123/selection", prefix), prefix + "abc123/selection")
+  eq(Dmenu.filePath(prefix + "abc123/done", prefix), prefix + "abc123/done")
+  eq(Dmenu.filePath("/tmp/tmp.x/selection", prefix), "")
+  eq(Dmenu.filePath(prefix + "abc123/../.bashrc", prefix), "")
+  eq(Dmenu.filePath(prefix + "abc123/otro", prefix), "")
+  eq(Dmenu.filePath("", prefix), "")
+  eq(Dmenu.filePath(prefix + "abc123/selection", ""), "")
 })
 
 test("onChange es un argv de textos, no una cadena de shell", () => {

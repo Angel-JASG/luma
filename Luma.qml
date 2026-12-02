@@ -24,6 +24,7 @@ import "core/Units.js" as Units
 import "core/Timezones.js" as Timezones
 import "core/Quicklinks.js" as Quicklinks
 import "core/Dmenu.js" as Dmenu
+import "core/Agents.js" as Agents
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -92,7 +93,6 @@ Item {
   property bool dmenuMultiple: false
   property var dmenuSelected: []
   property var dmenuOnChange: []
-  property string dmenuChangeKey: ""
   property string dmenuSelectionPath: ""
   property string dmenuDonePath: ""
   property var dmenuSaved: []
@@ -204,6 +204,14 @@ Item {
     : (Quickshell.env("XDG_CACHE_HOME") && /^\//.test(Quickshell.env("XDG_CACHE_HOME"))
       ? Quickshell.env("XDG_CACHE_HOME") : (Quickshell.env("HOME") + "/.cache")) + "/luma"
 
+  // Directorio privado que crea `luma select/input` (0700). El payload no
+  // decide la ruta: solo puede nombrar selection o done dentro de este prefijo.
+  readonly property string runtimeRoot: {
+    var dir = Quickshell.env("XDG_RUNTIME_DIR")
+    return dir && dir.length > 0 && dir.charAt(0) === "/" ? dir : "/tmp"
+  }
+  readonly property string menuDirPrefix: root.runtimeRoot + "/luma-menu-"
+
   readonly property real converted: {
     if (root.intent.kind !== "currency") return NaN
     var rate = Number(root.rates[root.intent.to])
@@ -305,6 +313,9 @@ Item {
     root.currentHour = new Date().getHours()
     root.selectedIndex = 0
     root.query = ""
+    // Una petición dmenu anterior no puede quedar esperando para siempre: se
+    // marca como cancelada antes de reemplazar el estado.
+    if (root.dmenuActive && root.dmenuDonePath.length > 0) dmenuDoneFile.setText("\n")
     root.dmenuActive = false
     root.dmenuMode = "select"
     root.dmenuPrompt = ""
@@ -312,7 +323,6 @@ Item {
     root.dmenuMultiple = false
     root.dmenuSelected = []
     root.dmenuOnChange = []
-    root.dmenuChangeKey = ""
     root.dmenuSelectionPath = ""
     root.dmenuDonePath = ""
     root.dmenuSaved = []
@@ -384,9 +394,13 @@ Item {
     root.opened = false
     root.closing = false
     root.dmenuActive = false
+    root.dmenuMode = "select"
+    root.dmenuPrompt = ""
     root.dmenuOptions = []
+    root.dmenuMultiple = false
     root.dmenuSelected = []
     root.dmenuOnChange = []
+    root.dmenuSaved = []
     root.dmenuSelectionPath = ""
     root.dmenuDonePath = ""
     root.query = ""
@@ -428,10 +442,12 @@ Item {
     root.dmenuPrompt = String(payload.prompt || fallback)
     root.dmenuOptions = Array.isArray(payload.options) ? payload.options : []
     root.dmenuMultiple = root.dmenuMode === "select" && payload.multiple === true
-    root.dmenuOnChange = Dmenu.argv(payload.onChange)
-    root.dmenuChangeKey = String(payload.changeKey || JSON.stringify(root.dmenuOnChange))
-    root.dmenuSelectionPath = Dmenu.filePath(payload.selectionFile)
-    root.dmenuDonePath = Dmenu.filePath(payload.doneFile)
+    root.dmenuSelectionPath = Dmenu.filePath(payload.selectionFile, root.menuDirPrefix)
+    root.dmenuDonePath = Dmenu.filePath(payload.doneFile, root.menuDirPrefix)
+    // onChange solo se acepta dentro de una petición con archivos válidos: el
+    // resto de payloads no puede ejecutar nada.
+    root.dmenuOnChange = root.dmenuSelectionPath.length > 0 && root.dmenuDonePath.length > 0
+      ? Dmenu.argv(payload.onChange) : []
     root.dmenuSelected = Dmenu.selected(root.dmenuOptions,
       Array.isArray(payload.selected) ? payload.selected : [],
       root.dmenuOnChange.length > 0)
@@ -449,7 +465,7 @@ Item {
     }
 
     var rows = []
-    if (root.dmenuMultiple && root.dmenuOnChange.length === 0) {
+    if (root.dmenuMultiple) {
       rows.push({
         kind: "dmenu", id: "dmenu:apply", name: strings.t("dmenu.apply"),
         subtext: strings.t("dmenu.selectedCount").replace("%1", String(root.dmenuSelected.length)),
@@ -490,10 +506,11 @@ Item {
         root.dmenuFinish(Dmenu.selection(Dmenu.selected(root.dmenuOptions, root.dmenuSelected, true)))
         return
       }
+      var previous = root.dmenuSelected.slice()
       var next = Dmenu.toggle(root.dmenuSelected, row.value)
       if (root.dmenuOnChange.length > 0) {
         root.dmenuSelected = next
-        root.dmenuSaved = next
+        root.dmenuSaved = previous
         dmenuChangeProc.enqueue(next)
       } else {
         root.dmenuSelected = next
@@ -530,17 +547,11 @@ Item {
 
   function agentBinary(agent) {
     var binary = agent === "default" ? String(root.defaultAgent || "").trim() : String(agent || "")
-    // El binario se ejecuta por argv: no admite rutas, espacios ni claves de
-    // prototipo. Un valor raro en el archivo de Omarchy se ignora.
-    return /^[A-Za-z0-9._+-]+$/.test(binary) ? binary : ""
+    return Agents.binary(binary)
   }
 
   function agentArgv(agent, prompt) {
-    var binary = root.agentBinary(agent)
-    if (binary.length === 0) return []
-    // OpenCode no acepta el prompt como directorio: usa su bandera explícita.
-    if (binary === "opencode") return ["omarchy-launch-terminal", binary, "--prompt", String(prompt)]
-    return ["omarchy-launch-terminal", binary, String(prompt)]
+    return Agents.argv(root.agentBinary(agent), prompt)
   }
 
   function probeAgent(agent) {
@@ -551,7 +562,6 @@ Item {
     for (var key in root.agentInstalled) next[key] = root.agentInstalled[key]
     next[binary] = null
     root.agentInstalled = next
-    agentProbe.target = binary
     agentProbe.queried = binary
     agentProbe.command = ["which", binary]
     agentProbe.running = true
@@ -1675,9 +1685,8 @@ Item {
 
   Process {
     id: agentProbe
-    property string target: ""
     property string queried: ""
-    command: target.length > 0 ? ["which", target] : []
+    command: []
     running: false
     stdout: StdioCollector { id: agentOut; waitForEnd: true }
     onExited: function(code) {

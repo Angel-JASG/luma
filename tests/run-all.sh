@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 echo "· lógica pura"
 node tests/greeting.test.js
 node tests/apps.test.js
+node tests/agents.test.js
 node tests/locale.test.js
 node tests/calc.test.js
 node tests/router.test.js
@@ -29,7 +30,8 @@ node tests/borderpath.test.js
 bash tests/cli.test.sh
 
 echo
-echo "· contrato del plugin"omarchy plugin validate .
+echo "· contrato del plugin"
+omarchy plugin validate .
 
 echo
 echo "· atajo y blur (sólo lectura)"

@@ -24,15 +24,15 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | Función | Estado | Decisión |
 |---|---|---|
 | `select` simple | Cubierto | Devuelve etiqueta y subtexto; el icono no vuelve |
-| `select` múltiple con Apply | Cubierto | Devuelve un array JSON en orden de opciones |
-| `select` múltiple con `onChange` | Cubierto | Ejecuta un argv y acepta un array JSON de vuelta |
+| `select` múltiple con Apply | Cubierto | Devuelve un array JSON en orden de selección |
+| `select` múltiple con `onChange` | Cubierto | Ejecuta un argv y acepta un array JSON de vuelta; Apply sigue visible |
 | `selected` inicial | Cubierto | Se filtra contra las opciones y se conserva el orden |
 | `prompt` | Cubierto | Se muestra como placeholder del campo |
 | Opciones con icono y subtexto | Cubierto | Se separan por tabuladores como en Omarchy |
-| `selectionFile` y `doneFile` | Cubierto | Se escriben en la ruta absoluta que indique el llamador |
-| Cancelar con Esc | Cubierto | Escribe `doneFile` vacío y desbloquea al script |
+| `selectionFile` y `doneFile` | Cubierto | Solo dentro de `luma-menu-<token>/` con archivos `selection` y `done` |
+| Cancelar con Esc | Cubierto | Escribe `doneFile` y desbloquea al script |
 | `width` y `maxHeight` | Aplazado | Luma conserva su ancho de tarjeta; no cambia el layout por payload |
-| Scripts existentes | Parcial | Shims listos en `bin/`; `luma install` los copia a `~/.local/bin` en la Fase 2 |
+| Scripts existentes | Parcial | Shims listos en `bin/`; el instalador con rollback llega en la Fase 2 |
 
 ## Matriz de funciones
 
@@ -63,6 +63,18 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 - `iconFont` y `title`: se conserva el icono por defecto y la etiqueta.
   No cambian la función de la fila.
 - `width` y `maxHeight` del protocolo dmenu: aplazados por cosmética.
+
+## Notas de seguridad
+
+- `selectionFile` y `doneFile` no pueden ser rutas arbitrarias: `luma select/input`
+  crea un directorio `0700` con `mktemp -d` y Luma solo acepta los archivos
+  `selection` y `done` dentro de ese prefijo.
+- `onChange` ejecuta un argv del script llamador, igual que el protocolo de
+  Omarchy. No hay shell; se asume que el script es local y de confianza.
+- Los binarios de agente se validan contra `[A-Za-z0-9][A-Za-z0-9._+-]*`;
+  no se aceptan rutas, `.`, `..` ni nombres que empiecen por guion.
+- La espera del CLI tiene límite (`LUMA_MENU_TIMEOUT`, 300 s por defecto) para
+  que un lanzador caído no deje un script colgado.
 
 ## Apéndice: filas de Omarchy
 

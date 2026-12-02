@@ -29,7 +29,8 @@ omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carga real
 ```
 
-- No hay `qmllint` ni `shellcheck` en el sistema: el QML se verifica cargándolo y leyendo el journal.
+- `qmllint` no está en `PATH`; `scripts/check.sh` usa `/usr/lib/qt6/bin/qmllint` si existe.
+  `shellcheck` no está: el CLI se valida con `bash -n`. La carga real se confirma en el journal.
 - `run-all.sh` exige `omarchy` en `PATH`. Al añadir un `tests/*.test.js`, regístralo ahí a mano.
 - `tests/menu.test.js` no está en `run-all.sh`: prueba `core/Menu.js`, legado que el QML ya no usa.
 - Los tests evalúan `core/*.js` en un `vm` de node. Mantén esos módulos sin imports QML y con

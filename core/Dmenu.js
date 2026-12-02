@@ -73,14 +73,24 @@ function toggle(values, candidate) {
   return list
 }
 
-// Los archivos del protocolo los crea el llamador con mktemp. Solo se aceptan
-// rutas absolutas: una ruta relativa o vacía dejaría el resultado en el
-// directorio de trabajo del shell.
-function filePath(candidate) {
+// Los archivos del protocolo los crea `luma select/input` en un directorio
+// privado con un token aleatorio. Solo se acepta esa forma exacta:
+// <prefijo><token>/selection y <prefijo><token>/done. Así un payload no puede
+// pedir que se escriba en ~/.bashrc ni en un archivo cualquiera.
+function filePath(candidate, prefix) {
   if (typeof candidate !== "string") return ""
   if (candidate.length === 0 || candidate.charAt(0) !== "/") return ""
   if (candidate.indexOf("\u0000") !== -1) return ""
   if (candidate.indexOf("\n") !== -1 || candidate.indexOf("\r") !== -1) return ""
+  if (typeof prefix !== "string" || prefix.length === 0) return ""
+  if (candidate.indexOf(prefix) !== 0) return ""
+
+  var rest = candidate.slice(prefix.length)
+  var parts = rest.split("/")
+  if (parts.length !== 2) return ""
+  if (!/^[A-Za-z0-9]+$/.test(parts[0])) return ""
+  if (parts[1] !== "selection" && parts[1] !== "done") return ""
+
   return candidate
 }
 

@@ -8,15 +8,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/good" "$TMP/bad" "$TMP/original"
+mkdir -p "$TMP/good" "$TMP/bad" "$TMP/silent" "$TMP/original"
 
 cat >"$TMP/good/omarchy-shell" <<'FAKE'
 #!/bin/bash
 set -euo pipefail
-if [[ "${1:-}" == "angel-jasg.luma" && "${2:-}" == "ping" ]]; then
+if [[ "${1:-}" == "shell" && "${2:-}" == "call" && "${3:-}" == "angel-jasg.luma" && "${4:-}" == "ping" ]]; then
   exit 0
 fi
-if [[ "${1:-}" == "-q" && "${2:-}" == "angel-jasg.luma" && "${3:-}" == "ping" ]]; then
+if [[ "${1:-}" == "angel-jasg.luma" && "${2:-}" == "ping" ]]; then
   exit 0
 fi
 if [[ "${1:-}" == "shell" && "${2:-}" == "summon" ]]; then
@@ -40,6 +40,21 @@ cat >"$TMP/bad/omarchy-shell" <<'FAKE'
 exit 1
 FAKE
 
+cat >"$TMP/silent/omarchy-shell" <<'FAKE'
+#!/bin/bash
+set -euo pipefail
+if [[ "${1:-}" == "shell" && "${2:-}" == "call" && "${3:-}" == "angel-jasg.luma" && "${4:-}" == "ping" ]]; then
+  exit 0
+fi
+if [[ "${1:-}" == "angel-jasg.luma" && "${2:-}" == "ping" ]]; then
+  exit 0
+fi
+if [[ "${1:-}" == "shell" && "${2:-}" == "summon" ]]; then
+  exit 0
+fi
+exit 1
+FAKE
+
 cat >"$TMP/original/omarchy-menu-select" <<'FAKE'
 #!/bin/bash
 printf 'fallback:%s\n' "$*"
@@ -50,7 +65,7 @@ cat >"$TMP/original/omarchy-menu-input" <<'FAKE'
 printf 'fallback-input:%s\n' "$*"
 FAKE
 
-chmod +x "$TMP/good/omarchy-shell" "$TMP/bad/omarchy-shell" \
+chmod +x "$TMP/good/omarchy-shell" "$TMP/bad/omarchy-shell" "$TMP/silent/omarchy-shell" \
   "$TMP/original/omarchy-menu-select" "$TMP/original/omarchy-menu-input"
 
 fail=0
@@ -76,6 +91,8 @@ check "payload de select" "select|Elige|2|false" \
   "$(jq -r '[.mode, .prompt, (.options | length), .multiple] | join("|")' "$payload")"
 check "opción con tabuladores intacta" "Uno,I	Dos	Segundo" \
   "$(jq -r '.options | join(",")' "$payload")"
+check "selectionFile vive en el directorio privado" "true" \
+  "$(jq -r '.selectionFile | test("/luma-menu-[A-Za-z0-9]+/selection$")' "$payload")"
 
 # 2. Selección múltiple con selected, onChange, changeKey y medidas.
 actual="$(PATH="$TMP/good:$PATH" LUMA_CAPTURE="$payload" \
@@ -105,9 +122,27 @@ actual="$(PATH="$TMP/good:$PATH" LUMA_CAPTURE="$payload" \
   "$ROOT/bin/omarchy-menu-select" "Elige" "Uno")"
 check "shim de select" $'Dos\tSegundo' "$actual"
 
+# 6. Si Luma acepta el payload pero nunca escribe doneFile, el CLI no se cuelga.
+set +e
+message="$(PATH="$TMP/silent:$PATH" LUMA_MENU_TIMEOUT=0 \
+  "$ROOT/bin/luma" select "Elige" "Uno" 2>&1)"
+code=$?
+set -e
+check "timeout de Luma" "1" "$code"
+check "mensaje de timeout" "si" "$([[ "$message" == *"no respondió"* ]] && echo si || echo no)"
+
+# 7. Un fallback que apunta al propio shim se detecta y no recursa.
+set +e
+message="$(PATH="$TMP/bad:$PATH" OMARCHY_MENU_BIN="$ROOT/bin" \
+  "$ROOT/bin/luma" select "Elige" "Uno" 2>&1)"
+code=$?
+set -e
+check "fallback recursivo" "1" "$code"
+check "mensaje de recursión" "si" "$([[ "$message" == *"recursivo"* ]] && echo si || echo no)"
+
 if ((fail > 0)); then
   echo "cli.test.sh: $fail failed"
   exit 1
 fi
 
-echo "cli.test.sh: 10 passed, 0 failed"
+echo "cli.test.sh: 15 passed, 0 failed"

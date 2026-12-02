@@ -30,6 +30,24 @@ while IFS= read -r file; do
   fi
 done < <(find core tests scripts -name '*.js' -type f 2>/dev/null | sort)
 
+step "sintaxis de QML"
+qml_lint="$(command -v qmllint 2>/dev/null || true)"
+if [ -z "$qml_lint" ] && [ -x /usr/lib/qt6/bin/qmllint ]; then
+  qml_lint=/usr/lib/qt6/bin/qmllint
+fi
+if [ -n "$qml_lint" ]; then
+  omarchy_shell="${OMARCHY_PATH:-/usr/share/omarchy}/shell"
+  if "$qml_lint" -I "$omarchy_shell" -I /usr/lib/qt6/qml \
+    Luma.qml Widget.qml Strings.qml ui/*.qml >/tmp/luma-check-qml 2>&1; then
+    ok "qmllint"
+  else
+    bad "qmllint"
+    tail -40 /tmp/luma-check-qml
+  fi
+else
+  warn "qmllint no está instalado; se omite la sintaxis QML"
+fi
+
 step "JSON válido"
 for file in manifest.json docs/config.example.json i18n/*.json; do
   [ -f "$file" ] || continue
