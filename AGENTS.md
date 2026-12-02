@@ -9,7 +9,7 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   (segundo `WlrLayershell`, namespace `luma-settings`). Son ~2800 líneas: no lo dividas sin motivo.
 - `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`,
-  `ThemeCard`, `SettingsSections`, `SegmentedChoice`).
+  `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`).
 - `core/*.js`: lógica pura, sin QML. Es lo único testeable fuera del shell.
 - `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no compila.
   También implementa `select`/`input`, `install`/`uninstall`/`rollback` y los shims

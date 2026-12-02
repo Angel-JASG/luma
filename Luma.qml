@@ -2395,52 +2395,21 @@ Item {
         Repeater {
           model: Config.FEATURES
 
-          delegate: Row {
+          delegate: FeatureRow {
             required property string modelData
-            readonly property bool on: Config.enabled(root.config, modelData)
 
-            width: settingsContent.width
-            height: Style.space(38)
-            spacing: Style.space(10)
-
-            Text {
-              width: settingsContent.width - Style.space(80)
-              anchors.verticalCenter: parent.verticalCenter
-              textFormat: Text.PlainText
-              text: strings.t("settings.feature." + modelData)
-              color: root.foreground
-              opacity: 0.92
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.body
-            }
-
-            Rectangle {
-              width: Style.space(52)
-              height: Style.space(24)
-              radius: height / 2
-              color: parent.on ? Util.alpha(root.accent, 0.55) : Util.alpha(root.foreground, 0.12)
-
-              Rectangle {
-                width: Style.space(18)
-                height: width
-                radius: width / 2
-                y: Style.space(3)
-                x: parent.parent.on ? parent.width - width - Style.space(3) : Style.space(3)
-                color: root.foreground
-
-                Behavior on x { NumberAnimation { duration: root.motion(120) } }
-              }
-
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                  var config = Config.merge(JSON.stringify(root.config))
-                  config.features[parent.parent.modelData] = !parent.parent.on
-                  root.config = config
-                  root.saveConfig()
-                }
-              }
+            featureId: modelData
+            checked: Config.enabled(root.config, modelData)
+            label: strings.t("settings.feature." + modelData)
+            rowWidth: settingsContent.width
+            foreground: root.foreground
+            accent: root.accent
+            motionDuration: root.motion(120)
+            onToggle: function(featureId) {
+              var config = Config.merge(JSON.stringify(root.config))
+              config.features[featureId] = !Config.enabled(root.config, featureId)
+              root.config = config
+              root.saveConfig()
             }
           }
         }
