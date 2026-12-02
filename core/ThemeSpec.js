@@ -4,8 +4,8 @@
 
 var API_VERSION = 1
 var ID = /^[a-z0-9][a-z0-9._-]*$/
-var COLOR = /^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\(.+\))$/
-var SHADER = /^shaders\/[A-Za-z0-9._/-]+\.frag$/
+var COLOR = /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\(.+\))$/
+var SHADER = /^shaders\/(?!.*\.\.)[A-Za-z0-9._/-]+\.frag$/
 var PART_NAMES = ["panel", "row", "row.selected", "preview", "settings"]
 var ENTRANCE = ["fade", "rise", "scale", "fall", "shrink", "none"]
 var BORDER_STYLES = ["hairline", "soft", "double", "none"]
@@ -72,6 +72,8 @@ function validate(spec) {
   }
 
   if (!isObject(spec.palette)) return fail("palette es obligatorio")
+  var paletteUnknown = rejectUnknown(spec.palette, ["canvas", "ink", "accent", "muted", "selection", "danger"], "palette")
+  if (paletteUnknown) return fail(paletteUnknown)
   var requiredColors = ["canvas", "ink", "accent"]
   for (var c = 0; c < requiredColors.length; c++) {
     var name = requiredColors[c]
@@ -100,6 +102,8 @@ function validate(spec) {
 
   if (spec.geometry !== undefined) {
     if (!isObject(spec.geometry)) return fail("geometry debe ser un objeto")
+    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing"], "geometry")
+    if (geometryUnknown) return fail(geometryUnknown)
     var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32] }
     for (var g in ranges) {
       if (spec.geometry[g] !== undefined && !inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))
@@ -135,6 +139,7 @@ function validate(spec) {
         if (part.border.style !== undefined && BORDER_STYLES.indexOf(part.border.style) === -1)
           return fail("parts." + partName + ".border.style inválido")
         if (part.border.glow !== undefined) {
+          if (partName !== "panel") return fail("parts." + partName + ".border.glow solo se permite en panel")
           if (!isObject(part.border.glow)) return fail("parts." + partName + ".border.glow debe ser un objeto")
           var glowUnknown = rejectUnknown(part.border.glow, GLOW_KEYS, "parts." + partName + ".border.glow")
           if (glowUnknown) return fail(glowUnknown)
@@ -188,6 +193,8 @@ function validate(spec) {
 
   if (spec.transitions !== undefined) {
     if (!isObject(spec.transitions)) return fail("transitions debe ser un objeto")
+    var transitionsUnknown = rejectUnknown(spec.transitions, ["surface", "row"], "transitions")
+    if (transitionsUnknown) return fail(transitionsUnknown)
     if (spec.transitions.surface !== undefined && !inRange(spec.transitions.surface, 0, 1000))
       return fail("transitions.surface fuera de rango")
     if (spec.transitions.row !== undefined && !inRange(spec.transitions.row, 0, 1000))
@@ -323,15 +330,18 @@ function resolveInner(spec, builtIns, Color) {
   theme.inkTint = palette.ink
   theme.inkMix = 1
   theme.accentTint = palette.accent
-  theme.fieldAlpha = rowBg ? Color.alpha(rowBg) : base.fieldAlpha
-  theme.fieldBorderAlpha = rowBorder.color ? Color.alpha(rowBorder.color) : base.fieldBorderAlpha
-  theme.rowAlpha = rowBg ? Color.alpha(rowBg) : base.rowAlpha
+  theme.fieldAlpha = base.fieldAlpha
+  theme.fieldBorderAlpha = base.fieldBorderAlpha
+  theme.rowAlpha = base.rowAlpha
   theme.rowBorderAlpha = rowBorder.color ? Color.alpha(rowBorder.color) : base.rowBorderAlpha
   theme.borderAlpha = panelBorder.color ? Color.alpha(panelBorder.color) : base.borderAlpha
   theme.borderStyle = panelBorder.style || base.borderStyle
   theme.borderWidth = panelBorder.width !== undefined ? panelBorder.width : base.borderWidth
+  theme.borderInset = panelBorder.inset !== undefined ? panelBorder.inset : 0
   theme.rowRadius = geometry.rowRadius !== undefined ? geometry.rowRadius : base.rowRadius
   theme.radius = geometry.radius !== undefined ? geometry.radius : base.radius
+  theme.spacing = geometry.spacing
+  theme.inset = geometry.inset
   theme.rowText = selected.text && Color.equals(selected.text, palette.accent) ? "accent" : "foreground"
   theme.rimTint = panelBorder.glow && panelBorder.glow.color
     ? panelBorder.glow.color : (panelBorder.color || base.rimTint)
@@ -349,6 +359,7 @@ function resolveInner(spec, builtIns, Color) {
   }
   if (transitions.surface !== undefined) theme.exitMs = transitions.surface
   else if (animations.duration !== undefined) theme.exitMs = animations.duration
+  if (transitions.row !== undefined && animations.selection === undefined) theme.selectionMs = transitions.row
   if (transitions.row !== undefined) theme.transitionRow = transitions.row
 
   theme.typography = { family: "sans", size: 15, rowSize: 14, lineHeight: 1.25 }

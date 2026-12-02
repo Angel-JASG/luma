@@ -94,10 +94,10 @@ function validateFile(file) {
 
 function main(argv) {
   let files = []
+  const userRoot = configHome() ? path.join(configHome(), "luma", "themes") : ""
   if (argv.indexOf("--all") !== -1) {
-    const user = configHome()
     files = themeFiles(path.join(ROOT, "themes"))
-      .concat(themeFiles(user ? path.join(user, "luma", "themes") : ""))
+      .concat(themeFiles(userRoot))
   } else {
     files = argv.filter(arg => arg !== "--all")
   }
@@ -108,7 +108,7 @@ function main(argv) {
   }
 
   let failed = 0
-  const ids = {}
+  const winners = {}
   for (const file of files) {
     const result = validateFile(file)
     if (!result.ok) {
@@ -116,21 +116,32 @@ function main(argv) {
       failed++
       continue
     }
-    if (ids[result.id]) {
-      console.error("FAIL " + path.relative(ROOT, file) + ": id duplicado " + result.id
-        + " (también en " + path.relative(ROOT, ids[result.id]) + ")")
-      failed++
-      continue
+    const isUser = userRoot && (file === userRoot || file.startsWith(userRoot + path.sep))
+    if (winners[result.id]) {
+      const current = winners[result.id]
+      if (isUser && !current.user) {
+        console.log("nota " + result.id + ": el tema de usuario reemplaza al del repo")
+        winners[result.id] = { file: file, user: true }
+      } else if (!isUser && current.user) {
+        console.log("nota " + result.id + ": se conserva el tema de usuario")
+      } else {
+        console.error("FAIL " + path.relative(ROOT, file) + ": id duplicado " + result.id)
+        failed++
+      }
+    } else {
+      winners[result.id] = { file: file, user: !!isUser }
     }
-    ids[result.id] = file
-    console.log("ok   " + result.id + " " + path.relative(ROOT, file))
+  }
+
+  for (const id of Object.keys(winners)) {
+    console.log("ok   " + id + " " + path.relative(ROOT, winners[id].file))
   }
 
   if (failed > 0) {
     console.error("theme validate: " + failed + " tema(s) inválido(s)")
     return 1
   }
-  console.log("theme validate: " + files.length + " tema(s) válido(s)")
+  console.log("theme validate: " + Object.keys(winners).length + " tema(s) válido(s)")
   return 0
 }
 

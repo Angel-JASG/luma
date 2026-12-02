@@ -54,6 +54,16 @@ test("rechaza shaders fuera de la carpeta del tema", () => {
   const absolute = JSON.parse(JSON.stringify(example("neon")))
   absolute.shaders.border.file = "/tmp/fuera.frag"
   eq(Schema.validate(absolute, schema).ok, false)
+
+  const traversal = JSON.parse(JSON.stringify(example("neon")))
+  traversal.shaders.border.file = "shaders/../../x.frag"
+  eq(Schema.validate(traversal, schema).ok, false)
+})
+
+test("acepta hex de 8 dígitos como ARGB", () => {
+  const ok = JSON.parse(JSON.stringify(example("paper")))
+  ok.palette.canvas = "#fffdf8ff"
+  eq(Schema.validate(ok, schema).ok, true)
 })
 
 test("rechaza animaciones fuera de rango", () => {

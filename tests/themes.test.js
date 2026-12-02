@@ -69,6 +69,21 @@ test("preset propio hereda la base y aplica overrides", () => {
   eq(Themes.resolve("no-existe", custom).id, "glass")
 })
 
+test("un tema JSONC resuelto gana por id", () => {
+  const spec = { id: "glass", radius: 3 }
+  eq(Themes.resolve("glass", null, spec), spec)
+})
+
+test("snapshot descarta partes y paleta", () => {
+  const theme = Themes.resolve("glass")
+  theme.parts = { panel: {} }
+  theme.palette = { canvas: "#000000" }
+  const snap = Themes.snapshot(theme)
+  eq(snap.parts, undefined)
+  eq(snap.palette, undefined)
+  eq(snap.radius, theme.radius)
+})
+
 test("snapshot quita identidad", () => {
   const snap = Themes.snapshot(Themes.resolve("glass"))
   eq(snap.id, undefined)

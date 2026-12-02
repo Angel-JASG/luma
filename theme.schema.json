@@ -5,74 +5,448 @@
   "description": "Formato declarativo de temas de Luma. No ejecuta código.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["apiVersion", "id", "palette"],
+  "required": [
+    "apiVersion",
+    "id",
+    "palette"
+  ],
   "properties": {
-    "apiVersion": { "const": 1 },
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "maxLength": 64 },
-    "name": { "type": "string", "maxLength": 80 },
-    "extends": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "apiVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "maxLength": 64
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "extends": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
     "vars": {
       "type": "object",
-      "additionalProperties": { "type": ["string", "number", "boolean"] }
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
     },
     "palette": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["canvas", "ink", "accent"],
+      "required": [
+        "canvas",
+        "ink",
+        "accent"
+      ],
       "properties": {
-        "canvas": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" },
-        "ink": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" },
-        "accent": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" },
-        "muted": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" },
-        "selection": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" },
-        "danger": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }
+        "canvas": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        },
+        "ink": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        },
+        "muted": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        },
+        "selection": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        },
+        "danger": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        }
       }
     },
     "typography": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "family": { "type": "string", "maxLength": 40 },
-        "size": { "type": "integer", "minimum": 8, "maximum": 32 },
-        "rowSize": { "type": "integer", "minimum": 8, "maximum": 32 },
-        "lineHeight": { "type": "number", "minimum": 0.8, "maximum": 2.5 }
+        "family": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 32
+        },
+        "rowSize": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 32
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 2.5
+        }
       }
     },
     "geometry": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "radius": { "type": "integer", "minimum": 0, "maximum": 64 },
-        "rowRadius": { "type": "integer", "minimum": 0, "maximum": 32 },
-        "borderWidth": { "type": "integer", "minimum": 0, "maximum": 4 },
-        "inset": { "type": "integer", "minimum": 0, "maximum": 16 },
-        "spacing": { "type": "integer", "minimum": 0, "maximum": 32 }
+        "radius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "rowRadius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "borderWidth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "inset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "spacing": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        }
       }
     },
     "parts": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "panel": { "type": "object", "additionalProperties": false, "properties": { "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "border": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "width": { "type": "integer", "minimum": 0, "maximum": 8 }, "inset": { "type": "integer", "minimum": 0, "maximum": 16 }, "style": { "enum": ["hairline", "soft", "double", "none"] }, "glow": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "radius": { "type": "integer", "minimum": 0, "maximum": 32 }, "opacity": { "type": "number", "minimum": 0, "maximum": 1 } } } } }, "text": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "muted": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" } } },
-        "row": { "type": "object", "additionalProperties": false, "properties": { "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "border": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "width": { "type": "integer", "minimum": 0, "maximum": 8 }, "inset": { "type": "integer", "minimum": 0, "maximum": 16 }, "style": { "enum": ["hairline", "soft", "double", "none"] } } }, "text": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "muted": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" } } },
-        "row.selected": { "type": "object", "additionalProperties": false, "properties": { "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "border": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "width": { "type": "integer", "minimum": 0, "maximum": 8 }, "inset": { "type": "integer", "minimum": 0, "maximum": 16 }, "style": { "enum": ["hairline", "soft", "double", "none"] } } }, "text": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" } } },
-        "preview": { "type": "object", "additionalProperties": false, "properties": { "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "border": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "width": { "type": "integer", "minimum": 0, "maximum": 8 }, "inset": { "type": "integer", "minimum": 0, "maximum": 16 }, "style": { "enum": ["hairline", "soft", "double", "none"] } } }, "text": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" } } },
-        "settings": { "type": "object", "additionalProperties": false, "properties": { "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "border": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" }, "width": { "type": "integer", "minimum": 0, "maximum": 8 }, "inset": { "type": "integer", "minimum": 0, "maximum": 16 }, "style": { "enum": ["hairline", "soft", "double", "none"] } } }, "text": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|lighten|darken|mix|var)\\(.+\\))$" } } }
+        "panel": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "none"
+                  ]
+                },
+                "glow": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "color"
+                  ],
+                  "properties": {
+                    "color": {
+                      "type": "string",
+                      "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                    },
+                    "radius": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "opacity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        },
+        "row": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "none"
+                  ]
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        },
+        "row.selected": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "none"
+                  ]
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        },
+        "preview": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "none"
+                  ]
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "none"
+                  ]
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        }
       }
     },
     "animations": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "entrance": { "enum": ["fade", "rise", "scale", "fall", "shrink", "none"] },
-        "exit": { "enum": ["fade", "rise", "scale", "fall", "shrink", "none"] },
-        "duration": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "selection": { "type": "integer", "minimum": 0, "maximum": 600 },
-        "stagger": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "entrance": {
+          "enum": [
+            "fade",
+            "rise",
+            "scale",
+            "fall",
+            "shrink",
+            "none"
+          ]
+        },
+        "exit": {
+          "enum": [
+            "fade",
+            "rise",
+            "scale",
+            "fall",
+            "shrink",
+            "none"
+          ]
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "selection": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "stagger": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
         "border": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["keyframes"],
+          "required": [
+            "keyframes"
+          ],
           "properties": {
             "keyframes": {
               "type": "array",
@@ -81,16 +455,42 @@
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["at", "opacity"],
+                "required": [
+                  "at",
+                  "opacity"
+                ],
                 "properties": {
-                  "at": { "type": "number", "minimum": 0, "maximum": 100 },
-                  "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+                  "at": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
                 }
               }
             },
-            "loop": { "enum": ["once", "pulse", "infinite"] },
-            "duration": { "type": "integer", "minimum": 0, "maximum": 60000 },
-            "fallback": { "enum": ["none", "static"] }
+            "loop": {
+              "enum": [
+                "once",
+                "pulse",
+                "infinite"
+              ]
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60000
+            },
+            "fallback": {
+              "enum": [
+                "none",
+                "static"
+              ]
+            }
           }
         }
       }
@@ -99,8 +499,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "surface": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "row": { "type": "integer", "minimum": 0, "maximum": 1000 }
+        "surface": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
       }
     },
     "shaders": {
@@ -108,12 +516,23 @@
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["file"],
+        "required": [
+          "file"
+        ],
         "properties": {
-          "file": { "type": "string", "pattern": "^shaders/[A-Za-z0-9._/-]+\\.frag$" },
+          "file": {
+            "type": "string",
+            "pattern": "^shaders/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.frag$"
+          },
           "uniforms": {
             "type": "object",
-            "additionalProperties": { "type": ["string", "number", "boolean"] }
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
           }
         }
       }

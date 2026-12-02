@@ -11,6 +11,7 @@ Item {
 
   property color tint: "transparent"
   property color highlight: "white"
+  property color borderColor: "white"
   property color accent: "white"
   property real radius: 0
   property bool sheen: true
@@ -22,6 +23,7 @@ Item {
   property real pulse: 0
   property int glowMs: 4200
   property real borderWidth: 1
+  property real borderInset: 0
   // Optional identity: a rim colour of its own and a one-pixel accent stripe
   // along the top edge (the Raycast banner, reduced to a line).
   property color rimColor: accent
@@ -119,12 +121,13 @@ Item {
   // what makes it read as glass and not as a bordered box.
   Rectangle {
     anchors.fill: parent
+    anchors.margins: Math.max(0, root.borderInset)
     radius: root.radius
     color: "transparent"
     visible: root.borderStyle !== "none"
     border.width: root.borderStyle === "soft"
       ? Math.max(2, root.borderWidth) : Math.max(1, root.borderWidth)
-    border.color: Util.alpha(root.highlight,
+    border.color: Util.alpha(root.borderColor,
       root.borderStyle === "soft" ? root.borderAlpha * 0.8 : root.borderAlpha)
   }
 

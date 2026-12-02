@@ -419,9 +419,11 @@ function resolve(id, custom, spec) {
 // Snapshot of the tokens of a resolved theme, ready to be saved as a preset.
 function snapshot(theme) {
   var out = {}
-  for (var key in theme) {
-    if (key === "id" || key === "name") continue
-    out[key] = theme[key]
+  // Solo tokens materiales: un tema JSONC trae parts/palette/shaders y esos
+  // objetos no se pueden guardar como overrides de un preset.
+  for (var i = 0; i < TOKENS.length; i++) {
+    var key = TOKENS[i]
+    if (own(theme, key)) out[key] = theme[key]
   }
   return out
 }

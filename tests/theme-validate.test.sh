@@ -6,7 +6,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
-trap 'rm -r "$TMP"' EXIT
+TMP2="$(mktemp -d)"
+trap 'rm -r "$TMP" "$TMP2"' EXIT
 
 mkdir -p "$TMP/config/luma/themes/symlink" "$TMP/outside"
 cp "$ROOT/themes/neon/shaders/border.frag" "$TMP/outside/border.frag"
@@ -33,4 +34,20 @@ if [[ "$output" != *"sale del tema"* && "$output" != *"symlink"* ]]; then
 fi
 
 echo "ok   shader fuera del tema rechazado"
-echo "theme-validate.test.sh: 1 passed, 0 failed"
+
+# Un tema de usuario con el mismo id que uno del repo gana, no es duplicado.
+mkdir -p "$TMP2/config/luma/themes"
+cp -a "$ROOT/themes/neon" "$TMP2/config/luma/themes/neon"
+set +e
+output="$(XDG_CONFIG_HOME="$TMP2/config" XDG_RUNTIME_DIR="$TMP2" \
+  node "$ROOT/scripts/theme-validate.js" --all 2>&1)"
+code=$?
+set -e
+if [[ "$code" -ne 0 || "$output" != *"el tema de usuario reemplaza"* ]]; then
+  echo "FAIL theme-validate.test.sh: el tema de usuario no reemplaza al del repo"
+  echo "$output"
+  exit 1
+fi
+echo "ok   tema de usuario reemplaza al del repo"
+
+echo "theme-validate.test.sh: 2 passed, 0 failed"

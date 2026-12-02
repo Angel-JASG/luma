@@ -105,8 +105,8 @@ de usuario, para evitar ciclos y dependencias ocultas.
 
 ## Funciones de color
 
-Los valores de color aceptan hex (`#rgb`, `#rrggbb`) y estas funciones, que se
-pueden anidar:
+Los valores de color aceptan hex (`#rgb`, `#rrggbb`, `#aarrggbb` con alfa
+primero, como Qt) y estas funciones, que se pueden anidar:
 
 | Función | Resultado |
 |---|---|
@@ -197,6 +197,10 @@ La validación usa `theme.schema.json` y después el intérprete real
 (`core/ThemeSpec.js`). Un tema que pase el esquema pero use un color irresoluble
 también se rechaza.
 
+Si copias un ejemplo a `~/.config/luma/themes/` y ejecutas `--all`, el tema de
+usuario reemplaza al del repo con el mismo id; no es un duplicado y se informa
+con una línea `nota <id>`.
+
 ## Temas de ejemplo
 
 | Id | Carácter |
@@ -208,15 +212,22 @@ también se rechaza.
 ## Lo que aplica el renderer
 
 - `palette` define canvas, tinta y acento.
-- `geometry` define radio, radio de fila y grosor de borde.
-- `parts.panel` define el fondo del panel y su borde.
-- `parts.row` y `parts.row.selected` definen filas y selección.
+- `geometry` define radio, radio de fila, grosor de borde, separación interior
+  (`spacing`) y margen de ventana (`inset`).
+- `parts.panel` define el fondo, el color del borde, su grosor, su inset y su
+  estilo; `glow.color` define el color del filo animado.
+- `parts.row` y `parts.row.selected` definen fondos, bordes y el color del texto
+  seleccionado.
 - `parts.preview` y `parts.settings` definen sus fondos y bordes.
-- `animations` y `transitions` definen entrada, salida, selección y borde.
+- `animations` define entrada, salida, duración, selección, escalonado y el
+  pulso del borde. `transitions.surface` ajusta la salida y `transitions.row`
+  actúa como respaldo de `animations.selection`.
 - `typography.size` y `typography.rowSize` ajustan campo y filas.
 - `typography.family` se valida y se guarda; el renderer conserva la familia de
-  Omarchy para no romper Nerd Font. Los shaders y los keyframes quedan
-  validados para el backend GPU.
+  Omarchy para no romper Nerd Font.
+- Guardados para el motor, sin efecto en el renderer QML actual: los
+  `keyframes` exactos, los shaders, `borderFallback`, `glow.radius`/
+  `glow.opacity` y el `inset` de bordes que no sean `panel`.
 
 ## Límites
 

@@ -158,8 +158,10 @@ Item {
 
   // -------------------------------------------------------------- metrics
 
-  readonly property int padding: Style.space(8)
-  readonly property int windowPad: Style.space(3)
+  readonly property int padding: root.theme.spacing !== undefined
+    ? Math.max(0, Math.round(root.theme.spacing)) : Style.space(8)
+  readonly property int windowPad: root.theme.inset !== undefined
+    ? Math.max(0, Math.round(root.theme.inset)) : Style.space(3)
   // One width, always. The preview column appears inside it, so opening a file
   // never resizes or shifts the launcher.
   readonly property int cardWidth: Math.min(Style.space(980), Math.round(root.screenWidth * 0.64))
@@ -2014,6 +2016,7 @@ Item {
           : root.mix(root.canvas, root.foreground, 0.18), 0.985)
       highlight: root.foreground
       accent: root.accent
+      borderColor: root.theme.settingsBorder || root.theme.panelBorder || root.foreground
       rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
       stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
       rimVisible: root.theme.glow || root.theme.sheen || Themes.text(root.theme.rimTint).length > 0
@@ -2023,6 +2026,7 @@ Item {
       specularAlpha: root.theme.specularAlpha
       bevelAlpha: root.theme.innerBevelAlpha
       borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
+      borderInset: root.theme.borderInset || 0
       glow: root.theme.glow && root.settingsOpen
       glowMs: root.theme.glowMs
       sheen: root.theme.sheen && root.settingsOpen
@@ -2729,6 +2733,7 @@ Item {
         tint: root.surfaceColor
         highlight: root.foreground
         accent: root.accent
+        borderColor: root.theme.panelBorder || root.foreground
         rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
         stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
         rimVisible: root.theme.glow || root.theme.sheen
@@ -2741,6 +2746,7 @@ Item {
         glow: root.theme.glow && root.opened && !root.closing
         glowMs: root.theme.glowMs
         borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
+        borderInset: root.theme.borderInset || 0
         sheen: root.theme.sheen && root.opened && !root.closing && !root.hasQuery
       }
 
@@ -2886,7 +2892,7 @@ Item {
           foreground: root.foreground
           accent: root.accent
           rowHeight: root.rowHeight
-          selectedText: String(root.theme.rowText) === "accent" ? root.accent : root.foreground
+          selectedText: root.theme.selectedText || (String(root.theme.rowText) === "accent" ? root.accent : root.foreground)
           selectedBackground: root.theme.selectedBackground || "transparent"
           selectedBorder: root.theme.selectedBorder || "transparent"
           bodySize: root.typeRow
@@ -2912,7 +2918,7 @@ Item {
           emptyText: root.emptyLabel()
           foreground: root.foreground
           accent: root.accent
-          selectedText: String(root.theme.rowText) === "accent" ? root.accent : root.foreground
+          selectedText: root.theme.selectedText || (String(root.theme.rowText) === "accent" ? root.accent : root.foreground)
           rowBackground: root.theme.rowBackground || "transparent"
           rowBorder: root.theme.rowBorder || "transparent"
           selectedBackground: root.theme.selectedBackground || "transparent"
