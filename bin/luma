@@ -217,6 +217,22 @@ config_home() {
   printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}"
 }
 
+# El CLI instalado vive en ~/.local/bin; los temas, el esquema y los scripts
+# están en el directorio del plugin. Se busca ahí antes de caer a ROOT_DIR.
+plugin_root() {
+  if [ -f "$ROOT_DIR/manifest.json" ]; then
+    printf '%s' "$ROOT_DIR"
+    return
+  fi
+  local candidate
+  candidate="$(config_home)/omarchy/plugins/$PLUGIN_ID"
+  if [ -f "$candidate/manifest.json" ]; then
+    printf '%s' "$candidate"
+    return
+  fi
+  printf '%s' "$ROOT_DIR"
+}
+
 sha256() {
   sha256sum "$1" | awk '{print $1}'
 }
@@ -261,8 +277,9 @@ install_luma() {
   command -v install >/dev/null 2>&1 || die "falta install"
   command -v tac >/dev/null 2>&1 || die "falta tac"
 
-  local state config_path bindings_path
+  local state config_path bindings_path sources
   state="$(state_dir)"
+  sources="$(plugin_root)/bin"
   INSTALL_DIR="$state/install"
   BACKUP_DIR="$INSTALL_DIR/backups"
   INSTALL_MANIFEST="$INSTALL_DIR/manifest.tsv"
@@ -314,10 +331,10 @@ install_luma() {
 
   # Los binarios primero: si el keybind se escribe y la copia falla, la tecla
   # quedaría apuntando a un wrapper inexistente.
-  install_target "$SELF_DIR/luma" "$HOME/.local/bin/luma"
-  install_target "$SELF_DIR/luma-toggle" "$HOME/.local/bin/luma-toggle"
-  install_target "$SELF_DIR/omarchy-menu-select" "$HOME/.local/bin/omarchy-menu-select"
-  install_target "$SELF_DIR/omarchy-menu-input" "$HOME/.local/bin/omarchy-menu-input"
+  install_target "$sources/luma" "$HOME/.local/bin/luma"
+  install_target "$sources/luma-toggle" "$HOME/.local/bin/luma-toggle"
+  install_target "$sources/omarchy-menu-select" "$HOME/.local/bin/omarchy-menu-select"
+  install_target "$sources/omarchy-menu-input" "$HOME/.local/bin/omarchy-menu-input"
 
   # El bloque anterior de Luma se reemplaza, no se duplica.
   if grep -qF -- "$BIND_BEGIN" "$bindings_path"; then
@@ -430,7 +447,7 @@ uninstall_luma() {
 
 rollback_luma() {
   restore_install "rolledback"
-  echo "  reinstalar: $ROOT_DIR/bin/luma install"
+  echo "  reinstalar: $(plugin_root)/bin/luma install"
 }
 
 theme_command() {
@@ -439,7 +456,10 @@ theme_command() {
     validate)
       shift
       command -v node >/dev/null 2>&1 || die "falta node para validar temas"
-      node "$ROOT_DIR/scripts/theme-validate.js" "$@"
+      local script
+      script="$(plugin_root)/scripts/theme-validate.js"
+      [ -f "$script" ] || die "no existe $script"
+      node "$script" "$@"
       ;;
     *)
       die "uso: luma theme validate (--all | archivo.jsonc)"
@@ -448,7 +468,7 @@ theme_command() {
 }
 
 doctor() {
-  echo "Luma: $ROOT_DIR"
+  echo "Luma: $(plugin_root)"
   echo "Plugin id: $PLUGIN_ID"
   require_shell
   printf "%-20s " "omarchy-shell"; echo "ok"
