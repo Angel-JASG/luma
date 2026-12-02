@@ -50,7 +50,8 @@ function match(commands, query) {
   var out = []
   for (var i = 0; i < commands.length; i++) {
     var command = commands[i]
-    if (String(command.keyword).toLowerCase().indexOf(text) !== 0) continue
+    var keyword = String(command.keyword).toLowerCase()
+    if (text !== keyword && text.indexOf(keyword + " ") !== 0) continue
     out.push({
       kind: "command",
       id: "command:" + command.keyword,

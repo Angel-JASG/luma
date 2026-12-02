@@ -11,6 +11,6 @@ module.exports = {
   },
 
   onActivate: function(item, api) {
-    api.log("Hello activate", item.text)
+    api.log("Hello activate", item.item && item.item.text)
   }
 }

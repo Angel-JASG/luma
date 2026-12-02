@@ -24,14 +24,15 @@ test("rechaza keyword, argv y estructura inválidos", () => {
   eq(Commands.parse({ commands: [{ keyword: "x", title: "x", argv: ["true", 5] }] }).ok, false)
 })
 
-test("match por prefijo de keyword", () => {
+test("match exacto de keyword", () => {
   const commands = [
     { keyword: "ip", title: "Mi IP", argv: ["curl"] },
     { keyword: "ipsum", title: "Otro", argv: ["true"] }
   ]
-  eq(Commands.match(commands, "i").length, 2)
-  eq(Commands.match(commands, "ip").length, 2)
-  eq(Commands.match(commands, "ips").length, 1)
+  eq(Commands.match(commands, "i").length, 0)
+  eq(Commands.match(commands, "ip").length, 1)
+  eq(Commands.match(commands, "ips").length, 0)
+  eq(Commands.match(commands, "ip algo").length, 1)
   eq(Commands.match(commands, "").length, 0)
   eq(Commands.match(commands, "zz").length, 0)
 })

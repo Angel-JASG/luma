@@ -303,7 +303,13 @@ Item {
   }
 
   function loadCommands(raw) {
-    var parsed = Jsonc.parse(raw)
+    var content = String(raw === undefined || raw === null ? "" : raw)
+    if (content.length > 65536) {
+      root.commands = []
+      console.warn("Luma commands.jsonc: archivo demasiado grande")
+      return
+    }
+    var parsed = Jsonc.parse(content)
     if (!parsed.ok) {
       root.commands = []
       console.warn("Luma commands.jsonc:", parsed.error)
@@ -1635,8 +1641,11 @@ Item {
     id: extensionActivate
     command: []
     running: false
+    stdout: StdioCollector { id: extensionActivateOut; waitForEnd: true }
     onExited: function(code) {
-      if (code !== 0) console.warn("Luma extensión no pudo activar")
+      if (code === 0) return
+      var detail = String(extensionActivateOut.text || "").trim()
+      console.warn("Luma extensión no pudo activar", detail)
     }
   }
 

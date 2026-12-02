@@ -30,8 +30,8 @@ Archivo: `~/.config/luma/commands.jsonc`
 }
 ```
 
-Al escribir el keyword, Luma muestra el comando. Enter ejecuta `argv` por
-separado, sin shell. `keyword` acepta letras, números, punto, guion y guion
+Al escribir el keyword exacto, Luma muestra el comando. Enter ejecuta `argv`
+por separado, sin shell. `keyword` acepta letras, números, punto, guion y guion
 bajo. `argv` acepta entre 1 y 32 textos no vacíos.
 
 El archivo se recarga solo. Un archivo inválido deja la lista vacía y no impide
@@ -60,11 +60,12 @@ usar el lanzador.
 
 | Permiso | Efecto |
 |---|---|
-| `files` | Expone `api.readText(path)` y `api.list(path)`, solo dentro de `$HOME`. |
-| `process` | Expone `api.run(argv)`, sin shell, con timeout de 5 s y salida máxima de 64 KB. |
+| `files` | Expone `api.readText(path)` y `api.list(path)`, solo en el directorio de la extensión y en `Documents`, `Downloads`, `Pictures`, `Videos` y `Desktop` de `$HOME`. |
+| `process` | Expone `api.run(argv)`, sin shell, con timeout de 5 s y salida máxima de 64 KB. Node solo permite `child_process` con este permiso. |
 
-`network` no existe y se rechaza en el manifiesto. El contexto de la extensión
-no recibe `fetch`, `http`, `https`, `net`, `dns`, `require` ni `process`.
+`network` no se concede nunca. Node corre con `--permission` sin `--allow-net`,
+y el runner quita `fetch`, `WebSocket` y `XMLHttpRequest` del global. Sin
+`process`, incluso un `require("child_process")` directo es denegado por Node.
 
 `index.js` exporta los ganchos:
 
@@ -81,7 +82,7 @@ module.exports = {
   },
 
   onActivate: function(item, api) {
-    api.log("Hello activate", item.text)
+    api.log("Hello activate", item.item && item.item.text)
   },
 
   commands: [
@@ -91,7 +92,8 @@ module.exports = {
 ```
 
 - `onQuery(text, api)` devuelve hasta 32 resultados `{ title, subtitle?, value?, item? }`.
-- `onActivate(item, api)` recibe el `item` del resultado elegido.
+- `onActivate(item, api)` recibe el resultado completo elegido (`title`,
+  `subtitle`, `value`, `item`). El payload propio suele estar en `item.item`.
 - `commands` es una lista estática con `keyword`, `title` y `argv`. Si el
   keyword coincide, Enter ejecuta el comando, pero **solo con permiso
   `process`**.
@@ -124,14 +126,18 @@ JSON de stdout.
 
 ## Límites y seguridad
 
-- El host corre como tu usuario. `vm` no es un sandbox del sistema operativo:
-  solo limita la API disponible. Instala extensiones que hayas revisado.
-- `files` solo resuelve rutas reales dentro de `$HOME`, rechaza symlinks que
-  salgan de ahí, archivos de más de 64 KB y listados de más de 256 entradas.
+- El aislamiento es el modelo de permisos de Node, no `vm`: sin `--allow-net`
+  no hay red, sin `--allow-child-process` no hay procesos y sin
+  `--allow-fs-write` no hay escritura. No es un contenedor del sistema
+  operativo; instala extensiones que hayas revisado.
+- `files` resuelve rutas reales y rechaza symlinks que salgan de sus carpetas,
+  archivos de más de 64 KB y listados de más de 256 entradas. No permite
+  `~/.ssh`, `~/.config` ni otros dotfiles.
 - `process` usa argv separado, `shell: false`, `cwd: $HOME`, timeout de 5 s y
-  salida máxima de 64 KB.
-- `network` se rechaza en el manifiesto y no se expone en el contexto.
-- `extension.json` e `index.js` no pueden ser symlinks.
+  salida máxima de 64 KB. Concede ejecución como tu usuario: un comando lanzado
+  por una extensión no hereda las restricciones de `files`.
+- `extension.json` e `index.js` no pueden ser symlinks, y el directorio debe
+  estar bajo `~/.config/luma/extensions/`.
 - Un manifiesto inválido, un `index.js` roto o una consulta lenta no impiden
   abrir Luma: esa extensión no aporta resultados y el resto sigue.
 

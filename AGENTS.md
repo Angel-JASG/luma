@@ -20,8 +20,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `docs/parity.md`: comparación con `omarchy.menu`; se regenera con `node scripts/parity.js`.
 - `docs/theme-spec.md`, `theme.schema.json`, `themes/`: formato JSONC de temas, esquema y
   ejemplos. `core/ThemeSpec.js` es el intérprete; `scripts/theme-validate.js` valida.
-- `core/Commands.js`, `core/Extensions.js`, `scripts/extensions-host.js`: comandos propios y
-  extensiones con permisos. El host corre en Node aparte; no hay eval en el shell.
+- `core/Commands.js`, `core/Extensions.js`, `scripts/extensions-host.js`,
+  `scripts/extension-runner.js`: comandos propios y extensiones con permisos. El host lanza un
+  runner por extensión con `node --permission`; no hay eval en el shell.
 - `examples/extensions/hello/`, `examples/commands.jsonc`: ejemplo funcional.
 
 ## Verificación (no hay CI)

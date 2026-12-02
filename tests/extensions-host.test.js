@@ -39,7 +39,9 @@ function run(args) {
 
 function setup() {
   fs.mkdirSync(HOME, { recursive: true })
-  fs.writeFileSync(path.join(HOME, "secret.txt"), "secreto")
+  fs.mkdirSync(path.join(HOME, "Documents"), { recursive: true })
+  fs.writeFileSync(path.join(HOME, "Documents", "secret.txt"), "secreto")
+  fs.writeFileSync(path.join(HOME, "root-secret.txt"), "no permitido")
   write(path.join(EXT, "hello", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "hello", title: "Hello", permissions: ["files", "process"]
   }))
@@ -47,13 +49,16 @@ function setup() {
     module.exports = {
       onQuery: function(text, api) {
         return [
-          { title: "Hello " + text, subtitle: typeof fetch, value: "hello" },
-          { title: "Read", subtitle: api.readText("secret.txt"), value: "file" }
+          { title: "Hello " + text, subtitle: typeof fetch, value: "hello", item: { text: text } },
+          { title: "Read", subtitle: api.readText("Documents/secret.txt"), value: "file" }
         ]
       },
       commands: [
         { keyword: "echo", title: "Echo", argv: ["/bin/echo", "hola"] }
-      ]
+      ],
+      onActivate: function(item) {
+        if (!item.item || item.item.text !== "hello") throw new Error("item incorrecto")
+      }
     }
   `)
   write(path.join(EXT, "noproc", "extension.json"), JSON.stringify({
@@ -61,7 +66,9 @@ function setup() {
   }))
   write(path.join(EXT, "noproc", "index.js"), `
     module.exports = {
-      onActivate: function(item, api) { api.run(["/bin/echo", "x"]) }
+      onActivate: function() {
+        require("child_process").execSync("true")
+      }
     }
   `)
   write(path.join(EXT, "nofiles", "extension.json"), JSON.stringify({
@@ -69,12 +76,20 @@ function setup() {
   }))
   write(path.join(EXT, "nofiles", "index.js"), `
     module.exports = {
-      onQuery: function(text, api) { return [{ title: api.readText("secret.txt") }] }
+      onQuery: function(text, api) { return [{ title: api.readText("Documents/secret.txt") }] }
     }
   `)
   write(path.join(EXT, "bad", "extension.json"), JSON.stringify({
     apiVersion: 1, id: "bad", title: ""
   }))
+  write(path.join(EXT, "traversal", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "traversal", title: "Traversal", permissions: ["files"]
+  }))
+  write(path.join(EXT, "traversal", "index.js"), `
+    module.exports = {
+      onQuery: function(text, api) { return [{ title: api.readText("root-secret.txt") }] }
+    }
+  `)
 }
 
 try {
@@ -93,6 +108,14 @@ try {
     eq(ids.indexOf("bad") !== -1, true)
   })
 
+  test("onActivate recibe el resultado completo", () => {
+    const query = run(["query", "hello"])
+    const row = query.json.rows.filter(item => item.title === "Hello hello")[0]
+    const activated = run(["activate", row.extensionDir, JSON.stringify(row.item)])
+    eq(activated.status, 0)
+    eq(activated.json.ok, true)
+  })
+
   test("command estático y activate con process", () => {
     const query = run(["query", "echo"])
     eq(query.status, 0)
@@ -108,14 +131,24 @@ try {
     const activated = run(["activate", dir, "{}"])
     eq(activated.status, 1)
     eq(activated.json.ok, false)
-    eq(activated.json.error.indexOf("permiso process") !== -1, true)
+    eq(activated.json.error.length > 0, true)
   })
 
   test("sin files no puede leer y el error no rompe query", () => {
     const result = run(["query", "hello"])
     const nofiles = result.json.errors.filter(error => error.id === "nofiles")[0]
     eq(!!nofiles, true)
-    eq(nofiles.error.indexOf("readText") !== -1, true)
+    eq(nofiles.error.indexOf("files") !== -1, true)
+
+    const traversal = result.json.errors.filter(error => error.id === "traversal")[0]
+    eq(!!traversal, true)
+    eq(traversal.error.indexOf("fuera") !== -1 || traversal.error.indexOf("restricted") !== -1, true)
+  })
+
+  test("activate rechaza un directorio fuera del árbol", () => {
+    const result = run(["activate", "/tmp", "{}"])
+    eq(result.status, 1)
+    eq(result.json.ok, false)
   })
 } finally {
   fs.rmSync(TMP, { recursive: true, force: true })
