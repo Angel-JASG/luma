@@ -66,7 +66,8 @@ Item {
   property var appRows: []
   property var fileRows: []
   property int searchGen: 0
-  property int pendingGen: 0
+  property var pendingFileSearch: null
+  property var fileSearchCache: Files.createCache(32)
   property var previewData: ({ mode: "empty" })
   property string previewPath: ""
   property string browserName: ""
@@ -412,6 +413,8 @@ Item {
     root.settingsOpen = false
     root.opened = true
     root.refreshLazyProbes()
+    root.fileSearchCache.clear()
+    root.cancelFileSearch()
     root.greeted = false
     root.currentHour = new Date().getHours()
     root.selectedIndex = 0
@@ -473,6 +476,7 @@ Item {
       return
     }
     if (root.settingsOpen) {
+      root.cancelFileSearch()
       root.settingsOpen = false
       root.launcherHidden = false
       root.opened = false
@@ -482,6 +486,7 @@ Item {
       return
     }
     if (!root.opened || root.closing) return
+    root.cancelFileSearch()
     // The exit may be longer than the fixed 130 ms of before: give the window
     // the time the theme asked for, before the binding starts animating.
     var leave = Number(root.theme.exitMs)
@@ -493,6 +498,7 @@ Item {
 
   function finishClose() {
     revealTimer.stop()
+    root.cancelFileSearch()
     root.revealBurst = false
     if (glass) glass.stop()
     root.menuStack = []
@@ -868,14 +874,49 @@ Item {
     extensionQuery.running = true
   }
 
+  // Invalida cualquier fd en vuelo. Sin esto, una búsqueda que termina justo
+  // al cerrar el launcher o abrir Ajustes repinta filas sobre una ventana que
+  // ya no está, con la consulta vacía.
+  function cancelFileSearch() {
+    root.searchGen++
+    root.pendingFileSearch = null
+    if (fdSearch.running) fdSearch.running = false
+  }
+
+  function requestFileSearch(query, gen) {
+    if (gen !== root.searchGen) return
+    if (!root.homeOk || root.intent.kind !== "apps") return
+    if (query.length < 2) return
+    var home = Quickshell.env("HOME")
+    var key = Files.cacheKey(query, home)
+    var cached = root.fileSearchCache.get(key)
+    if (cached !== null) {
+      root.fileRows = cached
+      root.rebuildRows()
+      return
+    }
+
+    fdSearch.gen = gen
+    fdSearch.queryKey = key
+    fdSearch.command = ["timeout", "4s"].concat(Files.buildArgv(query, home))
+    fdSearch.running = true
+  }
+
   function runFileSearch() {
     if (!root.homeOk || root.intent.kind !== "apps") return
     var query = root.query.trim()
-    if (query.length < 2) return
     root.searchGen++
-    root.pendingGen = root.searchGen
-    fdSearch.command = Files.buildArgv(query, Quickshell.env("HOME"))
-    fdSearch.running = true
+    var gen = root.searchGen
+    // No se reutiliza el Process mientras haya un fd vivo: se cancela y la
+    // última consulta se lanza cuando el anterior haya salido, así su stdout
+    // no puede pisar la lista nueva.
+    if (fdSearch.running) {
+      root.pendingFileSearch = { query: query, gen: gen }
+      fdSearch.running = false
+      return
+    }
+    root.pendingFileSearch = null
+    root.requestFileSearch(query, gen)
   }
 
   function selectIndex(index) {
@@ -1216,6 +1257,7 @@ Item {
   function openSettings() {
     closeTimer.stop()
     settingsLeaveTimer.stop()
+    root.cancelFileSearch()
     root.closing = false
     // The settings window is a window of its own: the launcher must not stay
     // behind it. The host keeps the plugin alive either way.
@@ -1662,13 +1704,30 @@ Item {
 
   Process {
     id: fdSearch
+    property string queryKey: ""
+    property int gen: 0
     stdout: StdioCollector { id: fdOut; waitForEnd: true }
     onExited: function(code) {
-      if (code !== 0 || root.pendingGen !== root.searchGen) return
+      if (fdSearch.gen !== root.searchGen) {
+        // Carrera cancelada: ahora sí se puede lanzar la última consulta.
+        var pending = root.pendingFileSearch
+        root.pendingFileSearch = null
+        if (pending !== null) root.requestFileSearch(pending.query, pending.gen)
+        return
+      }
+      // 124: timeout de pared. La salida parcial sigue sirviendo para pintar,
+      // pero no se guarda en caché para no fijar una lista incompleta.
+      if (code !== 0 && code !== 124) {
+        console.warn("Luma: fd terminó con", code)
+        return
+      }
       var home = Quickshell.env("HOME")
       var items = Files.parseOutput(fdOut.text, home)
       var ranked = Files.rank(items, root.query, 6)
-      root.fileRows = Files.toRows(ranked)
+      var rows = Files.toRows(ranked)
+      if (code === 0 && fdSearch.queryKey.length > 0)
+        root.fileSearchCache.put(fdSearch.queryKey, rows)
+      root.fileRows = rows
       root.rebuildRows()
     }
   }

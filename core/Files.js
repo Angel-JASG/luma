@@ -7,6 +7,10 @@
 
 var MAX_RESULTS = 300
 var DISPLAY_LIMIT = 6
+var MAX_TERMS = 4
+var MAX_TERM_CHARS = 48
+var CACHE_LIMIT = 32
+var CACHE_TTL_MS = 60000
 
 var EXCLUDES = [
   ".git", "node_modules", ".cache", "__pycache__", ".npm", ".nvm", ".cargo",
@@ -37,7 +41,73 @@ function escapePattern(value) {
 }
 
 function terms(query) {
-  return stripAccents(query).split(/\s+/).filter(function(term) { return term.length > 0 })
+  var raw = stripAccents(query).split(/\s+/)
+  var out = []
+  for (var i = 0; i < raw.length && out.length < MAX_TERMS; i++) {
+    var term = raw[i]
+    if (term.length === 0) continue
+    out.push(term.slice(0, MAX_TERM_CHARS))
+  }
+  return out
+}
+
+// Cache key: the same normalized text (accents, extra spaces) must hit the
+// same list, and a different HOME must not reuse another tree's paths.
+function cacheKey(query, home) {
+  return String(home || "") + "\n" + stripAccents(query).replace(/\s+/g, " ").trim()
+}
+
+// Small LRU with TTL so repeated keystrokes over the same word do not spawn fd
+// again, and a path removed or replaced during the session stops being served.
+function createCache(limit, ttlMs, clock) {
+  var max = Math.max(1, Number(limit) || CACHE_LIMIT)
+  var ttl = ttlMs === undefined ? CACHE_TTL_MS : Math.max(0, Number(ttlMs) || 0)
+  var now = typeof clock === "function" ? clock : function() { return Date.now() }
+  var order = []
+  var data = {}
+
+  function forget(key) {
+    for (var i = 0; i < order.length; i++) {
+      if (order[i] !== key) continue
+      order.splice(i, 1)
+      break
+    }
+    delete data[key]
+  }
+
+  function touch(key) {
+    for (var i = 0; i < order.length; i++) {
+      if (order[i] !== key) continue
+      order.splice(i, 1)
+      break
+    }
+    order.push(key)
+  }
+
+  function get(key) {
+    if (!Object.prototype.hasOwnProperty.call(data, key)) return null
+    if (now() - data[key].at > ttl) {
+      forget(key)
+      return null
+    }
+    touch(key)
+    return data[key].value
+  }
+
+  function put(key, value) {
+    if (Object.prototype.hasOwnProperty.call(data, key)) touch(key)
+    else order.push(key)
+    data[key] = { value: value, at: now() }
+    while (order.length > max) delete data[order.shift()]
+  }
+
+  return {
+    get: get,
+    put: put,
+    has: function(key) { return get(key) !== null },
+    size: function() { return order.length },
+    clear: function() { order = []; data = {} }
+  }
 }
 
 function buildArgv(query, home) {
@@ -147,7 +217,13 @@ if (typeof module !== "undefined" && module.exports) {
     toRows: toRows,
     stripAccents: stripAccents,
     escapePattern: escapePattern,
+    cacheKey: cacheKey,
+    createCache: createCache,
+    terms: terms,
     MAX_RESULTS: MAX_RESULTS,
+    MAX_TERMS: MAX_TERMS,
+    MAX_TERM_CHARS: MAX_TERM_CHARS,
+    CACHE_TTL_MS: CACHE_TTL_MS,
     EXCLUDES: EXCLUDES
   }
 }

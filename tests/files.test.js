@@ -61,4 +61,41 @@ test("toRows produce filas planas con path", () => {
   eq(rows[0].subtext, "a")
 })
 
+test("la consulta se corta en términos y longitud", () => {
+  const list = Files.terms("uno dos tres cuatro cinco")
+  eq(list.length, Files.MAX_TERMS)
+  const long = Files.terms("x".repeat(Files.MAX_TERM_CHARS + 20))[0]
+  eq(long.length, Files.MAX_TERM_CHARS)
+})
+
+test("la clave de caché normaliza acentos y espacios", () => {
+  eq(Files.cacheKey("  Configuración  ", "/h"), Files.cacheKey("configuracion", "/h"))
+  eq(Files.cacheKey("a", "/h") === Files.cacheKey("a", "/otro"), false)
+})
+
+test("la caché es LRU y acota su tamaño", () => {
+  const cache = Files.createCache(2)
+  cache.put("a", [1])
+  cache.put("b", [2])
+  eq(cache.get("a")[0], 1)
+  cache.put("c", [3])
+  eq(cache.size(), 2)
+  eq(cache.get("b"), null)
+  eq(cache.get("a")[0], 1)
+  eq(cache.get("c")[0], 3)
+  cache.clear()
+  eq(cache.size(), 0)
+})
+
+test("la caché caduca y no revive entradas viejas", () => {
+  let clock = 1000
+  const cache = Files.createCache(2, 500, () => clock)
+  cache.put("a", [1])
+  clock = 1499
+  eq(cache.get("a")[0], 1)
+  clock = 1501
+  eq(cache.get("a"), null)
+  eq(cache.size(), 0)
+})
+
 summary("files.test.js")
