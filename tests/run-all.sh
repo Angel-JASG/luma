@@ -20,6 +20,7 @@ node tests/themes.test.js
 node tests/config.test.js
 node tests/system.test.js
 node tests/omarchy-menu.test.js
+node tests/menu.test.js
 node tests/units.test.js
 node tests/timezones.test.js
 node tests/quicklinks.test.js

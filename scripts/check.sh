@@ -1,0 +1,97 @@
+#!/bin/bash
+
+# Luma: comprobación local, sin CI. Une los tests con las comprobaciones que
+# antes se hacían a mano: sintaxis de JS y de bash, JSON válido, espacios
+# finales, guiones largos en documentos nuevos y contrato del plugin.
+
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+fail=0
+
+step() { printf "\n· %s\n" "$*"; }
+ok() { printf "  ok %s\n" "$*"; }
+bad() { printf "  FAIL %s\n" "$*"; fail=$((fail + 1)); }
+warn() { printf "  aviso %s\n" "$*"; }
+
+step "tests y contrato del plugin"
+if ./tests/run-all.sh; then
+  ok "tests"
+else
+  bad "tests"
+fi
+
+step "sintaxis de JavaScript"
+while IFS= read -r file; do
+  if node --check "$file" >/dev/null 2>&1; then
+    :
+  else
+    bad "sintaxis: $file"
+  fi
+done < <(find core tests scripts -name '*.js' -type f 2>/dev/null | sort)
+
+step "JSON válido"
+for file in manifest.json docs/config.example.json i18n/*.json; do
+  [ -f "$file" ] || continue
+  if jq empty "$file" >/dev/null 2>&1; then
+    :
+  else
+    bad "JSON: $file"
+  fi
+done
+
+step "sintaxis de bash"
+for file in bin/luma bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh; do
+  [ -f "$file" ] || continue
+  if bash -n "$file"; then
+    :
+  else
+    bad "bash: $file"
+  fi
+done
+
+step "espacios finales"
+if git grep -n '[[:blank:]]$' -- '*.md' '*.qml' '*.js' '*.sh' '*.json' '*.jsonc' >/tmp/luma-check-whitespace 2>/dev/null; then
+  bad "espacios finales"
+  cat /tmp/luma-check-whitespace
+else
+  ok "sin espacios finales"
+fi
+
+step "guiones largos"
+strict_docs=(AGENTS.md docs/parity.md)
+for file in "${strict_docs[@]}"; do
+  [ -f "$file" ] || continue
+  if grep -n '—' "$file" >/tmp/luma-check-dash 2>/dev/null; then
+    bad "guion largo: $file"
+    cat /tmp/luma-check-dash
+  fi
+done
+if git grep -n '—' -- '*.md' ':!AGENTS.md' ':!docs/parity.md' >/tmp/luma-check-dash-old 2>/dev/null; then
+  warn "guiones largos en documentos existentes; se limpian en la fase de repositorio"
+fi
+
+step "diff"
+if git diff --check; then
+  ok "sin errores de espacio en el diff"
+else
+  bad "git diff --check"
+fi
+
+step "manifest"
+if command -v omarchy >/dev/null 2>&1; then
+  if omarchy plugin validate .; then
+    ok "omarchy plugin validate"
+  else
+    bad "omarchy plugin validate"
+  fi
+else
+  warn "omarchy no está en PATH; se omite plugin validate"
+fi
+
+if ((fail > 0)); then
+  printf "\ncheck: %s fallo(s)\n" "$fail"
+  exit 1
+fi
+
+printf "\ncheck: todo limpio\n"
