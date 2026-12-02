@@ -1,5 +1,5 @@
-// Settings helpers that do not need QML: how a spec becomes a value and which
-// theme cards are shown. The caller passes Config.enabled and the strings.
+// Settings helpers that do not need QML: value text, theme card ids and
+// feature toggles. The caller passes merge/enabled and the strings.
 
 function settingValue(spec, config, strings, enabled) {
   if (!spec) return ""
@@ -26,6 +26,16 @@ function themeCardIds(baseIds, presetIds) {
   return out
 }
 
+function toggleFeature(config, feature, merge, enabled) {
+  var next = merge(JSON.stringify(config))
+  next.features[feature] = !enabled(config, feature)
+  return next
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { settingValue: settingValue, themeCardIds: themeCardIds }
+  module.exports = {
+    settingValue: settingValue,
+    themeCardIds: themeCardIds,
+    toggleFeature: toggleFeature
+  }
 }

@@ -6,10 +6,10 @@ import qs.Commons
 Column {
   id: sidebar
 
-  property var sections: []
+  required property var sections
   property int current: 0
-  property var glyphFor: function(key) { return "" }
-  property var labelFor: function(key) { return key }
+  required property var glyphFor
+  required property var labelFor
   property color foreground: "white"
   property color accent: "white"
   property real cornerRadius: 0

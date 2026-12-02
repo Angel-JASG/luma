@@ -2382,104 +2382,46 @@ Item {
       }
 
       // -------------------------------------------------- features
-      Column {
-        width: settingsContent.width
-        spacing: Style.space(4)
-        opacity: root.settingsSection === 1 ? 1 : 0
-        enabled: root.settingsSection === 1
-        visible: opacity > 0
-        Behavior on opacity {
-          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
-        }
-
-        Repeater {
-          model: Config.FEATURES
-
-          delegate: FeatureRow {
-            required property string modelData
-
-            featureId: modelData
-            checked: Config.enabled(root.config, modelData)
-            label: strings.t("settings.feature." + modelData)
-            rowWidth: settingsContent.width
-            foreground: root.foreground
-            accent: root.accent
-            motionDuration: root.motion(120)
-            onToggle: function(featureId) {
-              var config = Config.merge(JSON.stringify(root.config))
-              config.features[featureId] = !Config.enabled(root.config, featureId)
-              root.config = config
-              root.saveConfig()
-            }
-          }
+      SettingsFeatures {
+        rowWidth: settingsContent.width
+        active: root.settingsSection === 1
+        features: Config.FEATURES
+        config: root.config
+        isEnabled: function(config, feature) { return Config.enabled(config, feature) }
+        labelFor: function(feature) { return strings.t("settings.feature." + feature) }
+        foreground: root.foreground
+        accent: root.accent
+        sectionDuration: root.motion(140)
+        switchDuration: root.motion(120)
+        onToggle: function(feature) {
+          root.config = Settings.toggleFeature(root.config, feature, Config.merge, Config.enabled)
+          root.saveConfig()
         }
       }
 
       // -------------------------------------------------- providers
-      Column {
-        width: settingsContent.width
-        spacing: Style.space(16)
-        opacity: root.settingsSection === 2 ? 1 : 0
-        enabled: root.settingsSection === 2
-        visible: opacity > 0
-        Behavior on opacity {
-          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+      SettingsProviders {
+        rowWidth: settingsContent.width
+        active: root.settingsSection === 2
+        browser: String(root.config.browser || "")
+        agent: String(root.config.agent || "")
+        browserTitle: strings.t("settings.browser")
+        agentTitle: strings.t("settings.agent")
+        autoLabel: strings.t("settings.auto")
+        foreground: root.foreground
+        accent: root.accent
+        sectionDuration: root.motion(140)
+        onChooseBrowser: function(value) {
+          var config = Config.merge(JSON.stringify(root.config))
+          config.browser = value
+          root.config = config
+          root.saveConfig()
         }
-
-        Column {
-          spacing: Style.space(4)
-          Text {
-            textFormat: Text.PlainText
-            text: strings.t("settings.browser")
-            color: root.foreground
-            opacity: 0.5
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.caption
-          }
-          SegmentedChoice {
-            options: ["", "brave", "chromium", "google-chrome", "firefox"]
-            current: root.config.browser
-            itemWidth: Style.space(96)
-            itemHeight: Style.space(30)
-            labelFor: function(value) {
-              var text = String(value)
-              return text.length === 0 ? strings.t("settings.auto") : text
-            }
-            foreground: root.foreground
-            accent: root.accent
-            onChoose: function(value) {
-              var config = Config.merge(JSON.stringify(root.config))
-              config.browser = value
-              root.config = config
-              root.saveConfig()
-            }
-          }
-        }
-
-        Column {
-          spacing: Style.space(4)
-          Text {
-            textFormat: Text.PlainText
-            text: strings.t("settings.agent")
-            color: root.foreground
-            opacity: 0.5
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.caption
-          }
-          SegmentedChoice {
-            options: ["default", "opencode", "claude", "codex", "pi"]
-            current: root.config.agent
-            itemWidth: Style.space(96)
-            itemHeight: Style.space(30)
-            foreground: root.foreground
-            accent: root.accent
-            onChoose: function(value) {
-              var config = Config.merge(JSON.stringify(root.config))
-              config.agent = value
-              root.config = config
-              root.saveConfig()
-            }
-          }
+        onChooseAgent: function(value) {
+          var config = Config.merge(JSON.stringify(root.config))
+          config.agent = value
+          root.config = config
+          root.saveConfig()
         }
       }
 
