@@ -1141,6 +1141,32 @@ Item {
     return Settings.themeCardIds(Themes.ids(), root.presetIds)
   }
 
+  function appearanceCards() {
+    var ids = root.themeCardIds()
+    var out = []
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i]
+      var theme = Themes.resolve(id, root.config.themes)
+      out.push({
+        id: id,
+        name: theme.name,
+        current: root.config.theme === id,
+        paint: Themes.isOwnCanvas(theme)
+          ? root.mix(Commons.Color.background, root.tintOf(theme.canvasTint), theme.canvasMix)
+          : root.mix(Commons.Color.background, Commons.Color.foreground, theme.surfaceTint),
+        ink: Themes.text(theme.inkTint).length > 0
+          ? root.tintOf(theme.inkTint) : Commons.Color.foreground,
+        tone: Themes.text(theme.accentTint).length > 0
+          ? root.tintOf(theme.accentTint) : Commons.Color.accent,
+        radius: theme.radius,
+        surfaceAlpha: theme.surfaceAlpha,
+        borderAlpha: theme.borderAlpha,
+        rowAlpha: theme.rowAlpha
+      })
+    }
+    return out
+  }
+
   function applyTheme(id) {
     // Un press-and-hold puede borrar el preset y soltar con un click sobre el
     // id ya inexistente; no se guarda un tema que no resuelve.
@@ -2245,139 +2271,39 @@ Item {
       height: settingsWindow.implicitHeight - y - Style.space(28)
 
       // -------------------------------------------------- appearance
-      Column {
-        width: settingsContent.width
-        spacing: Style.space(10)
-        opacity: root.settingsSection === 0 ? 1 : 0
-        enabled: root.settingsSection === 0
-        visible: opacity > 0
-        Behavior on opacity {
-          NumberAnimation { duration: root.motion(140); easing.type: Easing.OutCubic }
+      SettingsAppearance {
+        rowWidth: settingsContent.width
+        active: root.settingsSection === 0
+        cards: root.appearanceCards()
+        previewMode: root.config.preview
+        focusLine: root.focusLine
+        galleryLabel: strings.t("settings.gallery")
+        duplicateLabel: strings.t("settings.duplicate")
+        deleteHint: strings.t("settings.deleteHint")
+        previewLabel: strings.t("settings.previewMode")
+        focusLabel: strings.t("settings.focusLine")
+        activeLabel: strings.t("settings.themeActive")
+        onLabel: strings.t("settings.on")
+        offLabel: strings.t("settings.off")
+        canvas: root.canvas
+        foreground: root.foreground
+        accent: root.accent
+        sectionDuration: root.motion(140)
+        cardMotion: root.motion(120)
+        onApplyTheme: function(id) { root.applyTheme(id) }
+        onRemoveTheme: function(id) { root.deleteTheme(id) }
+        onDuplicateTheme: root.duplicateTheme()
+        onChoosePreview: function(value) {
+          var config = Config.merge(JSON.stringify(root.config))
+          config.preview = value
+          root.config = config
+          root.saveConfig()
         }
-
-        Text {
-          textFormat: Text.PlainText
-          text: strings.t("settings.gallery")
-          color: root.foreground
-          opacity: 0.5
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.caption
-        }
-
-        Grid {
-          width: parent.width
-          columns: 3
-          spacing: Style.space(10)
-
-          Repeater {
-            model: root.themeCardIds()
-
-            delegate: ThemeCard {
-              required property string modelData
-              readonly property var cardTheme: Themes.resolve(modelData, root.config.themes)
-
-              cardId: modelData
-              themeName: cardTheme.name
-              current: root.config.theme === modelData
-              canvasColor: root.canvas
-              foreground: root.foreground
-              accent: root.accent
-              paint: Themes.isOwnCanvas(cardTheme)
-                ? root.mix(Commons.Color.background, root.tintOf(cardTheme.canvasTint), cardTheme.canvasMix)
-                : root.mix(Commons.Color.background, Commons.Color.foreground, cardTheme.surfaceTint)
-              ink: Themes.text(cardTheme.inkTint).length > 0
-                ? root.tintOf(cardTheme.inkTint) : Commons.Color.foreground
-              tone: Themes.text(cardTheme.accentTint).length > 0
-                ? root.tintOf(cardTheme.accentTint) : Commons.Color.accent
-              cardRadius: cardTheme.radius
-              surfaceAlpha: cardTheme.surfaceAlpha
-              borderAlpha: cardTheme.borderAlpha
-              rowAlpha: cardTheme.rowAlpha
-              motionDuration: root.motion(120)
-              cardWidth: Math.floor((settingsContent.width - Style.space(20)) / 3)
-              activeLabel: strings.t("settings.themeActive")
-              onApply: root.applyTheme(modelData)
-              onRemove: root.deleteTheme(modelData)
-            }
-          }
-        }
-
-        Row {
-          spacing: Style.space(10)
-
-          Rectangle {
-            width: Style.space(180)
-            height: Style.space(34)
-            radius: Style.space(8)
-            color: Util.alpha(root.foreground, 0.10)
-            Text {
-              anchors.centerIn: parent
-              textFormat: Text.PlainText
-              text: strings.t("settings.duplicate")
-              color: root.accent
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.caption
-            }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.duplicateTheme() }
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: strings.t("settings.deleteHint")
-            color: root.foreground
-            opacity: 0.35
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.caption
-          }
-        }
-
-        Text {
-          textFormat: Text.PlainText
-          text: strings.t("settings.previewMode")
-          color: root.foreground
-          opacity: 0.5
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.caption
-        }
-
-        SegmentedChoice {
-          options: ["expand", "fixed", "off"]
-          current: root.config.preview
-          labelFor: function(value) { return value }
-          foreground: root.foreground
-          accent: root.accent
-          onChoose: function(value) {
-            var config = Config.merge(JSON.stringify(root.config))
-            config.preview = value
-            root.config = config
-            root.saveConfig()
-          }
-        }
-
-        Text {
-          textFormat: Text.PlainText
-          text: strings.t("settings.focusLine")
-          color: root.foreground
-          opacity: 0.5
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.caption
-        }
-
-        SegmentedChoice {
-          options: [true, false]
-          current: root.focusLine
-          labelFor: function(value) {
-            return strings.t(value ? "settings.on" : "settings.off")
-          }
-          foreground: root.foreground
-          accent: root.accent
-          onChoose: function(value) {
-            var config = Config.merge(JSON.stringify(root.config))
-            config.focusLine = value
-            root.config = config
-            root.saveConfig()
-          }
+        onChooseFocus: function(value) {
+          var config = Config.merge(JSON.stringify(root.config))
+          config.focusLine = value
+          root.config = config
+          root.saveConfig()
         }
       }
 
