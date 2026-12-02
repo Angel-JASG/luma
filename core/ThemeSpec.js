@@ -31,8 +31,12 @@ function fail(error) {
   return { ok: false, error: error }
 }
 
+function reserved(key) {
+  return key === "__proto__" || key === "constructor" || key === "prototype"
+}
+
 function validColor(value) {
-  return typeof value === "string" && COLOR.test(value)
+  return typeof value === "string" && value.length <= 512 && COLOR.test(value)
 }
 
 function inRange(value, min, max) {
@@ -59,6 +63,7 @@ function validate(spec) {
   if (spec.vars !== undefined) {
     if (!isObject(spec.vars)) return fail("vars debe ser un objeto")
     for (var key in spec.vars) {
+      if (reserved(key)) return fail("vars: clave reservada " + key)
       var value = spec.vars[key]
       if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
         return fail("vars." + key + " debe ser texto, número o booleano")
@@ -189,6 +194,7 @@ function validate(spec) {
   if (spec.shaders !== undefined) {
     if (!isObject(spec.shaders)) return fail("shaders debe ser un objeto")
     for (var shader in spec.shaders) {
+      if (reserved(shader)) return fail("shaders: clave reservada " + shader)
       var entry = spec.shaders[shader]
       if (!isObject(entry)) return fail("shaders." + shader + " debe ser un objeto")
       if (typeof entry.file !== "string" || !SHADER.test(entry.file) || entry.file.indexOf("..") !== -1)

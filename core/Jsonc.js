@@ -64,7 +64,39 @@ function strip(raw) {
     out += ch
   }
 
-  return out.replace(/,\s*([}\]])/g, "$1")
+  // Comas finales, solo fuera de cadenas: un regex global también tocaría un
+  // texto que contenga ",}".
+  var clean = ""
+  var quoted = false
+  var escape = false
+  for (var j = 0; j < out.length; j++) {
+    var current = out.charAt(j)
+    if (quoted) {
+      clean += current
+      if (escape) {
+        escape = false
+        continue
+      }
+      if (current === "\\") {
+        escape = true
+        continue
+      }
+      if (current === "\"") quoted = false
+      continue
+    }
+    if (current === "\"") {
+      quoted = true
+      clean += current
+      continue
+    }
+    if (current === ",") {
+      var k = j + 1
+      while (k < out.length && /\s/.test(out.charAt(k))) k++
+      if (out.charAt(k) === "}" || out.charAt(k) === "]") continue
+    }
+    clean += current
+  }
+  return clean
 }
 
 function parse(raw) {

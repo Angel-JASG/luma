@@ -28,6 +28,12 @@ test("no toca // dentro de una cadena", () => {
   eq(parsed.value.url, "https://x.dev//a")
 })
 
+test("una coma final dentro de una cadena no se toca", () => {
+  const parsed = Jsonc.parse('{"texto": "a,}"}')
+  eq(parsed.ok, true)
+  eq(parsed.value.texto, "a,}")
+})
+
 test("rechaza JSON roto y raíces que no son objeto", () => {
   eq(Jsonc.parse("{").ok, false)
   eq(Jsonc.parse("[1, 2]").ok, false)

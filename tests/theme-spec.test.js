@@ -80,6 +80,12 @@ test("rechaza colores irresolubles y vars cíclicas", () => {
   eq(ThemeSpec.resolve(cycle, Themes.THEMES, Color).ok, false)
 })
 
+test("rechaza claves reservadas en vars", () => {
+  const bad = example("nocturne")
+  bad.vars = JSON.parse('{"__proto__": "#fff"}')
+  eq(ThemeSpec.resolve(bad, Themes.THEMES, Color).ok, false)
+})
+
 test("una spec inválida no lanza", () => {
   eq(ThemeSpec.resolve(null, Themes.THEMES, Color).ok, false)
   eq(ThemeSpec.resolve({ apiVersion: 1, id: "x" }, Themes.THEMES, Color).ok, false)
