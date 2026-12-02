@@ -25,11 +25,14 @@ import "core/Timezones.js" as Timezones
 import "core/Quicklinks.js" as Quicklinks
 import "core/Dmenu.js" as Dmenu
 import "core/Agents.js" as Agents
+import "core/Browsers.js" as Browsers
 import "core/Jsonc.js" as Jsonc
 import "core/Color.js" as Color
 import "core/ThemeSpec.js" as ThemeSpec
 import "core/Commands.js" as Commands
 import "core/Presentation.js" as Presentation
+import "core/Settings.js" as Settings
+import "core/Presets.js" as Presets
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -681,8 +684,7 @@ Item {
   }
 
   function agentBinary(agent) {
-    var binary = agent === "default" ? String(root.defaultAgent || "").trim() : String(agent || "")
-    return Agents.binary(binary)
+    return Agents.resolve(agent, root.defaultAgent)
   }
 
   function agentArgv(agent, prompt) {
@@ -1132,44 +1134,29 @@ Item {
   }
 
   function settingValue(spec) {
-    if (!spec) return ""
-    if (spec.field.indexOf("features.") === 0)
-      return Config.enabled(root.config, spec.field.split(".")[1]) ? "on" : "off"
-    var value = root.config[spec.field]
-    return value === true ? strings.t("settings.on") : value === false ? strings.t("settings.off") : String(value)
+    return Settings.settingValue(spec, root.config, strings, Config.enabled)
   }
 
   function themeCardIds() {
-    return Themes.ids().concat(root.presetIds)
+    return Settings.themeCardIds(Themes.ids(), root.presetIds)
   }
 
   function applyTheme(id) {
-    var config = Config.merge(JSON.stringify(root.config))
-    config.theme = id
-    root.config = config
+    root.config = Presets.apply(root.config, id, Config.merge)
     root.saveConfig()
   }
 
   function duplicateTheme() {
-    var base = root.config.theme
-    var name = "preset-" + (root.presetIds.length + 1)
-    var config = Config.merge(JSON.stringify(root.config))
-    config.themes[name] = {
-      base: Themes.THEMES[base] ? base : "glass",
-      name: name,
-      overrides: Themes.snapshot(root.theme)
-    }
-    config.theme = name
-    root.config = config
+    var current = String(root.config.theme || "").toLowerCase()
+    var base = Themes.THEMES[current] ? current : "glass"
+    root.config = Presets.duplicate(root.config, base, Themes.snapshot(root.theme), Config.merge)
     root.saveConfig()
   }
 
   function deleteTheme(id) {
-    if (!root.config.themes[id]) return
-    var config = Config.merge(JSON.stringify(root.config))
-    delete config.themes[id]
-    if (config.theme === id) config.theme = "glass"
-    root.config = config
+    var next = Presets.remove(root.config, id, Config.merge)
+    if (next === null) return
+    root.config = next
     root.saveConfig()
   }
 
@@ -1366,18 +1353,7 @@ Item {
   // `!n` means a private window of the browser that actually exists here: the
   // default one if it names a real binary, otherwise the first known browser.
   function privateCommand(url) {
-    var flags = {
-      "brave": "--incognito", "brave-browser": "--incognito", "chromium": "--incognito",
-      "google-chrome": "--incognito", "firefox": "--private-window"
-    }
-    var preferred = String(root.browserName || "").replace(/\.desktop$/, "")
-    var list = root.privateBrowsers.slice()
-    if (flags[preferred]) list.unshift(preferred)
-
-    for (var i = 0; i < list.length; i++) {
-      if (flags[list[i]]) return [list[i], flags[list[i]], url]
-    }
-    return null
+    return Browsers.privateCommand(url, root.browserName, root.privateBrowsers)
   }
 
   property string timeNow: ""
@@ -1460,10 +1436,7 @@ Item {
   }
 
   function agentAvailable(agent) {
-    var binary = root.agentBinary(agent)
-    if (binary.length === 0) return false
-    if (!Object.prototype.hasOwnProperty.call(root.agentInstalled, binary)) return true
-    return root.agentInstalled[binary] !== false
+    return Agents.available(agent, root.defaultAgent, root.agentInstalled)
   }
 
   function providerIconSource() {

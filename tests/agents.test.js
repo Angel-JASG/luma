@@ -28,4 +28,23 @@ test("opencode recibe el prompt por su bandera", () => {
   eq(Agents.argv("-e", "hola"), [])
 })
 
+test("resuelve el agente default y valida el binario", () => {
+  eq(Agents.resolve("default", "claude"), "claude")
+  eq(Agents.resolve("opencode", "claude"), "opencode")
+  eq(Agents.resolve("default", ""), "")
+  eq(Agents.resolve("default", "../opencode"), "")
+  eq(Agents.resolve(false, "claude"), "")
+})
+
+test("disponibilidad según el sondeo", () => {
+  eq(Agents.available("claude", "", {}), true)
+  eq(Agents.available("claude", "", null), true)
+  eq(Agents.available("claude", "", { claude: false }), false)
+  eq(Agents.available("claude", "", { claude: true }), true)
+  eq(Agents.available("claude", "", { claude: null }), true)
+  eq(Agents.available("default", "codex", {}), true)
+  eq(Agents.available("default", "codex", undefined), true)
+  eq(Agents.available("default", "", {}), false)
+})
+
 summary("agents.test.js")

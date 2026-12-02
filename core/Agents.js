@@ -17,6 +17,21 @@ function argv(value, prompt) {
   return ["omarchy-launch-terminal", name, String(prompt)]
 }
 
+function resolve(agent, defaultAgent) {
+  var value = agent === "default" ? defaultAgent : agent
+  return binary(String(value || ""))
+}
+
+// Unknown binaries count as available until the probe says otherwise; an
+// explicit false or a failed probe hides them.
+function available(agent, defaultAgent, installed) {
+  var name = resolve(agent, defaultAgent)
+  if (name.length === 0) return false
+  var data = installed || {}
+  if (!Object.prototype.hasOwnProperty.call(data, name)) return true
+  return data[name] !== false
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { binary: binary, argv: argv, BINARY: BINARY }
+  module.exports = { binary: binary, argv: argv, resolve: resolve, available: available, BINARY: BINARY }
 }

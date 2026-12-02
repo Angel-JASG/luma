@@ -10,6 +10,7 @@ echo "· lógica pura"
 node tests/greeting.test.js
 node tests/apps.test.js
 node tests/agents.test.js
+node tests/browsers.test.js
 node tests/commands.test.js
 node tests/extensions.test.js
 node tests/extensions-host.test.js
@@ -24,6 +25,8 @@ node tests/dmenu.test.js
 node tests/currency.test.js
 node tests/files.test.js
 node tests/presentation.test.js
+node tests/settings.test.js
+node tests/presets.test.js
 node tests/preview.test.js
 node tests/highlight.test.js
 node tests/themes.test.js
