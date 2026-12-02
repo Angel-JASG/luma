@@ -12,6 +12,10 @@ node tests/apps.test.js
 node tests/agents.test.js
 node tests/locale.test.js
 node tests/calc.test.js
+node tests/jsonc.test.js
+node tests/color.test.js
+node tests/theme-schema.test.js
+node tests/theme-spec.test.js
 node tests/router.test.js
 node tests/dmenu.test.js
 node tests/currency.test.js

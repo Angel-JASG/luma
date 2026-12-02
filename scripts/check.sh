@@ -56,8 +56,15 @@ else
   warn "qmllint no está instalado; se omite la sintaxis QML"
 fi
 
+step "temas de ejemplo"
+if node scripts/theme-validate.js --all; then
+  ok "theme validate --all"
+else
+  bad "theme validate --all"
+fi
+
 step "JSON válido"
-for file in manifest.json docs/config.example.json i18n/*.json; do
+for file in manifest.json docs/config.example.json theme.schema.json i18n/*.json; do
   [ -f "$file" ] || continue
   if jq empty "$file" >/dev/null 2>&1; then
     :
@@ -85,7 +92,7 @@ else
 fi
 
 step "guiones largos"
-strict_docs=(AGENTS.md docs/parity.md)
+strict_docs=(AGENTS.md docs/parity.md docs/theme-spec.md)
 for file in "${strict_docs[@]}"; do
   [ -f "$file" ] || continue
   if grep -n '—' "$file" >/tmp/luma-check-dash 2>/dev/null; then

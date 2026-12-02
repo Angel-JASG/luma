@@ -1,0 +1,103 @@
+{
+  // Neón: fondo azul noche, acento magenta, borde que respira y shader opcional.
+  "apiVersion": 1,
+  "id": "neon",
+  "name": "Neon",
+  "extends": "glass",
+  "vars": {
+    "bg": "#080810",
+    "fg": "#f0eaff",
+    "accent": "#ff2bd6",
+    "cyan": "#27e8ff",
+    "muted": "mix(bg, fg, 0.48)"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(fg)",
+    "accent": "var(accent)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(accent), 0.22)",
+    "danger": "#ff5f6d"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.2
+  },
+  "geometry": {
+    "radius": 18,
+    "rowRadius": 9,
+    "borderWidth": 2,
+    "inset": 2,
+    "spacing": 8
+  },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(bg), 0.92)",
+      "border": {
+        "color": "rgba(var(accent), 0.65)",
+        "width": 2,
+        "inset": 1,
+        "style": "double",
+        "glow": {
+          "color": "rgba(var(cyan), 0.55)",
+          "radius": 12,
+          "opacity": 0.55
+        }
+      },
+      "text": "var(fg)",
+      "muted": "var(muted)"
+    },
+    "row": {
+      "background": "rgba(var(fg), 0.05)",
+      "border": { "color": "rgba(var(cyan), 0.16)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "row.selected": {
+      "background": "rgba(var(accent), 0.22)",
+      "border": { "color": "rgba(var(accent), 0.85)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "preview": {
+      "background": "rgba(var(bg), 0.94)",
+      "border": { "color": "rgba(var(cyan), 0.30)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "settings": {
+      "background": "rgba(var(bg), 0.96)",
+      "border": { "color": "rgba(var(accent), 0.45)", "width": 1 },
+      "text": "var(fg)"
+    }
+  },
+  "animations": {
+    "entrance": "rise",
+    "exit": "fall",
+    "duration": 180,
+    "selection": 120,
+    "stagger": 18,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.35 },
+        { "at": 50, "opacity": 0.95 },
+        { "at": 100, "opacity": 0.35 }
+      ],
+      "loop": "infinite",
+      "duration": 4200,
+      "fallback": "static"
+    }
+  },
+  "transitions": {
+    "surface": 150,
+    "row": 110
+  },
+  "shaders": {
+    "border": {
+      "file": "shaders/border.frag",
+      "uniforms": {
+        "uTime": "time",
+        "uAccent": "accent"
+      }
+    }
+  }
+}

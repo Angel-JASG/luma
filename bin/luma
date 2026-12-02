@@ -433,6 +433,20 @@ rollback_luma() {
   echo "  reinstalar: $ROOT_DIR/bin/luma install"
 }
 
+theme_command() {
+  local verb="${1:-}"
+  case "$verb" in
+    validate)
+      shift
+      command -v node >/dev/null 2>&1 || die "falta node para validar temas"
+      node "$ROOT_DIR/scripts/theme-validate.js" "$@"
+      ;;
+    *)
+      die "uso: luma theme validate (--all | archivo.jsonc)"
+      ;;
+  esac
+}
+
 doctor() {
   echo "Luma: $ROOT_DIR"
   echo "Plugin id: $PLUGIN_ID"
@@ -727,6 +741,7 @@ Uso: luma [comando] [argumento]
   select <prompt> [...]   Protocolo de omarchy-menu-select, atendido por Luma.
   input <prompt> [...]    Protocolo de omarchy-menu-input, atendido por Luma.
   doctor                  Estado de la instalación.
+  theme validate --all    Valida los temas de themes/ y ~/.config/luma/themes.
   install                 Instala CLI, wrapper y shims; toma SUPER + SPACE.
   uninstall               Restaura config, keybind y archivos, y borra el estado.
   rollback                Restaura todo pero conserva el estado para auditar.
@@ -755,6 +770,7 @@ case "$verb" in
   close | hide) require_shell; exec omarchy-shell shell hide "$PLUGIN_ID" ;;
   select | menu-select) menu_select "${@:2}" ;;
   input | menu-input) menu_input "${@:2}" ;;
+  theme) theme_command "${@:2}" ;;
   install) install_luma ;;
   uninstall) uninstall_luma ;;
   rollback) rollback_luma ;;

@@ -25,6 +25,9 @@ import "core/Timezones.js" as Timezones
 import "core/Quicklinks.js" as Quicklinks
 import "core/Dmenu.js" as Dmenu
 import "core/Agents.js" as Agents
+import "core/Jsonc.js" as Jsonc
+import "core/Color.js" as Color
+import "core/ThemeSpec.js" as ThemeSpec
 
 // Luma — minimalist universal command launcher.
 // Phase 1: greeting as the field placeholder, one search field, liquid-glass
@@ -96,7 +99,19 @@ Item {
   property string dmenuSelectionPath: ""
   property string dmenuDonePath: ""
   property var dmenuSaved: []
-  readonly property var theme: Themes.resolve(root.config.theme || root.themeId, root.config.themes)
+  property var userThemeSpec: null
+  property string userThemeError: ""
+  readonly property string requestedTheme: String(root.config.theme || root.themeId)
+  readonly property bool validThemeId: /^[a-z0-9][a-z0-9._-]*$/.test(root.requestedTheme)
+  readonly property string userThemePath: !root.validThemeId || !root.homeOk ? ""
+    : root.themeConfigHome() + "/luma/themes/" + root.requestedTheme + "/theme.jsonc"
+  readonly property var theme: Themes.resolve(root.requestedTheme, root.config.themes, root.userThemeSpec)
+  readonly property int typeHeading: root.theme.typography && root.theme.typography.size
+    ? root.theme.typography.size : Style.font.heading
+  readonly property int typeRow: root.theme.typography && root.theme.typography.rowSize
+    ? root.theme.typography.rowSize : Style.font.body
+  readonly property int typeCaption: root.theme.typography && root.theme.typography.rowSize
+    ? Math.max(9, root.theme.typography.rowSize - 2) : Style.font.caption
   readonly property bool previewAllowed: root.config.preview !== "off"
   readonly property bool focusLine: root.config.focusLine !== false
 
@@ -232,6 +247,44 @@ Item {
 
   // Theme lives in Luma's own entry inside shell.json (`"theme": "graphite"`),
   // which is where the shell convention says per-plugin settings go.
+  function themeConfigHome() {
+    var dir = Quickshell.env("XDG_CONFIG_HOME")
+    return dir && dir.length > 0 && dir.charAt(0) === "/"
+      ? dir : (Quickshell.env("HOME") + "/.config")
+  }
+
+  // Un tema JSONC inválido se descarta y el built-in sigue funcionando. El
+  // error queda en userThemeError para que Ajustes o el log lo muestren.
+  function loadUserTheme(raw) {
+    if (root.userThemePath.length === 0) {
+      root.userThemeSpec = null
+      root.userThemeError = ""
+      return
+    }
+    var parsed = Jsonc.parse(raw)
+    if (!parsed.ok) {
+      root.userThemeSpec = null
+      root.userThemeError = "tema inválido: " + parsed.error
+      console.warn("Luma", root.userThemeError)
+      return
+    }
+    if (String(parsed.value.id) !== root.requestedTheme) {
+      root.userThemeSpec = null
+      root.userThemeError = "el id del archivo no coincide con " + root.requestedTheme
+      console.warn("Luma", root.userThemeError)
+      return
+    }
+    var resolved = ThemeSpec.resolve(parsed.value, Themes.THEMES, Color)
+    if (!resolved.ok) {
+      root.userThemeSpec = null
+      root.userThemeError = "tema inválido: " + resolved.error
+      console.warn("Luma", root.userThemeError)
+      return
+    }
+    root.userThemeSpec = resolved.theme
+    root.userThemeError = ""
+  }
+
   function applyShellConfig(raw) {
     var config
     try {
@@ -1596,6 +1649,23 @@ Item {
   }
 
   FileView {
+    id: userThemeFile
+    path: root.userThemePath
+    printErrors: false
+    watchChanges: true
+    onPathChanged: {
+      root.userThemeSpec = null
+      root.userThemeError = ""
+    }
+    onLoaded: root.loadUserTheme(text())
+    onFileChanged: root.loadUserTheme(text())
+    onLoadFailed: {
+      root.userThemeSpec = null
+      root.userThemeError = ""
+    }
+  }
+
+  FileView {
     id: shellConfigFile
     path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
       + "/omarchy/shell.json"
@@ -1931,8 +2001,10 @@ Item {
       radius: root.cornerRadius
       // A settings window has to be readable: the palette tint stays, but at
       // 98.5% it never lets the desktop through and under the text.
-      tint: Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor
-        : root.mix(root.canvas, root.foreground, 0.18), 0.985)
+      tint: root.theme.settingsBackground
+        ? Color.withAlpha(root.theme.settingsBackground, 0.985)
+        : Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor
+          : root.mix(root.canvas, root.foreground, 0.18), 0.985)
       highlight: root.foreground
       accent: root.accent
       rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
@@ -1956,7 +2028,7 @@ Item {
       text: strings.t("settings.title")
       color: root.foreground
       font.family: Style.font.menuFamily
-      font.pixelSize: Style.font.heading
+      font.pixelSize: root.typeHeading
     }
 
     Rectangle {
@@ -2710,7 +2782,7 @@ Item {
           selectionColor: Util.alpha(root.accent, 0.35)
           selectedTextColor: root.foreground
           font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.heading
+          font.pixelSize: root.typeHeading
           verticalAlignment: TextInput.AlignVCenter
           keyHandler: keyHandler
           onTextEdited: root.setQuery(text)
@@ -2808,6 +2880,10 @@ Item {
           accent: root.accent
           rowHeight: root.rowHeight
           selectedText: String(root.theme.rowText) === "accent" ? root.accent : root.foreground
+          selectedBackground: root.theme.selectedBackground || "transparent"
+          selectedBorder: root.theme.selectedBorder || "transparent"
+          bodySize: root.typeRow
+          captionSize: root.typeCaption
           rowAlpha: root.theme.rowAlpha
           rowBorderAlpha: root.theme.rowBorderAlpha
           rowRadius: root.theme.rowRadius
@@ -2830,6 +2906,12 @@ Item {
           foreground: root.foreground
           accent: root.accent
           selectedText: String(root.theme.rowText) === "accent" ? root.accent : root.foreground
+          rowBackground: root.theme.rowBackground || "transparent"
+          rowBorder: root.theme.rowBorder || "transparent"
+          selectedBackground: root.theme.selectedBackground || "transparent"
+          selectedBorder: root.theme.selectedBorder || "transparent"
+          bodySize: root.typeRow
+          captionSize: root.typeCaption
           selectionMs: root.motion(root.theme.selectionMs)
           rowAlpha: root.theme.rowAlpha
           rowRadius: root.theme.rowRadius
@@ -2869,6 +2951,14 @@ Item {
           readonly property string mode: String(root.previewData.mode || "empty")
           readonly property string kind: String(root.previewData.kind || "other")
           readonly property string filePath: String(root.previewData.path || "")
+
+          Rectangle {
+            anchors.fill: parent
+            radius: root.theme.rowRadius
+            color: root.theme.previewBackground || "transparent"
+            border.width: root.theme.previewBorder ? 1 : 0
+            border.color: root.theme.previewBorder || "transparent"
+          }
 
           function metaRows() {
             var rows = []

@@ -1,0 +1,87 @@
+{
+  // Oscuro sobrio: grafito cálido, acento azul acero, sin brillos.
+  "apiVersion": 1,
+  "id": "nocturne",
+  "name": "Nocturne",
+  "extends": "graphite",
+  "vars": {
+    "bg": "#11141a",
+    "fg": "#e6e9ef",
+    "accent": "#7aa2d6",
+    "muted": "mix(bg, fg, 0.52)"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(fg)",
+    "accent": "var(accent)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(accent), 0.16)",
+    "danger": "#e06c75"
+  },
+  "typography": {
+    "family": "sans",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.25
+  },
+  "geometry": {
+    "radius": 12,
+    "rowRadius": 7,
+    "borderWidth": 1,
+    "inset": 2,
+    "spacing": 8
+  },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(bg), 0.96)",
+      "border": {
+        "color": "rgba(var(fg), 0.14)",
+        "width": 1,
+        "inset": 0,
+        "style": "hairline"
+      },
+      "text": "var(fg)",
+      "muted": "var(muted)"
+    },
+    "row": {
+      "background": "rgba(var(fg), 0.055)",
+      "border": { "color": "rgba(var(fg), 0.10)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "row.selected": {
+      "background": "rgba(var(accent), 0.18)",
+      "border": { "color": "rgba(var(accent), 0.55)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "preview": {
+      "background": "rgba(var(bg), 0.98)",
+      "border": { "color": "rgba(var(fg), 0.12)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "settings": {
+      "background": "rgba(var(bg), 0.98)",
+      "border": { "color": "rgba(var(fg), 0.10)", "width": 1 },
+      "text": "var(fg)"
+    }
+  },
+  "animations": {
+    "entrance": "fade",
+    "exit": "fade",
+    "duration": 140,
+    "selection": 0,
+    "stagger": 0,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.20 },
+        { "at": 100, "opacity": 0.20 }
+      ],
+      "loop": "once",
+      "duration": 0,
+      "fallback": "static"
+    }
+  },
+  "transitions": {
+    "surface": 120,
+    "row": 90
+  }
+}

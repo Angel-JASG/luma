@@ -82,6 +82,7 @@ luma open '{"query":"cod"}'
 luma install              # CLI, wrapper, shims y SUPER + SPACE
 luma rollback             # restaura el estado anterior
 luma uninstall            # restaura y retira el estado
+luma theme validate --all # valida los temas del repo y del usuario
 luma setup-keybind        # ALT + SPACE (si usas dictación en Omarchy, elige otro)
 luma setup-blur           # añade la regla de blur de Hyprland (pide confirmación)
 luma remove-blur
@@ -115,6 +116,9 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   sus tokens: radio y radio de fila, estilo y grosor de borde, transparencia, brillos,
   `entranceStyle`/`exitStyle` (fade, rise, scale, fall, shrink, none) con sus duraciones,
   deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
+- **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
+  funciones de color, los parts y los shaders están en
+  [`docs/theme-spec.md`](docs/theme-spec.md); `luma theme validate --all` los revisa.
 - **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (ancho fijo cuando
   buscas: nada se mueve) u `off` (sin previews).
 - **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.
@@ -167,6 +171,8 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma
   enrutado de intenciones, seguridad, diseño y plan por fases.
 - [`docs/parity.md`](docs/parity.md): comparación fila por fila con `omarchy.menu`, protocolo
   dmenu y decisiones sobre lo que Luma todavía no cubre.
+- [`docs/theme-spec.md`](docs/theme-spec.md): formato JSONC de temas, funciones de color,
+  parts, animaciones, shaders y validación.
 
 ## Licencia
 

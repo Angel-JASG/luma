@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// node tests/theme-schema.test.js
+
+const fs = require("fs")
+const path = require("path")
+const { loadLibrary, test, eq, summary } = require("./harness")
+
+const Schema = loadLibrary("core/Schema.js")
+const Jsonc = loadLibrary("core/Jsonc.js")
+const schema = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "theme.schema.json"), "utf8"))
+
+function example(id) {
+  const file = path.join(__dirname, "..", "themes", id, "theme.jsonc")
+  return Jsonc.parse(fs.readFileSync(file, "utf8")).value
+}
+
+test("los tres ejemplos cumplen el esquema", () => {
+  for (const id of ["nocturne", "neon", "paper"]) {
+    const result = Schema.validate(example(id), schema)
+    eq(result.ok, true, id)
+  }
+})
+
+test("rechaza apiVersion, id y colores inválidos", () => {
+  const base = example("nocturne")
+  const noVersion = JSON.parse(JSON.stringify(base))
+  delete noVersion.apiVersion
+  eq(Schema.validate(noVersion, schema).ok, false)
+
+  const badId = JSON.parse(JSON.stringify(base))
+  badId.id = "Nocturne"
+  eq(Schema.validate(badId, schema).ok, false)
+
+  const badColor = JSON.parse(JSON.stringify(base))
+  badColor.palette.accent = "morado"
+  eq(Schema.validate(badColor, schema).ok, false)
+})
+
+test("rechaza propiedades y estilos desconocidos", () => {
+  const extra = JSON.parse(JSON.stringify(example("nocturne")))
+  extra.todo = true
+  eq(Schema.validate(extra, schema).ok, false)
+
+  const style = JSON.parse(JSON.stringify(example("neon")))
+  style.parts.panel.border.style = "triple"
+  eq(Schema.validate(style, schema).ok, false)
+})
+
+test("rechaza shaders fuera de la carpeta del tema", () => {
+  const bad = JSON.parse(JSON.stringify(example("neon")))
+  bad.shaders.border.file = "../fuera.frag"
+  eq(Schema.validate(bad, schema).ok, false)
+
+  const absolute = JSON.parse(JSON.stringify(example("neon")))
+  absolute.shaders.border.file = "/tmp/fuera.frag"
+  eq(Schema.validate(absolute, schema).ok, false)
+})
+
+test("rechaza animaciones fuera de rango", () => {
+  const bad = JSON.parse(JSON.stringify(example("neon")))
+  bad.animations.border.duration = 999999
+  eq(Schema.validate(bad, schema).ok, false)
+  bad.animations.border.duration = 4200
+  bad.animations.border.keyframes = [{ at: 0, opacity: 0.5 }]
+  eq(Schema.validate(bad, schema).ok, false)
+})
+
+summary("theme-schema.test.js")

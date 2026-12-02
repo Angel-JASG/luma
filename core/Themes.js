@@ -393,10 +393,14 @@ function mergeTokens(base, overrides) {
 
 // A user preset is a base theme plus token overrides, stored in config.json as
 // `themes: { "mi-tema": { base: "glass", overrides: { radius: 14 } } }`.
-function resolve(id, custom) {
+function resolve(id, custom, spec) {
   var key = String(id || "").trim().toLowerCase()
+  // Un tema JSONC ya viene resuelto por ThemeSpec. Tiene prioridad sobre el
+  // built-in con el mismo id para permitir overrides locales.
+  if (spec && typeof spec === "object" && String(spec.id) === key) return spec
+
   // `hasOwnProperty`: a key like "__proto__" would otherwise hand back
-  // Object.prototype and the launcher would read tokens that do not exist.
+  // Object.prototype and read tokens that do not exist.
   var theme = own(THEMES, key) ? THEMES[key] : null
 
   if (!theme && custom && typeof custom === "object" && own(custom, key)) {

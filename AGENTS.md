@@ -18,6 +18,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   **propuesta de fase 0**: menciona archivos que no existen (`Web.js`, `Agents.js`, `preview/`,
   `ui/CommandPreview.qml`) y una config en `shell.json` que el código ya no usa. Manda el código.
 - `docs/parity.md`: comparación con `omarchy.menu`; se regenera con `node scripts/parity.js`.
+- `docs/theme-spec.md`, `theme.schema.json`, `themes/`: formato JSONC de temas, esquema y
+  ejemplos. `core/ThemeSpec.js` es el intérprete; `scripts/theme-validate.js` valida.
 
 ## Verificación (no hay CI)
 
@@ -28,6 +30,7 @@ bash -n bin/luma                    # sólo sintaxis del CLI
 omarchy plugin validate .           # contrato del plugin
 omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carga real
+luma theme validate --all           # esquema e intérprete de los tres ejemplos
 ```
 
 - `qmllint` no está en `PATH`; `scripts/check.sh` usa `/usr/lib/qt6/bin/qmllint` si existe.
@@ -62,3 +65,6 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carg
   `uninstall`/`rollback` restauran el hash exacto. No toques `~/.local/share/omarchy`.
 - **Arranque:** el manifiesto usa `keepLoaded: false`; el overlay se carga bajo demanda y
   `bin/luma-toggle` cae a `omarchy-menu` si Luma no responde.
+- **Temas:** JSONC sin código; un tema inválido se descarta y el built-in sigue. Al tocar
+  `core/ThemeSpec.js`, `theme.schema.json` o `themes/`, corre `luma theme validate --all` y
+  `tests/theme-spec.test.js`.

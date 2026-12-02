@@ -1,0 +1,227 @@
+# Formato de temas de Luma
+
+Un tema es un archivo `theme.jsonc` declarativo. No ejecuta código, no abre
+archivos por su cuenta y no toca la red. Si el archivo es inválido, Luma lo
+descarta y arranca con el tema built-in que corresponda.
+
+## Ubicación
+
+```
+~/.config/luma/themes/<id>/theme.jsonc
+~/.config/luma/themes/<id>/assets/        (opcional)
+~/.config/luma/themes/<id>/shaders/       (opcional)
+```
+
+El `id` del archivo debe coincidir con el nombre del directorio y con el valor
+de `theme` en `~/.config/luma/config.json`. Los ejemplos del repositorio viven
+en `themes/`; para usarlos, copia el directorio a `~/.config/luma/themes/` y
+pon su id en la configuración.
+
+## Estructura
+
+```jsonc
+{
+  "apiVersion": 1,
+  "id": "neon",
+  "name": "Neon",
+  "extends": "glass",
+  "vars": {
+    "bg": "#080810",
+    "fg": "#f0eaff",
+    "accent": "#ff2bd6"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(fg)",
+    "accent": "var(accent)"
+  },
+  "typography": { "family": "mono", "size": 15, "rowSize": 14, "lineHeight": 1.2 },
+  "geometry": { "radius": 18, "rowRadius": 9, "borderWidth": 2, "inset": 2, "spacing": 8 },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(bg), 0.92)",
+      "border": {
+        "color": "rgba(var(accent), 0.65)",
+        "width": 2,
+        "inset": 1,
+        "style": "double",
+        "glow": { "color": "rgba(#27e8ff, 0.55)", "radius": 12, "opacity": 0.55 }
+      },
+      "text": "var(fg)"
+    },
+    "row": { "background": "rgba(var(fg), 0.05)", "text": "var(fg)" },
+    "row.selected": {
+      "background": "rgba(var(accent), 0.22)",
+      "border": { "color": "rgba(var(accent), 0.85)", "width": 1 },
+      "text": "var(fg)"
+    },
+    "preview": { "background": "rgba(var(bg), 0.94)", "text": "var(fg)" },
+    "settings": { "background": "rgba(var(bg), 0.96)", "text": "var(fg)" }
+  },
+  "animations": {
+    "entrance": "rise",
+    "exit": "fall",
+    "duration": 180,
+    "selection": 120,
+    "stagger": 18,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.35 },
+        { "at": 50, "opacity": 0.95 },
+        { "at": 100, "opacity": 0.35 }
+      ],
+      "loop": "infinite",
+      "duration": 4200,
+      "fallback": "static"
+    }
+  },
+  "transitions": { "surface": 150, "row": 110 },
+  "shaders": {
+    "border": { "file": "shaders/border.frag", "uniforms": { "uTime": "time", "uAccent": "accent" } }
+  }
+}
+```
+
+## Campos
+
+| Campo | Obligatorio | Contenido |
+|---|---|---|
+| `apiVersion` | Sí | Debe ser `1`. |
+| `id` | Sí | Minúsculas, números, punto, guion y guion bajo. |
+| `name` | No | Nombre visible. |
+| `extends` | No | Id de un tema built-in. Base de la que se heredan los tokens. |
+| `vars` | No | Valores reutilizables: textos, números o booleanos. |
+| `palette` | Sí | `canvas`, `ink`, `accent`; opcionales `muted`, `selection`, `danger`. |
+| `typography` | No | `family`, `size`, `rowSize`, `lineHeight`. |
+| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`. |
+| `parts` | No | `panel`, `row`, `row.selected`, `preview`, `settings`. |
+| `animations` | No | Entrada, salida, selección, escalonado y borde. |
+| `transitions` | No | Duraciones de superficie y fila. |
+| `shaders` | No | Archivos `.frag` y sus uniforms declarados. |
+
+`extends` solo acepta temas built-in (`glass`, `graphite`, `linear`, `raycast`,
+`vercel`, `notion`, `omarchy`, `omarchy-light`). No hay herencia entre archivos
+de usuario, para evitar ciclos y dependencias ocultas.
+
+## Funciones de color
+
+Los valores de color aceptan hex (`#rgb`, `#rrggbb`) y estas funciones, que se
+pueden anidar:
+
+| Función | Resultado |
+|---|---|
+| `rgba(color, alpha)` | El color con otro alfa, de 0 a 1. |
+| `lighten(color, amount)` | Mezcla con blanco. |
+| `darken(color, amount)` | Mezcla con negro. |
+| `mix(a, b, amount)` | Mezcla lineal entre dos colores. |
+| `var(name)` | Valor de `vars` o de `palette`. |
+
+Ejemplos válidos:
+
+```jsonc
+"accent": "lighten(var(bg), 0.45)"
+"selection": "rgba(var(accent), 0.18)"
+"muted": "mix(var(bg), var(fg), 0.52)"
+```
+
+## Parts y bordes
+
+Cada part puede declarar `background`, `text`, `muted` y `border`. El borde es
+un objeto:
+
+```jsonc
+"border": {
+  "color": "rgba(var(fg), 0.14)",
+  "width": 1,
+  "inset": 0,
+  "style": "hairline",
+  "glow": { "color": "rgba(var(accent), 0.4)", "radius": 10, "opacity": 0.4 }
+}
+```
+
+`style` acepta `hairline`, `soft`, `double` y `none`. `glow` es opcional y solo
+tiene sentido en `panel`. `inset` separa el borde del filo exterior.
+
+## Animaciones
+
+| Campo | Valores |
+|---|---|
+| `entrance` / `exit` | `fade`, `rise`, `scale`, `fall`, `shrink`, `none`. |
+| `duration` | 0 a 1000 ms. |
+| `selection` | 0 a 600 ms. |
+| `stagger` | 0 a 200 ms. |
+| `border.loop` | `once`, `pulse`, `infinite`. |
+| `border.duration` | 0 a 60000 ms. |
+| `border.fallback` | `none` o `static`; se usa si el compositor no anima. |
+| `border.keyframes` | Entre 2 y 16 pasos `{ at, opacity }`, `at` de 0 a 100. |
+
+El renderer actual aplica `entrance`, `exit`, `duration`, `selection`,
+`stagger`, `border.loop` y `border.duration`. Los `keyframes` se validan y se
+guardan como especificación de la curva para el motor de animación.
+
+## Shaders
+
+Un shader se declara por archivo, siempre dentro de `shaders/` del tema:
+
+```jsonc
+"shaders": {
+  "border": {
+    "file": "shaders/border.frag",
+    "uniforms": { "uTime": "time", "uAccent": "accent" }
+  }
+}
+```
+
+El validador exige que el archivo exista, no sea symlink y no salga del
+directorio del tema. El shader solo declara uniforms: no recibe rutas, archivos
+ni red. El renderer QML actual valida y guarda el shader; ejecutarlo queda en
+manos del backend GPU para no abrir una superficie de shader sin revisión.
+
+## Validación
+
+```bash
+luma theme validate --all
+luma theme validate themes/neon/theme.jsonc
+```
+
+`--all` revisa `themes/` del plugin y `~/.config/luma/themes/`. Salida esperada:
+
+```
+ok   neon themes/neon/theme.jsonc
+ok   nocturne themes/nocturne/theme.jsonc
+ok   paper themes/paper/theme.jsonc
+theme validate: 3 tema(s) válido(s)
+```
+
+La validación usa `theme.schema.json` y después el intérprete real
+(`core/ThemeSpec.js`). Un tema que pase el esquema pero use un color irresoluble
+también se rechaza.
+
+## Temas de ejemplo
+
+| Id | Carácter |
+|---|---|
+| `nocturne` | Oscuro sobrio, acento azul acero, sin brillos ni movimiento de borde. |
+| `neon` | Fondo azul noche, acento magenta, borde doble con glow animado y shader de ejemplo. |
+| `paper` | Papel cálido, tinta marrón, violeta apagado, transiciones cortas. |
+
+## Lo que aplica el renderer
+
+- `palette` define canvas, tinta y acento.
+- `geometry` define radio, radio de fila y grosor de borde.
+- `parts.panel` define el fondo del panel y su borde.
+- `parts.row` y `parts.row.selected` definen filas y selección.
+- `parts.preview` y `parts.settings` definen sus fondos y bordes.
+- `animations` y `transitions` definen entrada, salida, selección y borde.
+- `typography.size` y `typography.rowSize` ajustan campo y filas.
+- `typography.family` se valida y se guarda; el renderer conserva la familia de
+  Omarchy para no romper Nerd Font. Los shaders y los keyframes quedan
+  validados para el backend GPU.
+
+## Límites
+
+- Un tema inválido nunca impide abrir Luma: se descarta y se usa el built-in.
+- Un `id` que no coincide con el directorio no se carga; el validador lo
+  rechaza.
+- Los shaders no pueden ser symlinks ni salir de `shaders/`.
+- No hay herencia entre archivos de usuario en esta versión.

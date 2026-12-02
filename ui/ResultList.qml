@@ -20,6 +20,12 @@ Item {
   property color foreground: Commons.Color.foreground
   property color accent: Commons.Color.accent
   property color selectedText: Commons.Color.foreground
+  property color rowBackground: "transparent"
+  property color rowBorder: "transparent"
+  property color selectedBackground: "transparent"
+  property color selectedBorder: "transparent"
+  property int bodySize: Style.font.body
+  property int captionSize: Style.font.caption
   // How long the pill takes to travel, and how translucent it is.
   property real selectionMs: 120
   property real rowAlpha: 0.13
@@ -90,9 +96,11 @@ Item {
       y: root.selectedIndex * root.delegateHeight
       height: root.delegateHeight
       radius: root.radius
-      color: Util.alpha(root.foreground, root.rowAlpha)
-      border.width: root.rowBorderAlpha > 0 ? 1 : 0
-      border.color: Util.alpha(root.accent, root.rowBorderAlpha)
+      color: root.selectedBackground.a > 0
+        ? root.selectedBackground : Util.alpha(root.foreground, root.rowAlpha)
+      border.width: root.selectedBorder.a > 0 || root.rowBorderAlpha > 0 ? 1 : 0
+      border.color: root.selectedBorder.a > 0
+        ? root.selectedBorder : Util.alpha(root.accent, root.rowBorderAlpha)
       visible: view.count > 0 && root.selectedIndex >= 0 && root.selectedIndex < view.count
 
       Behavior on y {
@@ -120,7 +128,9 @@ Item {
       x: root.inset
       width: view.width - root.inset * 2
       height: root.delegateHeight
-      color: "transparent"
+      color: !row.hasCursor && root.rowBackground.a > 0 ? root.rowBackground : "transparent"
+      border.width: !row.hasCursor && root.rowBorder.a > 0 ? 1 : 0
+      border.color: root.rowBorder
 
       // The intro paints on top of these values and always ends at 1/0, so a
       // recycled delegate (reuseItems) can never stay half faded.
@@ -169,7 +179,7 @@ Item {
         color: row.hasCursor ? root.selectedText : root.foreground
         opacity: row.hasCursor ? 1 : 0.55
         font.family: Style.font.menuFamily
-        font.pixelSize: Style.font.body
+        font.pixelSize: root.bodySize
         anchors.left: parent.left
         anchors.leftMargin: Style.space(12)
         anchors.verticalCenter: parent.verticalCenter
@@ -208,7 +218,7 @@ Item {
         color: row.hasCursor ? root.selectedText : root.foreground
         opacity: row.hasCursor ? 1 : 0.92
         font.family: Style.font.menuFamily
-        font.pixelSize: Style.font.body
+        font.pixelSize: root.bodySize
         elide: Text.ElideRight
         anchors.left: icon.visible ? icon.right : glyph.right
         anchors.leftMargin: icon.visible || glyph.visible ? Style.space(10) : Style.space(14)
@@ -223,7 +233,7 @@ Item {
         color: root.foreground
         opacity: 0.4
         font.family: Style.font.menuFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: root.captionSize
         elide: Text.ElideRight
         visible: text.length > 0
         anchors.right: parent.right
@@ -255,7 +265,7 @@ Item {
     color: root.foreground
     opacity: 0.45
     font.family: Style.font.menuFamily
-    font.pixelSize: Style.font.body
+    font.pixelSize: root.bodySize
     elide: Text.ElideRight
   }
 }

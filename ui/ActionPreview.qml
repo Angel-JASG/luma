@@ -18,6 +18,10 @@ Item {
   property color foreground: "white"
   property color accent: "white"
   property color selectedText: "white"
+  property color selectedBackground: "transparent"
+  property color selectedBorder: "transparent"
+  property int bodySize: Style.font.body
+  property int captionSize: Style.font.caption
   property int rowHeight: 52
   // Same row tokens as ResultList: the action row is a row, and a theme that
   // paints square, ringless selections has to paint this one the same way.
@@ -35,9 +39,13 @@ Item {
     anchors.fill: parent
     radius: isFinite(root.rowRadius) && root.rowRadius > 0
       ? Math.min(Math.round(root.height / 2), Math.round(root.rowRadius)) : 0
-    color: root.selected ? Util.alpha(root.foreground, root.rowAlpha) : "transparent"
-    border.width: root.selected && root.rowBorderAlpha > 0 ? 1 : 0
-    border.color: Util.alpha(root.accent, root.rowBorderAlpha)
+    color: root.selected
+      ? (root.selectedBackground.a > 0
+        ? root.selectedBackground : Util.alpha(root.foreground, root.rowAlpha))
+      : "transparent"
+    border.width: root.selected && (root.selectedBorder.a > 0 || root.rowBorderAlpha > 0) ? 1 : 0
+    border.color: root.selectedBorder.a > 0
+      ? root.selectedBorder : Util.alpha(root.accent, root.rowBorderAlpha)
   }
 
   Item {
@@ -94,7 +102,7 @@ Item {
     color: root.selected ? root.selectedText : root.foreground
     opacity: root.dim ? 0.75 : 0.95
     font.family: Style.font.menuFamily
-    font.pixelSize: Style.font.body
+    font.pixelSize: root.bodySize
     anchors.left: glyphSlot.right
     anchors.leftMargin: Style.space(10)
     anchors.right: valueText.left
@@ -111,7 +119,7 @@ Item {
     color: root.foreground
     opacity: 0.45
     font.family: Style.font.menuFamily
-    font.pixelSize: Style.font.caption
+    font.pixelSize: root.captionSize
     anchors.left: titleText.left
     anchors.right: valueText.left
     anchors.rightMargin: Style.space(12)
