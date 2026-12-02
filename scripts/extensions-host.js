@@ -155,10 +155,10 @@ function query(text) {
       continue
     }
     const result = runRunner("query", extension.directory, text, extension.manifest)
-    if (!result.ok || !result.value.ok) {
+    if (!result.ok || !result.value.ok || !Array.isArray(result.value.rows)) {
       errors.push({
         id: extension.manifest.id,
-        error: result.ok ? result.value.error : result.error
+        error: result.ok ? (result.value.error || "respuesta sin rows") : result.error
       })
       continue
     }
