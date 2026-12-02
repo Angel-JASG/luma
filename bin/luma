@@ -399,7 +399,6 @@ menu_select() {
   fi
 
   if ! wait_for_done "$done_file"; then
-    omarchy-shell -q shell hide "$PLUGIN_ID" >/dev/null 2>&1 || true
     cleanup_menu_dir "$runtime_dir"
     die "select: Luma no respondió en $(menu_timeout)s"
   fi
@@ -464,7 +463,6 @@ menu_input() {
   fi
 
   if ! wait_for_done "$done_file"; then
-    omarchy-shell -q shell hide "$PLUGIN_ID" >/dev/null 2>&1 || true
     cleanup_menu_dir "$runtime_dir"
     die "input: Luma no respondió en $(menu_timeout)s"
   fi

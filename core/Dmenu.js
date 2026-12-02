@@ -96,6 +96,19 @@ function filePath(candidate, prefix) {
 
 // `onChange` es un argv, nunca una cadena de shell. Un elemento vacío o que no
 // sea texto invalida la lista completa: es mejor no ejecutar nada.
+// Token aleatorio del directorio. selection y done tienen que compartirlo:
+// dos rutas válidas de peticiones distintas no forman un request.
+function token(candidate) {
+  if (typeof candidate !== "string") return ""
+  var marker = "/luma-menu-"
+  var at = candidate.lastIndexOf(marker)
+  if (at === -1) return ""
+  var rest = candidate.slice(at + marker.length)
+  var parts = rest.split("/")
+  if (parts.length !== 2) return ""
+  return /^[A-Za-z0-9]+$/.test(parts[0]) ? parts[0] : ""
+}
+
 function argv(candidate) {
   if (!Array.isArray(candidate)) return []
   if (candidate.length === 0 || candidate.length > 32) return []
@@ -121,6 +134,7 @@ if (typeof module !== "undefined" && module.exports) {
     selected: selected,
     toggle: toggle,
     filePath: filePath,
+    token: token,
     argv: argv,
     selection: selection
   }

@@ -50,6 +50,15 @@ test("solo se aceptan las rutas privadas del protocolo", () => {
   eq(Dmenu.filePath(prefix + "abc123/selection", ""), "")
 })
 
+test("selection y done deben compartir el token", () => {
+  const prefix = "/run/user/1000/luma-menu-"
+  eq(Dmenu.token(prefix + "abc123/selection"), "abc123")
+  eq(Dmenu.token(prefix + "abc123/done"), "abc123")
+  eq(Dmenu.token(prefix + "otro/selection"), "otro")
+  eq(Dmenu.token("/tmp/tmp.x/selection"), "")
+  eq(Dmenu.token(""), "")
+})
+
 test("onChange es un argv de textos, no una cadena de shell", () => {
   eq(Dmenu.argv(["omarchy", "theme", "set"]), ["omarchy", "theme", "set"])
   eq(Dmenu.argv("omarchy theme set"), [])

@@ -328,8 +328,12 @@ Item {
     root.dmenuSaved = []
     if (input.text.length > 0) input.text = ""
 
-    if (payload.mode === "select" || payload.mode === "input")
-      root.beginDmenu(payload)
+    if (payload.mode === "select" || payload.mode === "input") {
+      if (!root.beginDmenu(payload)) {
+        root.close()
+        return
+      }
+    }
 
     if (root.dmenuActive) root.refreshDmenu()
     else root.refreshRows()
@@ -434,7 +438,29 @@ Item {
 
   // --------------------------------------------------------------- dmenu
 
+  function menuPath(candidate) {
+    // El CLI usa XDG_RUNTIME_DIR o /tmp como raíz; el shell puede tener un
+    // entorno distinto. Se aceptan las dos raíces, siempre con el prefijo.
+    var prefixes = [root.menuDirPrefix, "/tmp/luma-menu-"]
+    for (var i = 0; i < prefixes.length; i++) {
+      var path = Dmenu.filePath(candidate, prefixes[i])
+      if (path.length > 0) return path
+    }
+    return ""
+  }
+
   function beginDmenu(payload) {
+    var selectionPath = root.menuPath(payload.selectionFile)
+    var donePath = root.menuPath(payload.doneFile)
+    var token = Dmenu.token(selectionPath)
+    // Un request necesita las dos rutas y el mismo token. Si no, no se abre un
+    // menú que no podría cerrarse ni devolver nada.
+    if (selectionPath.length === 0 || donePath.length === 0
+      || token.length === 0 || token !== Dmenu.token(donePath)) {
+      root.dmenuActive = false
+      return false
+    }
+
     root.dmenuActive = true
     root.dmenuMode = payload.mode === "input" ? "input" : "select"
     var fallback = root.dmenuMode === "input"
@@ -442,16 +468,14 @@ Item {
     root.dmenuPrompt = String(payload.prompt || fallback)
     root.dmenuOptions = Array.isArray(payload.options) ? payload.options : []
     root.dmenuMultiple = root.dmenuMode === "select" && payload.multiple === true
-    root.dmenuSelectionPath = Dmenu.filePath(payload.selectionFile, root.menuDirPrefix)
-    root.dmenuDonePath = Dmenu.filePath(payload.doneFile, root.menuDirPrefix)
-    // onChange solo se acepta dentro de una petición con archivos válidos: el
-    // resto de payloads no puede ejecutar nada.
-    root.dmenuOnChange = root.dmenuSelectionPath.length > 0 && root.dmenuDonePath.length > 0
-      ? Dmenu.argv(payload.onChange) : []
+    root.dmenuSelectionPath = selectionPath
+    root.dmenuDonePath = donePath
+    root.dmenuOnChange = Dmenu.argv(payload.onChange)
     root.dmenuSelected = Dmenu.selected(root.dmenuOptions,
       Array.isArray(payload.selected) ? payload.selected : [],
       root.dmenuOnChange.length > 0)
     root.dmenuSaved = root.dmenuSelected.slice()
+    return true
   }
 
   function refreshDmenu() {
@@ -1587,12 +1611,14 @@ Item {
     id: dmenuSelectionFile
     path: root.dmenuSelectionPath
     printErrors: false
+    atomicWrites: true
   }
 
   FileView {
     id: dmenuDoneFile
     path: root.dmenuDonePath
     printErrors: false
+    atomicWrites: true
   }
 
   Timer {

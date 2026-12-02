@@ -8,6 +8,12 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ORIGINAL="${OMARCHY_MENU_BIN:-/usr/share/omarchy/bin}/omarchy-menu-select"
 
+# Si el binario original apunta al propio shim, exec sería un bucle.
+if [ -e "$ORIGINAL" ] && [ "$(readlink -f "$ORIGINAL")" = "$(readlink -f "$0")" ]; then
+  echo "omarchy-menu-select: fallback recursivo: $ORIGINAL" >&2
+  exit 2
+fi
+
 if [ -x "$SELF_DIR/luma" ]; then
   exec "$SELF_DIR/luma" select "$@"
 fi
