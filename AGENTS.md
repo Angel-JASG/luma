@@ -65,6 +65,6 @@ luma theme validate --all           # esquema e intérprete de los tres ejemplos
   `uninstall`/`rollback` restauran el hash exacto. No toques `~/.local/share/omarchy`.
 - **Arranque:** el manifiesto usa `keepLoaded: false`; el overlay se carga bajo demanda y
   `bin/luma-toggle` cae a `omarchy-menu` si Luma no responde.
-- **Temas:** JSONC sin código; un tema inválido se descarta y el built-in sigue. Al tocar
+- **Temas JSONC:** sin código; un tema inválido se descarta y el built-in sigue. Al tocar
   `core/ThemeSpec.js`, `theme.schema.json` o `themes/`, corre `luma theme validate --all` y
   `tests/theme-spec.test.js`.
