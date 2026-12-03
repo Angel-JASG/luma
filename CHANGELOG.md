@@ -20,6 +20,8 @@ semántico.
 
 ### Cambiado
 
+- El plugin ya no expone widget de barra: se habilita en `plugins` y no añade icono. Si vienes
+  de la versión con widget, `omarchy plugin enable angel-jasg.luma` lo reactiva sin icono.
 - `nocturne`, `minimal` y `paper` usan campo sin caja y lista fundida con la búsqueda.
 - `liquid-prism` pasa a vidrio con specular, bisel, volumen, reflejo viajero y línea de luz.
 

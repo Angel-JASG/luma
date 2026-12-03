@@ -90,7 +90,9 @@ omarchy restart shell
 `luma install` copia el CLI, `luma-toggle` y los shims a `~/.local/bin`, y toma SUPER + SPACE
 con un bloque reversible en `~/.config/hypr/bindings.lua`. El overlay no se mantiene cargado
 (`keepLoaded: false`); se instancia al primer toggle. Luma no ocupa la barra de Omarchy: se abre
-con el atajo o con `luma toggle`. El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
+con el atajo o con `luma toggle`. El plugin se habilita en `plugins` sin icono; si vienes de la
+versión que usaba el widget de barra, ejecuta `omarchy plugin enable angel-jasg.luma` una vez.
+El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
 `~/.local/bin` debe estar en `PATH` para `luma` y para los shims.
 
 ```bash
