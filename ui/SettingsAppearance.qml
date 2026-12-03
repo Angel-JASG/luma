@@ -20,6 +20,9 @@ Column {
   property string activeLabel: ""
   property string onLabel: ""
   property string offLabel: ""
+  property string omarchyLabel: ""
+  property var omarchyThemes: []
+  property string omarchyCurrent: ""
   property color foreground: "white"
   property color accent: "white"
   property color canvas: "transparent"
@@ -31,6 +34,7 @@ Column {
   signal duplicateTheme()
   signal choosePreview(string value)
   signal chooseFocus(bool value)
+  signal chooseOmarchy(string name)
 
   width: rowWidth
   spacing: Style.space(10)
@@ -151,5 +155,15 @@ Column {
     foreground: pane.foreground
     accent: pane.accent
     onChoose: function(value) { pane.chooseFocus(value) }
+  }
+
+  OmarchyThemes {
+    width: pane.rowWidth
+    names: pane.omarchyThemes
+    current: pane.omarchyCurrent
+    label: pane.omarchyLabel
+    foreground: pane.foreground
+    accent: pane.accent
+    onChoose: function(name) { pane.chooseOmarchy(name) }
   }
 }

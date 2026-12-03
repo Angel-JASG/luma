@@ -161,6 +161,8 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
 - **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
   funciones de color, los parts y los shaders están en
   [`docs/theme-spec.md`](docs/theme-spec.md); `luma theme validate --all` los revisa.
+- **tema de Omarchy**: la lista de temas del sistema aparece en Ajustes › Apariencia. Al elegir
+  uno cambia el tema global; Luma lo sigue cuando usas la tarjeta **Omarchy**.
 - **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (ancho fijo cuando
   buscas: nada se mueve) u `off` (sin previews).
 - **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.

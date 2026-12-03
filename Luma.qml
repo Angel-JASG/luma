@@ -1151,6 +1151,13 @@ Item {
     root.saveConfig()
   }
 
+  function applyOmarchyTheme(name) {
+    var value = String(name || "").trim()
+    if (value.length === 0) return
+    Quickshell.execDetached(["omarchy", "theme", "set", value])
+    root.currentTheme = value
+  }
+
   function isFeatureEnabled(config, feature) {
     return Config.enabled(config, feature)
   }

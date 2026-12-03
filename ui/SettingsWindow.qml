@@ -243,6 +243,9 @@ PanelWindow {
       activeLabel: app.i18n.t("settings.themeActive")
       onLabel: app.i18n.t("settings.on")
       offLabel: app.i18n.t("settings.off")
+      omarchyLabel: app.i18n.t("settings.omarchyThemes")
+      omarchyThemes: app.themeNames
+      omarchyCurrent: app.currentTheme
       canvas: app.canvas
       foreground: app.foreground
       accent: app.accent
@@ -253,6 +256,7 @@ PanelWindow {
       onDuplicateTheme: app.duplicateTheme()
       onChoosePreview: function(value) { app.setPreview(value) }
       onChooseFocus: function(value) { app.setFocusLine(value) }
+      onChooseOmarchy: function(name) { app.applyOmarchyTheme(name) }
     }
 
     // -------------------------------------------------- features

@@ -50,6 +50,7 @@
   "intent.privateWindow": "private window in %1",
   "settings.gallery": "Themes",
   "settings.themeActive": "in use",
+  "settings.omarchyThemes": "Omarchy theme",
   "settings.duplicate": "Duplicate current theme",
   "settings.deleteHint": "hold a theme to delete it",
   "settings.focusLine": "Focus line",

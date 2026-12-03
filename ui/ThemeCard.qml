@@ -6,6 +6,12 @@ import qs.Commons
 Rectangle {
   id: card
 
+  activeFocusOnTab: true
+  Keys.onReturnPressed: card.apply()
+  Keys.onEnterPressed: card.apply()
+  Keys.onSpacePressed: card.apply()
+  Keys.onDeletePressed: card.remove()
+
   property string cardId: ""
   property string themeName: ""
   property bool current: false
@@ -30,8 +36,8 @@ Rectangle {
   height: Style.space(92)
   radius: Style.space(12)
   color: Util.alpha(canvasColor, cardHover.containsMouse && !current ? 0.82 : 0.6)
-  border.width: current ? 2 : 1
-  border.color: current ? accent
+  border.width: current || activeFocus ? 2 : 1
+  border.color: current || activeFocus ? accent
     : Util.alpha(foreground, cardHover.containsMouse ? 0.26 : 0.12)
 
   Behavior on color {
