@@ -176,7 +176,11 @@ propio `border` (color y width). El borde es un objeto:
 
 `style` acepta `hairline`, `soft`, `double`, `dashed`, `dotted` y `none`. En el
 renderer actual `style`/`inset`/`glow` se aplican al `panel`; el resto de parts
-aplican `color` y `width`. `parts.list` es el panel interior opcional de los
+aplican `color` y `width`. En `panel`, `glow.color` tiñe el filo acentuado y
+`glow.opacity` controla su intensidad; `glow.radius` queda como metadato.
+`panel` acepta además `specular`, `bevel` y `volume` (0 a 1), `sheen`
+(booleano), `sweep` (0 a 0.25) y `stripe` (color): brillo superior, bisel
+interior, volumen inferior, reflejo viajero y línea de luz. `parts.list` es el panel interior opcional de los
 resultados: fondo, borde, `muted` del texto vacío, `geometry.listRadius` y
 `listPadding`. Sin `parts.list` las filas se pintan directamente sobre la
 tarjeta.

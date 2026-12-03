@@ -100,6 +100,8 @@ PanelWindow {
     stripe: (typeof app.theme.stripeTint === "string" && app.theme.stripeTint.length > 0) ? app.theme.stripeTint : "transparent"
     rimVisible: app.theme.glow || app.theme.sheen || (typeof app.theme.rimTint === "string" && app.theme.rimTint.length > 0)
     volumeAlpha: app.theme.volumeAlpha
+    sweepGain: app.theme.sweepGain !== undefined ? app.theme.sweepGain : 0.07
+    rimAlpha: app.theme.rimAlpha !== undefined ? app.theme.rimAlpha : 0.10
     borderAlpha: app.theme.borderAlpha
     borderStyle: String(app.theme.borderStyle || "hairline")
     specularAlpha: app.theme.specularAlpha

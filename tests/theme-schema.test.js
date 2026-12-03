@@ -102,4 +102,22 @@ test("acepta parts.list y su geometría", () => {
   eq(Schema.validate(spec, schema).ok, false, "rowJoin inválido")
 })
 
+test("acepta los efectos de panel y rechaza el resto de parts", () => {
+  const spec = JSON.parse(JSON.stringify(example("paper")))
+  spec.parts.panel.specular = 0.3
+  spec.parts.panel.bevel = 0.45
+  spec.parts.panel.volume = 0.35
+  spec.parts.panel.sheen = true
+  spec.parts.panel.sweep = 0.12
+  spec.parts.panel.stripe = "#ffffff"
+  eq(Schema.validate(spec, schema).ok, true, "panel extras")
+
+  spec.parts.panel.specular = 2
+  eq(Schema.validate(spec, schema).ok, false, "specular fuera de rango")
+
+  const row = JSON.parse(JSON.stringify(example("paper")))
+  row.parts.row.specular = 0.3
+  eq(Schema.validate(row, schema).ok, false, "specular en row")
+})
+
 summary("theme-schema.test.js")

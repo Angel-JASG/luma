@@ -7,7 +7,6 @@
   "extends": "graphite",
   "vars": {
     "bg": "#1c1a16",
-    "field": "#141210",
     "fg": "#eae6de",
     "accent": "#8ea9c1",
     "muted": "mix(var(bg), var(fg), 0.55)",
@@ -31,12 +30,12 @@
   },
   "geometry": {
     "radius": 12,
-    "rowRadius": 7,
+    "rowRadius": 0,
     "borderWidth": 1,
     "inset": 2,
-    "spacing": 8,
-    "fieldRadius": 8,
-    "fieldHeight": 56,
+    "spacing": 6,
+    "fieldRadius": 0,
+    "fieldHeight": 48,
     "rowJoin": "joined",
     "rowGap": 0
   },
@@ -53,19 +52,19 @@
       "muted": "var(muted)"
     },
     "field": {
-      "background": "var(field)",
-      "border": { "color": "rgba(var(fg), 0.08)", "width": 1 },
+      "background": "rgba(var(fg), 0)",
+      "border": { "color": "rgba(var(fg), 0)", "width": 0 },
       "text": "var(fg)",
       "muted": "var(muted)"
     },
     "row": {
-      "border": { "color": "var(line)", "width": 1 },
+      "border": { "color": "rgba(var(fg), 0)", "width": 0 },
       "text": "var(fg)",
       "muted": "var(muted)"
     },
     "row.selected": {
-      "background": "rgba(var(accent), 0.14)",
-      "border": { "color": "rgba(var(accent), 0.40)", "width": 1 },
+      "background": "rgba(var(accent), 0.18)",
+      "border": { "color": "rgba(var(accent), 0)", "width": 0 },
       "text": "var(fg)",
       "muted": "mix(var(bg), var(fg), 0.78)"
     },

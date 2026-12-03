@@ -33,9 +33,9 @@ test("nocturne mapea paleta, geometría y filas", () => {
   eq(t.inkTint, "#eae6de")
   eq(t.accentTint, "#8ea9c1")
   eq(t.radius, 12)
-  eq(t.rowRadius, 7)
+  eq(t.rowRadius, 0)
   eq(t.rowText, "foreground")
-  eq(t.selectedBackground, "#248ea9c1")
+  eq(t.selectedBackground, "#2e8ea9c1")
   eq(t.glow, false)
 })
 
@@ -181,6 +181,24 @@ test("parts.list es opcional y no altera el layout por defecto", () => {
   eq(t.listBackground, "")
   eq(t.listPadding, 0)
   eq(t.listRadius, undefined)
+})
+
+test("resuelve los efectos de panel", () => {
+  const spec = example("paper")
+  spec.parts.panel.specular = 0.3
+  spec.parts.panel.bevel = 0.45
+  spec.parts.panel.volume = 0.35
+  spec.parts.panel.sheen = false
+  spec.parts.panel.sweep = 0.12
+  spec.parts.panel.stripe = "#ffffff"
+  const t = ThemeSpec.resolve(spec, Themes.THEMES, Color).theme
+  eq(t.specularAlpha, 0.3)
+  eq(t.innerBevelAlpha, 0.45)
+  eq(t.volumeAlpha, 0.35)
+  eq(t.sheen, false)
+  eq(t.sweepGain, 0.12)
+  eq(t.stripeTint, "#ffffff")
+  eq(t.rimAlpha, 0.10)
 })
 
 test("una spec inválida no lanza", () => {

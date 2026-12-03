@@ -105,6 +105,8 @@ PanelWindow {
       rimVisible: app.theme.glow || app.theme.sheen
         || (typeof app.theme.rimTint === "string" && app.theme.rimTint.length > 0)
       volumeAlpha: app.theme.volumeAlpha
+    sweepGain: app.theme.sweepGain !== undefined ? app.theme.sweepGain : 0.07
+    rimAlpha: app.theme.rimAlpha !== undefined ? app.theme.rimAlpha : 0.10
       borderAlpha: app.theme.borderAlpha
       borderStyle: String(app.theme.borderStyle || "hairline")
       specularAlpha: app.theme.specularAlpha
@@ -532,7 +534,7 @@ PanelWindow {
               id: previewText
               x: codeView.gutter + Style.space(8)
               y: 0
-              width: Math.max(previewBody.width - x, implicitWidth)
+              width: Math.max(0, previewBody.width - x - Style.space(4))
               textFormat: Text.RichText
               text: app.previewData.html ? String(app.previewData.html) : codeView.source
               color: app.foreground
@@ -541,6 +543,7 @@ PanelWindow {
               font.pixelSize: Style.font.bodySmall
               lineHeight: app.lineHeight
               wrapMode: Text.NoWrap
+              elide: Text.ElideRight
             }
           }
 
@@ -596,55 +599,57 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
           }
 
-          Text {
-            x: 0
-            y: previewBody.height - height - Style.space(18)
-            width: previewBody.width - Style.space(10)
+          // Size, title and keys shared one y before, so long audio metadata
+          // stacked on top of itself. They are one column now.
+          Column {
+            id: mediaInfo
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            spacing: Style.space(4)
             visible: previewPane.mode === "file"
               && (previewPane.kind === "video" || previewPane.kind === "audio")
-            textFormat: Text.PlainText
-            text: {
-              var bits = []
-              if (app.previewData.size) bits.push(String(app.previewData.size))
-              var mediaMeta = app.previewData.meta || ({})
-              if (mediaMeta.dimensions) bits.push(String(mediaMeta.dimensions))
-              if (mediaMeta.duration) bits.push(String(mediaMeta.duration))
-              return bits.join("  ·  ")
+
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: {
+                var bits = []
+                if (app.previewData.size) bits.push(String(app.previewData.size))
+                var mediaMeta = app.previewData.meta || ({})
+                if (mediaMeta.dimensions) bits.push(String(mediaMeta.dimensions))
+                if (mediaMeta.duration) bits.push(String(mediaMeta.duration))
+                return bits.join("  ·  ")
+              }
+              color: app.foreground
+              opacity: 0.5
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
             }
-            color: app.foreground
-            opacity: 0.5
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.caption
-            elide: Text.ElideRight
-          }
 
-          Text {
-            x: 0
-            y: previewBody.height - height
-            width: previewBody.width - Style.space(10)
-            visible: previewPane.mode === "file" && previewPane.kind === "audio"
-            textFormat: Text.PlainText
-            text: "♪  " + String(app.previewData.title || "")
-            color: app.accent
-            opacity: 0.8
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.body
-            elide: Text.ElideRight
-          }
+            Text {
+              width: parent.width
+              visible: previewPane.kind === "audio"
+              textFormat: Text.PlainText
+              text: "♪  " + String(app.previewData.title || "")
+              color: app.accent
+              opacity: 0.8
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
 
-          Text {
-            x: 0
-            y: previewBody.height - height
-            width: previewBody.width - Style.space(10)
-            visible: previewPane.mode === "file"
-              && (previewPane.kind === "video" || previewPane.kind === "audio")
-            textFormat: Text.PlainText
-            text: app.i18n.t("preview.mediaKeys")
-            color: app.previewMuted
-            opacity: 1
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.caption
-            elide: Text.ElideRight
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: app.i18n.t("preview.mediaKeys")
+              color: app.previewMuted
+              opacity: 1
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
           }
 
           Column {

@@ -12,8 +12,7 @@
     "ink": "#101010",
     "accent": "#121212",
     "muted": "mix(#fbfbfb, #101010, 0.58)",
-    "line": "rgba(#101010, 0.08)",
-    "field": "rgba(#101010, 0.035)"
+    "line": "rgba(#101010, 0.08)"
   },
   "palette": {
     "canvas": "var(bg)",
@@ -39,7 +38,7 @@
     "inset": 0,
     "spacing": 7,
     "fieldRadius": 0,
-    "fieldHeight": 56,
+    "fieldHeight": 48,
     "listRadius": 0,
     "listPadding": 0
   },
@@ -55,26 +54,20 @@
       "text": "var(ink)",
       "muted": "var(muted)"
     },
-    "list": {
-      "background": "rgba(var(ink), 0.03)",
-      "border": { "color": "rgba(var(ink), 0)", "width": 0 },
-      "muted": "var(muted)"
-    },
     "field": {
-      "background": "var(field)",
-      "border": { "color": "rgba(var(ink), 0.08)", "width": 1 },
+      "background": "rgba(var(ink), 0)",
+      "border": { "color": "rgba(var(ink), 0)", "width": 0 },
       "text": "var(ink)",
       "muted": "var(muted)"
     },
     "row": {
-      "background": "rgba(var(panel), 0)",
-      "border": { "color": "var(line)", "width": 1 },
+      "border": { "color": "rgba(var(ink), 0)", "width": 0 },
       "text": "var(ink)",
       "muted": "var(muted)"
     },
     "row.selected": {
-      "background": "rgba(var(ink), 0.05)",
-      "border": { "color": "rgba(var(ink), 0.14)", "width": 1 },
+      "background": "rgba(var(ink), 0.06)",
+      "border": { "color": "rgba(var(ink), 0)", "width": 0 },
       "text": "var(ink)",
       "muted": "var(muted)"
     },

@@ -189,6 +189,7 @@ Rangos:
 - `geometry.spacing`: 0 a 32.
 - `geometry.fieldRadius`: 0 a 64.
 - `geometry.listRadius`: 0 a 64; `listPadding`: 0 a 16.
+- `parts.panel.specular/bevel/volume`: 0 a 1; `sweep`: 0 a 0.25; `sheen`: booleano.
 - `geometry.fieldHeight`: 24 a 120.
 - `animations.duration`: 0 a 1000 ms.
 - `animations.selection`: 0 a 600 ms.
@@ -226,7 +227,13 @@ Cada part acepta `background`, `text`, `muted` y `border`. El borde acepta
 `color`, `width`, `inset`, `style` (`hairline`, `soft`, `double`, `dashed`, `dotted`, `none`) y,
 solo en `panel`, `glow` con `color`, `radius` y `opacity`. Hoy `style`, `inset`
 y `glow` se aplican en `panel`; en el resto de parts se aplican `color` y
-`width`. `muted` se usa en `row` y `field` para el subtexto, y en `list` para el
+`width`. `glow.color` tiñe el filo acentuado y `glow.opacity` su intensidad;
+`glow.radius` queda como metadato.
+
+`panel` acepta además los efectos de vidrio: `specular`, `bevel` y `volume`
+(0 a 1), `sheen` (booleano), `sweep` (0 a 0.25) y `stripe` (color). Son el
+brillo superior, el bisel interior, el volumen inferior, el reflejo que viaja y
+la línea de luz del borde. `themes/liquid-prism` los usa para su glass. `muted` se usa en `row` y `field` para el subtexto, y en `list` para el
 texto de «sin resultados». `parts.list` crea un panel interior redondeado para
 los resultados: fondo, borde, radio (`geometry.listRadius`) y margen
 (`geometry.listPadding`).

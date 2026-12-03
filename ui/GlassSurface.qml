@@ -32,6 +32,10 @@ Item {
   property color rimColor: accent
   property color stripe: "transparent"
   property real volumeAlpha: 0.22
+  // How bright the travelling highlight gets; themes raise it for a wetter glass.
+  property real sweepGain: 0.07
+  // Base alpha of the refracted accent rim; themes tune it with the glow opacity.
+  property real rimAlpha: 0.10
   // hairline: one thin lit edge. soft: two pixels, no bevel. double: edge plus
   // an inner line. none: no border at all, the surface ends where the tint ends.
   property string borderStyle: "hairline"
@@ -44,7 +48,7 @@ Item {
   readonly property real sweepPeak: Math.max(0.002, Math.min(0.998, root.sweep))
   readonly property real sweepStart: Math.max(0, root.sweepPeak - 0.22)
   readonly property real sweepEnd: Math.min(1, root.sweepPeak + 0.22)
-  readonly property real sweepAlpha: Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, root.sweep)))) * 0.07
+  readonly property real sweepAlpha: Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, root.sweep)))) * root.sweepGain
   readonly property string roundedPath: root.roundedRectPath(root.width, root.height, root.radius)
   readonly property real frameAlpha: root.borderKeyframes.length >= 2
     && root.borderLoop !== "none" && root.glowMs > 0 && !Style.reduceMotion
@@ -196,7 +200,7 @@ Item {
       && root.borderStyle !== "dotted" && root.rimVisible
     border.width: 1
     border.color: Util.alpha(root.rimColor,
-      (root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10) * root.frameAlpha)
+      (root.glow ? root.rimAlpha + 0.14 * Math.sin(Math.PI * root.pulse) : root.rimAlpha) * root.frameAlpha)
   }
 
   // Bent border: dashed or dotted. It uses the same rounded silhouette as the

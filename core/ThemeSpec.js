@@ -14,6 +14,7 @@ var FALLBACKS = ["none", "static"]
 var ROOT_KEYS = ["apiVersion", "id", "name", "extends", "vars", "palette",
   "typography", "geometry", "parts", "animations", "transitions", "shaders"]
 var PART_KEYS = ["background", "border", "text", "muted"]
+var PANEL_KEYS = PART_KEYS.concat(["specular", "bevel", "volume", "sheen", "sweep", "stripe"])
 var BORDER_KEYS = ["color", "width", "inset", "style", "glow"]
 var GLOW_KEYS = ["color", "radius", "opacity"]
 var ANIMATION_KEYS = ["entrance", "exit", "duration", "selection", "stagger", "border"]
@@ -131,13 +132,29 @@ function validate(spec) {
       var part = spec.parts[partName]
       if (part === undefined) continue
       if (!isObject(part)) return fail("parts." + partName + " debe ser un objeto")
-      var partKeys = partName === "list" ? ["background", "border", "muted"] : PART_KEYS
+      var partKeys = partName === "list"
+        ? ["background", "border", "muted"]
+        : (partName === "panel" ? PANEL_KEYS : PART_KEYS)
       var partUnknown = rejectUnknown(part, partKeys, "parts." + partName)
       if (partUnknown) return fail(partUnknown)
       var colors = ["background", "text", "muted"]
       for (var pc = 0; pc < colors.length; pc++) {
         if (part[colors[pc]] !== undefined && !validColor(part[colors[pc]]))
           return fail("parts." + partName + "." + colors[pc] + " no es un color")
+      }
+      if (partName === "panel") {
+        if (part.specular !== undefined && !inRange(part.specular, 0, 1))
+          return fail("parts.panel.specular fuera de rango")
+        if (part.bevel !== undefined && !inRange(part.bevel, 0, 1))
+          return fail("parts.panel.bevel fuera de rango")
+        if (part.volume !== undefined && !inRange(part.volume, 0, 1))
+          return fail("parts.panel.volume fuera de rango")
+        if (part.sweep !== undefined && !inRange(part.sweep, 0, 0.25))
+          return fail("parts.panel.sweep fuera de rango")
+        if (part.sheen !== undefined && typeof part.sheen !== "boolean")
+          return fail("parts.panel.sheen debe ser booleano")
+        if (part.stripe !== undefined && !validColor(part.stripe))
+          return fail("parts.panel.stripe no es un color")
       }
       if (part.border !== undefined) {
         if (!isObject(part.border)) return fail("parts." + partName + ".border debe ser un objeto")
@@ -294,6 +311,14 @@ function resolveInner(spec, builtIns, Color) {
       if (source.background !== undefined) part.background = colorOf(source.background, "parts." + partName + ".background")
       if (source.text !== undefined) part.text = colorOf(source.text, "parts." + partName + ".text")
       if (source.muted !== undefined) part.muted = colorOf(source.muted, "parts." + partName + ".muted")
+      if (partName === "panel") {
+        if (source.specular !== undefined) part.specular = source.specular
+        if (source.bevel !== undefined) part.bevel = source.bevel
+        if (source.volume !== undefined) part.volume = source.volume
+        if (source.sheen !== undefined) part.sheen = source.sheen
+        if (source.sweep !== undefined) part.sweep = source.sweep
+        if (source.stripe !== undefined) part.stripe = colorOf(source.stripe, "parts.panel.stripe")
+      }
       if (source.border !== undefined) {
         part.border = { color: colorOf(source.border.color, "parts." + partName + ".border.color") }
         if (source.border.width !== undefined) part.border.width = source.border.width
@@ -361,6 +386,14 @@ function resolveInner(spec, builtIns, Color) {
   theme.rowText = selected.text && Color.equals(selected.text, palette.accent) ? "accent" : "foreground"
   theme.rimTint = panelBorder.glow && panelBorder.glow.color
     ? panelBorder.glow.color : (panelBorder.color || base.rimTint)
+  theme.rimAlpha = panelBorder.glow && panelBorder.glow.opacity !== undefined
+    ? panelBorder.glow.opacity : 0.10
+  theme.specularAlpha = panel.specular !== undefined ? panel.specular : base.specularAlpha
+  theme.innerBevelAlpha = panel.bevel !== undefined ? panel.bevel : base.innerBevelAlpha
+  theme.volumeAlpha = panel.volume !== undefined ? panel.volume : base.volumeAlpha
+  theme.sheen = panel.sheen !== undefined ? panel.sheen : base.sheen
+  theme.sweepGain = panel.sweep !== undefined ? panel.sweep : 0.07
+  theme.stripeTint = panel.stripe || base.stripeTint
 
   if (animations.entrance) theme.entranceStyle = animations.entrance
   if (animations.exit) theme.exitStyle = animations.exit
