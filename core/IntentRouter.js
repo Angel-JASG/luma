@@ -120,6 +120,13 @@ function colorIntent(text) {
     ? { kind: "color" } : null
 }
 
+function featureKey(kind) {
+  if (kind === "ai") return "agents"
+  if (kind === "quicklink") return "quicklinks"
+  if (kind === "menu") return "system"
+  return kind
+}
+
 function classify(text, calc, options) {
   var source = String(text === undefined || text === null ? "" : text).trim()
   if (source.length === 0) return { kind: "apps", query: "" }
@@ -165,6 +172,7 @@ function classify(text, calc, options) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     classify: classify,
+    featureKey: featureKey,
     shellIntent: shellIntent,
     quicklinkIntent: quicklinkIntent,
     qrIntent: qrIntent,

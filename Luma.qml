@@ -31,6 +31,7 @@ import "core/Color.js" as Color
 import "core/ThemeSpec.js" as ThemeSpec
 import "core/Commands.js" as Commands
 import "core/Presentation.js" as Presentation
+import "core/Appearance.js" as Appearance
 import "core/Settings.js" as Settings
 import "core/Presets.js" as Presets
 
@@ -706,13 +707,6 @@ Item {
     agentProbe.running = true
   }
 
-  function featureKey(kind) {
-    if (kind === "ai") return "agents"
-    if (kind === "quicklink") return "quicklinks"
-    if (kind === "menu") return "system"
-    return kind
-  }
-
   function classify(text) {
     var trimmed = String(text).trim()
 
@@ -723,7 +717,7 @@ Item {
       units: Units,
       time: Timezones
     })
-    if (next.kind !== "apps" && Config.enabled(root.config, root.featureKey(next.kind)))
+    if (next.kind !== "apps" && Config.enabled(root.config, Router.featureKey(next.kind)))
       return next
 
     if (/^(ajustes|ajustes de luma|luma settings|settings|configurar luma)$/i.test(trimmed))
@@ -1144,29 +1138,16 @@ Item {
   }
 
   function appearanceCards() {
-    var ids = root.themeCardIds()
-    var out = []
-    for (var i = 0; i < ids.length; i++) {
-      var id = ids[i]
-      var theme = Themes.resolve(id, root.config.themes)
-      out.push({
-        id: id,
-        name: theme.name,
-        current: root.config.theme === id,
-        paint: Themes.isOwnCanvas(theme)
-          ? root.mix(Commons.Color.background, root.tintOf(theme.canvasTint), theme.canvasMix)
-          : root.mix(Commons.Color.background, Commons.Color.foreground, theme.surfaceTint),
-        ink: Themes.text(theme.inkTint).length > 0
-          ? root.tintOf(theme.inkTint) : Commons.Color.foreground,
-        tone: Themes.text(theme.accentTint).length > 0
-          ? root.tintOf(theme.accentTint) : Commons.Color.accent,
-        radius: theme.radius,
-        surfaceAlpha: theme.surfaceAlpha,
-        borderAlpha: theme.borderAlpha,
-        rowAlpha: theme.rowAlpha
-      })
-    }
-    return out
+    return Appearance.cards(root.themeCardIds(), root.config, {
+      resolve: Themes.resolve,
+      isOwnCanvas: Themes.isOwnCanvas,
+      text: Themes.text,
+      mix: root.mix,
+      tint: root.tintOf,
+      background: Commons.Color.background,
+      foreground: Commons.Color.foreground,
+      accent: Commons.Color.accent
+    })
   }
 
   function applyTheme(id) {

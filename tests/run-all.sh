@@ -25,6 +25,7 @@ node tests/dmenu.test.js
 node tests/currency.test.js
 node tests/files.test.js
 node tests/presentation.test.js
+node tests/appearance.test.js
 node tests/settings.test.js
 node tests/presets.test.js
 node tests/preview.test.js

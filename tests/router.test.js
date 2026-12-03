@@ -71,4 +71,12 @@ test("unidades y horas", () => {
   eq(Router.classify("setup.ts", Calc, { units: Units }).kind, "apps")
 })
 
+test("featureKey agrupa las intenciones especiales", () => {
+  eq(Router.featureKey("ai"), "agents")
+  eq(Router.featureKey("quicklink"), "quicklinks")
+  eq(Router.featureKey("menu"), "system")
+  eq(Router.featureKey("units"), "units")
+  eq(Router.featureKey("apps"), "apps")
+})
+
 summary("router.test.js")
