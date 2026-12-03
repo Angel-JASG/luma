@@ -690,7 +690,7 @@ Item {
     agentProbe.running = true
   }
 
-  function classify(text) {
+  function classify(text, appRows) {
     var trimmed = String(text).trim()
 
     // Explicit intents win over the menu: "color" is the colour picker, not a
@@ -727,7 +727,13 @@ Item {
     if (Config.enabled(root.config, "system")) {
       var menuHits = OmarchyMenu.search(root.menuDefinition, root.menuTranslations,
         trimmed, root.language === "en" ? "en" : "es", ["apps"])
-      if (menuHits.length > 0) return { kind: "menu", query: text, rows: menuHits }
+      if (menuHits.length > 0) {
+        // Apps first: "brav" must launch Brave, not the menu entry
+        // "Instalar › Navegador › Brave". The menu is the fallback for text
+        // that no app matches.
+        if (appRows && appRows.length > 0) return { kind: "apps", query: text }
+        return { kind: "menu", query: text, rows: menuHits }
+      }
     }
 
     return { kind: "apps", query: text }
@@ -740,7 +746,8 @@ Item {
     }
     if (root.menuNavigating && root.intent.kind === "menu") return
 
-    var next = root.classify(root.query)
+    var appRows = root.libraryReady ? root.queryApps(root.query) : []
+    var next = root.classify(root.query, appRows)
     root.intent = next
     root.previewIconSource = root.providerIconSource()
     if (next.kind === "ai") root.probeAgent(next.agent)
@@ -801,7 +808,7 @@ Item {
 
     root.commandRows = Config.enabled(root.config, "commands")
       ? Commands.match(root.commands, next.query) : []
-    root.appRows = root.queryApps(next.query)
+    root.appRows = appRows
     root.rebuildRows()
     root.scheduleExtensions(next.query)
 

@@ -171,7 +171,8 @@ Luma gana si existe.
 
 ## Acciones de sistema, sin menús ajenos
 
-Luma no te manda al menú de Omarchy: hace la acción él mismo.
+Luma no te manda al menú de Omarchy: hace la acción él mismo. Si un texto coincide con una app
+y con una entrada del menú, gana la app; escribe `menu` para abrir el menú completo.
 
 - `tema` lista los temas instalados y `tema cat` filtra; Enter aplica `omarchy theme set`.
 - `fondo`, `bloquear`, `reiniciar`, `apagar`, `captura`, `notificaciones`: comandos directos.
