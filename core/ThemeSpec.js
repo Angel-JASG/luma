@@ -6,7 +6,7 @@ var API_VERSION = 1
 var ID = /^[a-z0-9][a-z0-9._-]*$/
 var COLOR = /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\(.+\))$/
 var SHADER = /^shaders\/(?!.*\.\.)[A-Za-z0-9._/-]+\.frag$/
-var PART_NAMES = ["panel", "field", "row", "row.selected", "preview", "settings"]
+var PART_NAMES = ["panel", "list", "field", "row", "row.selected", "preview", "settings"]
 var ENTRANCE = ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"]
 var BORDER_STYLES = ["hairline", "soft", "double", "dashed", "dotted", "none"]
 var LOOPS = ["once", "pulse", "infinite"]
@@ -107,12 +107,15 @@ function validate(spec) {
 
   if (spec.geometry !== undefined) {
     if (!isObject(spec.geometry)) return fail("geometry debe ser un objeto")
-    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight"], "geometry")
+    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight", "listRadius", "listPadding"], "geometry")
     if (geometryUnknown) return fail(geometryUnknown)
-    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120] }
+    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16] }
     for (var g in ranges) {
-      if (spec.geometry[g] !== undefined && !inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))
+      if (spec.geometry[g] === undefined) continue
+      if (!inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))
         return fail("geometry." + g + " fuera de rango")
+      if (Math.floor(Number(spec.geometry[g])) !== Number(spec.geometry[g]))
+        return fail("geometry." + g + " debe ser entero")
     }
   }
 
@@ -125,7 +128,8 @@ function validate(spec) {
       var part = spec.parts[partName]
       if (part === undefined) continue
       if (!isObject(part)) return fail("parts." + partName + " debe ser un objeto")
-      var partUnknown = rejectUnknown(part, PART_KEYS, "parts." + partName)
+      var partKeys = partName === "list" ? ["background", "border", "muted"] : PART_KEYS
+      var partUnknown = rejectUnknown(part, partKeys, "parts." + partName)
       if (partUnknown) return fail(partUnknown)
       var colors = ["background", "text", "muted"]
       for (var pc = 0; pc < colors.length; pc++) {
@@ -307,6 +311,7 @@ function resolveInner(spec, builtIns, Color) {
   }
 
   var panel = parts.panel || {}
+  var list = parts.list || {}
   var field = parts.field || {}
   var row = parts.row || {}
   var selected = parts["row.selected"] || {}
@@ -392,8 +397,20 @@ function resolveInner(spec, builtIns, Color) {
   theme.selectedText = selected.text || ""
   theme.previewBackground = preview.background || ""
   theme.previewBorder = preview.border ? preview.border.color : ""
+  theme.previewBorderWidth = preview.border && preview.border.width !== undefined ? preview.border.width : 1
+  theme.previewMuted = preview.muted || ""
   theme.settingsBackground = settings.background || ""
   theme.settingsBorder = settings.border ? settings.border.color : ""
+  theme.settingsBorderWidth = settings.border && settings.border.width !== undefined ? settings.border.width : 1
+  theme.settingsMuted = settings.muted || ""
+  theme.listBackground = list.background || ""
+  theme.listBorder = list.border ? list.border.color : ""
+  theme.listBorderWidth = list.border && list.border.width !== undefined ? list.border.width : 1
+  theme.listMuted = list.muted || ""
+  theme.listRadius = geometry.listRadius !== undefined ? geometry.listRadius : undefined
+  theme.listPadding = geometry.listPadding !== undefined ? geometry.listPadding : 0
+  theme.rowBorderWidth = row.border && row.border.width !== undefined ? row.border.width : 1
+  theme.selectedBorderWidth = selected.border && selected.border.width !== undefined ? selected.border.width : 1
   theme.fieldBackground = field.background || ""
   theme.fieldBorder = field.border ? field.border.color : ""
   theme.fieldBorderWidth = field.border && field.border.width !== undefined ? field.border.width : 1

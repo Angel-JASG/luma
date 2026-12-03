@@ -169,8 +169,8 @@ Su estructura es la que conviene copiar:
 | `vars` | No | Valores reutilizables: colores, números, booleanos o textos. |
 | `palette` | Sí | `canvas`, `ink` y `accent`; opcionales `muted`, `selection`, `danger`. |
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
-| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`. |
-| `parts` | No | `panel`, `field`, `row`, `row.selected`, `preview`, `settings`. |
+| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`. |
+| `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
 | `animations` | No | Entrada, salida, selección, escalonado y borde. |
 | `transitions` | No | `surface` y `row`, en milisegundos. |
 | `shaders` | No | Archivos `.frag` dentro de `shaders/`. |
@@ -187,6 +187,7 @@ Rangos:
 - `geometry.inset`: 0 a 16.
 - `geometry.spacing`: 0 a 32.
 - `geometry.fieldRadius`: 0 a 64.
+- `geometry.listRadius`: 0 a 64; `listPadding`: 0 a 16.
 - `geometry.fieldHeight`: 24 a 120.
 - `animations.duration`: 0 a 1000 ms.
 - `animations.selection`: 0 a 600 ms.
@@ -213,6 +214,7 @@ Los hex admiten `#rgb`, `#rrggbb` y `#aarrggbb` (alfa primero, como Qt).
 | Part | Dónde se ve |
 |---|---|
 | `panel` | La tarjeta completa del launcher. |
+| `list` | Panel interior opcional de los resultados. |
 | `field` | El campo de texto: fondo, borde, texto y placeholder. |
 | `row` | Cada fila normal de resultados. |
 | `row.selected` | La fila seleccionada. |
@@ -222,8 +224,11 @@ Los hex admiten `#rgb`, `#rrggbb` y `#aarrggbb` (alfa primero, como Qt).
 Cada part acepta `background`, `text`, `muted` y `border`. El borde acepta
 `color`, `width`, `inset`, `style` (`hairline`, `soft`, `double`, `dashed`, `dotted`, `none`) y,
 solo en `panel`, `glow` con `color`, `radius` y `opacity`. Hoy `style`, `inset`
-y `glow` se aplican en `panel`; en el resto de parts usan `color` y `width`.
-`muted` se usa en `row` y `field` para el subtexto.
+y `glow` se aplican en `panel`; en el resto de parts se aplican `color` y
+`width`. `muted` se usa en `row` y `field` para el subtexto, y en `list` para el
+texto de «sin resultados». `parts.list` crea un panel interior redondeado para
+los resultados: fondo, borde, radio (`geometry.listRadius`) y margen
+(`geometry.listPadding`).
 
 El campo de texto se personaliza con `parts.field` y `geometry.fieldRadius` /
 `geometry.fieldHeight`:
@@ -236,6 +241,19 @@ El campo de texto se personaliza con `parts.field` y `geometry.fieldRadius` /
     "border": { "color": "#ffb000", "width": 2 },
     "text": "#071521",
     "muted": "#5a5142"
+  }
+}
+```
+
+Para bordear el bloque de resultados sin tocar la tarjeta:
+
+```jsonc
+"geometry": { "listRadius": 14, "listPadding": 6 },
+"parts": {
+  "list": {
+    "background": "rgba(#000000, 0.18)",
+    "border": { "color": "rgba(#ffffff, 0.10)", "width": 1 },
+    "muted": "#8a8f98"
   }
 }
 ```
@@ -345,9 +363,12 @@ Contrato obligatorio:
 - colores solo con hex #rgb/#rrggbb/#aarrggbb o funciones rgba, lighten, darken, mix, var
 - typography: family <= 40 caracteres; size y rowSize 8..32; lineHeight 0.8..2.5;
   effect none|outline|raised|sunken; effectColor es un color
-- geometry: radius 0..64; rowRadius 0..32; borderWidth 0..4; inset 0..16; spacing 0..32
-- parts permitidos: panel, field, row, row.selected, preview, settings
+- geometry: radius 0..64; rowRadius 0..32; borderWidth 0..4; inset 0..16; spacing 0..32;
+  listRadius 0..64; listPadding 0..16
+- parts permitidos: panel, list, field, row, row.selected, preview, settings
 - field acepta background, border, text y muted; geometry.fieldRadius 0..64 y fieldHeight 24..120
+- list (opcional) acepta background, border y muted; usa listRadius para su radio y listPadding
+  para separar las filas del borde
 - border: color, width 0..8, inset 0..16, style hairline|soft|double|dashed|dotted|none
 - glow solo en panel: color, radius 0..32, opacity 0..1
 - animations: entrance/exit fade|rise|scale|fall|shrink|pop|slide-left|slide-right|none; duration 0..1000;

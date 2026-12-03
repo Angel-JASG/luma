@@ -271,14 +271,34 @@ PanelWindow {
         rowAlpha: app.theme.rowAlpha
         rowBorderAlpha: app.theme.rowBorderAlpha
         rowRadius: app.theme.rowRadius
+        selectedBorderWidth: app.borderWidth(app.theme.selectedBorderWidth)
       }
 
-      ResultList {
-        id: list
+      // Optional inner surface: a theme can give the results their own rounded
+      // panel, border and padding. With no `parts.list` it stays invisible and
+      // the rows sit on the card exactly as before.
+      Rectangle {
+        id: listFrame
         anchors.top: app.actionHeight > 0 ? preview.bottom : field.bottom
         anchors.topMargin: app.listGap
         anchors.left: parent.left
         width: body.leftWidth
+        height: app.listBlock
+        visible: app.listHeight > 0 && app.hasListSurface
+        radius: app.listRadius
+        color: app.theme.listBackground || "transparent"
+        border.width: String(app.theme.listBorder || "").length > 0
+          ? app.borderWidth(app.theme.listBorderWidth) : 0
+        border.color: app.theme.listBorder || "transparent"
+      }
+
+      ResultList {
+        id: list
+        anchors.top: listFrame.top
+        anchors.topMargin: app.listPad
+        anchors.left: parent.left
+        anchors.leftMargin: app.listPad
+        width: Math.max(0, body.leftWidth - app.listPad * 2)
         height: app.listHeight
         visible: height > 0
         opacity: app.hasQuery ? 1 : 0
@@ -300,10 +320,13 @@ PanelWindow {
         textEffectColor: app.textEffectColor
         mutedColor: app.rowMuted
         selectedMutedColor: app.selectedMuted
+        emptyColor: app.listMuted
         selectionMs: app.motion(app.theme.selectionMs)
         rowAlpha: app.theme.rowAlpha
         rowRadius: app.theme.rowRadius
         rowBorderAlpha: app.theme.rowBorderAlpha
+        rowBorderWidth: app.borderWidth(app.theme.rowBorderWidth)
+        selectedBorderWidth: app.borderWidth(app.theme.selectedBorderWidth)
         revealBurst: app.revealBurst
         staggerMs: app.motion(app.theme.rowStaggerMs)
         animations: app.config.animations !== false
@@ -344,7 +367,8 @@ PanelWindow {
           anchors.fill: parent
           radius: app.theme.rowRadius
           color: app.theme.previewBackground || "transparent"
-          border.width: app.theme.previewBorder ? 1 : 0
+          border.width: String(app.theme.previewBorder || "").length > 0
+            ? app.borderWidth(app.theme.previewBorderWidth) : 0
           border.color: app.theme.previewBorder || "transparent"
         }
 
@@ -397,8 +421,8 @@ PanelWindow {
             Text {
               textFormat: Text.PlainText
               text: String(app.previewData.subtitle || "")
-              color: app.accent
-              opacity: 0.7
+              color: app.hasPreviewMuted ? app.previewMuted : app.accent
+              opacity: app.hasPreviewMuted ? 1 : 0.7
               font.family: Style.font.menuFamily
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
@@ -483,7 +507,7 @@ PanelWindow {
               opacity: 0.22
               font.family: Style.font.menuFamily
               font.pixelSize: Style.font.bodySmall
-              lineHeight: 1.2
+              lineHeight: app.lineHeight
               horizontalAlignment: Text.AlignRight
             }
 
@@ -498,7 +522,7 @@ PanelWindow {
               opacity: 0.9
               font.family: Style.font.menuFamily
               font.pixelSize: Style.font.bodySmall
-              lineHeight: 1.2
+              lineHeight: app.lineHeight
               wrapMode: Text.NoWrap
             }
           }
@@ -599,8 +623,8 @@ PanelWindow {
               && (previewPane.kind === "video" || previewPane.kind === "audio")
             textFormat: Text.PlainText
             text: app.i18n.t("preview.mediaKeys")
-            color: app.foreground
-            opacity: 0.4
+            color: app.previewMuted
+            opacity: 1
             font.family: Style.font.menuFamily
             font.pixelSize: Style.font.caption
             elide: Text.ElideRight
@@ -629,8 +653,8 @@ PanelWindow {
                 Text {
                   textFormat: Text.PlainText
                   text: String(modelData.label || "")
-                  color: app.foreground
-                  opacity: 0.4
+                  color: app.previewMuted
+                  opacity: 1
                   font.family: Style.font.menuFamily
                   font.pixelSize: Style.font.caption
                   width: Style.space(78)

@@ -114,6 +114,52 @@ test("resuelve effectColor y valores por defecto del borde", () => {
   eq(result.theme.borderKeyframes.length, 2)
 })
 
+test("resuelve parts.list y los anchos de borde", () => {
+  const spec = example("paper")
+  spec.geometry.listRadius = 14
+  spec.geometry.listPadding = 6
+  spec.parts.list = {
+    background: "rgba(var(fg), 0.06)",
+    border: { color: "rgba(var(fg), 0.20)", width: 2 },
+    muted: "var(muted)"
+  }
+  spec.parts.row.border.width = 2
+  spec.parts["row.selected"].border.width = 3
+  spec.parts.preview.border.width = 2
+  spec.parts.settings.border.width = 2
+  const result = ThemeSpec.resolve(spec, Themes.THEMES, Color)
+  eq(result.ok, true)
+  const t = result.theme
+  eq(t.listRadius, 14)
+  eq(t.listPadding, 6)
+  eq(t.listBorderWidth, 2)
+  eq(t.listBackground.length > 0, true)
+  eq(t.listMuted, t.palette.muted)
+  eq(t.rowBorderWidth, 2)
+  eq(t.selectedBorderWidth, 3)
+  eq(t.previewBorderWidth, 2)
+  eq(t.settingsBorderWidth, 2)
+})
+
+test("la geometría rechaza decimales", () => {
+  const spec = example("paper")
+  spec.geometry.listPadding = 6.5
+  eq(ThemeSpec.resolve(spec, Themes.THEMES, Color).ok, false)
+})
+
+test("parts.list no acepta text", () => {
+  const spec = example("paper")
+  spec.parts.list = { text: "#ffffff" }
+  eq(ThemeSpec.resolve(spec, Themes.THEMES, Color).ok, false)
+})
+
+test("parts.list es opcional y no altera el layout por defecto", () => {
+  const t = resolve("nocturne").theme
+  eq(t.listBackground, "")
+  eq(t.listPadding, 0)
+  eq(t.listRadius, undefined)
+})
+
 test("una spec inválida no lanza", () => {
   eq(ThemeSpec.resolve(null, Themes.THEMES, Color).ok, false)
   eq(ThemeSpec.resolve({ apiVersion: 1, id: "x" }, Themes.THEMES, Color).ok, false)

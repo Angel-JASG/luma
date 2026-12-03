@@ -30,6 +30,7 @@ Item {
   property color textEffectColor: "transparent"
   property color mutedColor: Commons.Color.foreground
   property color selectedMutedColor: Commons.Color.foreground
+  property color emptyColor: Util.alpha(Commons.Color.foreground, 0.45)
   readonly property int textStyle: root.textEffect === "outline" ? Text.Outline
     : root.textEffect === "raised" ? Text.Raised
     : root.textEffect === "sunken" ? Text.Sunken : Text.Normal
@@ -38,6 +39,8 @@ Item {
   property real rowAlpha: 0.13
   property real rowRadius: 9
   property real rowBorderAlpha: 0.30
+  property int rowBorderWidth: 1
+  property int selectedBorderWidth: 1
   // Set by the launcher right after opening: only the delegates born in that
   // window stagger in, so typing does not make the list flicker.
   property bool revealBurst: false
@@ -107,7 +110,9 @@ Item {
       radius: root.radius
       color: root.selectedBackground.a > 0
         ? root.selectedBackground : Util.alpha(root.foreground, root.rowAlpha)
-      border.width: root.selectedBorder.a > 0 || root.rowBorderAlpha > 0 ? 1 : 0
+      border.width: root.selectedBorder.a > 0
+        ? Math.max(0, root.selectedBorderWidth)
+        : (root.rowBorderAlpha > 0 ? 1 : 0)
       border.color: root.selectedBorder.a > 0
         ? root.selectedBorder : Util.alpha(root.accent, root.rowBorderAlpha)
       visible: view.count > 0 && root.selectedIndex >= 0 && root.selectedIndex < view.count
@@ -137,8 +142,10 @@ Item {
       x: root.inset
       width: view.width - root.inset * 2
       height: root.delegateHeight
+      radius: !row.hasCursor ? root.radius : 0
       color: !row.hasCursor && root.rowBackground.a > 0 ? root.rowBackground : "transparent"
-      border.width: !row.hasCursor && root.rowBorder.a > 0 ? 1 : 0
+      border.width: !row.hasCursor && root.rowBorder.a > 0
+        ? Math.max(0, root.rowBorderWidth) : 0
       border.color: root.rowBorder
 
       // The intro paints on top of these values and always ends at 1/0, so a
@@ -275,8 +282,8 @@ Item {
     anchors.right: parent.right
     anchors.rightMargin: Style.space(18)
     anchors.verticalCenter: parent.verticalCenter
-    color: root.foreground
-    opacity: 0.45
+    color: root.emptyColor
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: root.bodySize
     style: root.textStyle

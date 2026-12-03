@@ -112,8 +112,8 @@ solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
 | `vars` | No | Valores reutilizables: textos, números o booleanos. |
 | `palette` | Sí | `canvas`, `ink`, `accent`; opcionales `muted`, `selection`, `danger`. |
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
-| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`. |
-| `parts` | No | `panel`, `field`, `row`, `row.selected`, `preview`, `settings`. |
+| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`. |
+| `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
 | `animations` | No | Entrada, salida, selección, escalonado y borde. |
 | `transitions` | No | Duraciones de superficie y fila. |
 | `shaders` | No | Archivos `.frag` y sus uniforms declarados. |
@@ -176,7 +176,10 @@ propio `border` (color y width). El borde es un objeto:
 
 `style` acepta `hairline`, `soft`, `double`, `dashed`, `dotted` y `none`. En el
 renderer actual `style`/`inset`/`glow` se aplican al `panel`; el resto de parts
-usan `color` y `width`. `glow` solo tiene sentido en `panel`. `inset` separa el
+aplican `color` y `width`. `parts.list` es el panel interior opcional de los
+resultados: fondo, borde, `muted` del texto vacío, `geometry.listRadius` y
+`listPadding`. Sin `parts.list` las filas se pintan directamente sobre la
+tarjeta. `glow` solo tiene sentido en `panel`. `inset` separa el
 borde del filo exterior en el panel y en los bordes discontinuos.
 
 ## Animaciones
@@ -251,6 +254,7 @@ con una línea `nota <id>`.
 | `aurora` | Grafito, menta y violeta; campo oscuro y borde con glow suave. |
 | `blueprint` | Azul marino, campo crema cuadrado, borde discontinuo animado y entrada `pop`. |
 | `nocturne` | Oscuro sobrio, acento azul acero, sin brillos ni movimiento de borde. |
+| `liquid-prism` | Azul noche, tarjeta de vidrio con borde suave, campo y filas redondeadas. |
 | `neon` | Fondo azul noche, acento magenta, borde doble con glow animado y shader de ejemplo. |
 | `paper` | Papel cálido, tinta marrón, violeta apagado, transiciones cortas. |
 | `terminal` | Negro y fósforo, campo oscuro, borde punteado y entrada lateral. |

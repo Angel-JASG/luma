@@ -75,4 +75,23 @@ test("rechaza animaciones fuera de rango", () => {
   eq(Schema.validate(bad, schema).ok, false)
 })
 
+test("acepta parts.list y su geometría", () => {
+  const spec = JSON.parse(JSON.stringify(example("paper")))
+  spec.geometry.listRadius = 14
+  spec.geometry.listPadding = 6
+  spec.parts.list = {
+    background: "rgba(var(fg), 0.06)",
+    border: { color: "rgba(var(fg), 0.20)", width: 2 },
+    muted: "var(muted)"
+  }
+  eq(Schema.validate(spec, schema).ok, true, "list válido")
+
+  spec.geometry.listPadding = 40
+  eq(Schema.validate(spec, schema).ok, false, "padding fuera de rango")
+
+  spec.geometry.listPadding = 6
+  spec.parts.list.text = "#ffffff"
+  eq(Schema.validate(spec, schema).ok, false, "list sin text")
+})
+
 summary("theme-schema.test.js")

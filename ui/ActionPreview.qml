@@ -34,6 +34,7 @@ Item {
   property real rowAlpha: 0.13
   property real rowBorderAlpha: 0.30
   property real rowRadius: 9
+  property int selectedBorderWidth: 1
 
   readonly property bool dim: root.state === "loading" || root.state === "error" || root.state === "soon"
 
@@ -49,7 +50,10 @@ Item {
       ? (root.selectedBackground.a > 0
         ? root.selectedBackground : Util.alpha(root.foreground, root.rowAlpha))
       : "transparent"
-    border.width: root.selected && (root.selectedBorder.a > 0 || root.rowBorderAlpha > 0) ? 1 : 0
+    border.width: root.selected
+      ? (root.selectedBorder.a > 0
+        ? Math.max(0, root.selectedBorderWidth)
+        : (root.rowBorderAlpha > 0 ? 1 : 0)) : 0
     border.color: root.selectedBorder.a > 0
       ? root.selectedBorder : Util.alpha(root.accent, root.rowBorderAlpha)
   }

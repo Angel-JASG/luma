@@ -22,6 +22,7 @@ Column {
   property string offLabel: ""
   property color foreground: "white"
   property color accent: "white"
+  property color muted: "white"
   property color canvas: "transparent"
   property int sectionDuration: 140
   property int cardMotion: 120
@@ -45,8 +46,8 @@ Column {
   Text {
     textFormat: Text.PlainText
     text: pane.galleryLabel
-    color: pane.foreground
-    opacity: 0.5
+    color: pane.muted
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.caption
   }
@@ -109,8 +110,8 @@ Column {
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: pane.deleteHint
-      color: pane.foreground
-      opacity: 0.35
+      color: pane.muted
+      opacity: 0.75
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.caption
     }
@@ -119,8 +120,8 @@ Column {
   Text {
     textFormat: Text.PlainText
     text: pane.previewLabel
-    color: pane.foreground
-    opacity: 0.5
+    color: pane.muted
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.caption
   }
@@ -137,8 +138,8 @@ Column {
   Text {
     textFormat: Text.PlainText
     text: pane.focusLabel
-    color: pane.foreground
-    opacity: 0.5
+    color: pane.muted
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.caption
   }

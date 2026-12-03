@@ -11,6 +11,7 @@ Column {
   property string configPath: ""
   property color foreground: "white"
   property color accent: "white"
+  property color muted: "white"
   property int sectionDuration: 140
   property real rowWidth: 0
 
@@ -35,8 +36,8 @@ Column {
   Text {
     textFormat: Text.PlainText
     text: pane.subtitle
-    color: pane.foreground
-    opacity: 0.55
+    color: pane.muted
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.caption
   }

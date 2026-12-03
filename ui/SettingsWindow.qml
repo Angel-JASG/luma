@@ -104,7 +104,9 @@ PanelWindow {
     borderStyle: String(app.theme.borderStyle || "hairline")
     specularAlpha: app.theme.specularAlpha
     bevelAlpha: app.theme.innerBevelAlpha
-    borderWidth: Math.max(1, Style.space(app.theme.borderWidth))
+    borderWidth: String(app.theme.settingsBorder || "").length > 0
+      ? Math.max(1, app.borderWidth(app.theme.settingsBorderWidth))
+      : Math.max(1, Style.space(app.theme.borderWidth))
     borderInset: app.theme.borderInset || 0
     glow: app.theme.glow && app.settingsOpen
     glowMs: app.theme.glowMs
@@ -158,8 +160,8 @@ PanelWindow {
     y: settingsWindow.implicitHeight - Style.space(30)
     textFormat: Text.PlainText
     text: app.i18n.t("settings.closeHint")
-    color: app.foreground
-    opacity: 0.35
+    color: app.settingsMuted
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.caption
   }
@@ -248,6 +250,7 @@ PanelWindow {
       canvas: app.canvas
       foreground: app.foreground
       accent: app.accent
+      muted: app.settingsMuted
       sectionDuration: app.motion(140)
       cardMotion: app.motion(120)
       onApplyTheme: function(id) { app.applyTheme(id) }
@@ -285,6 +288,7 @@ PanelWindow {
       autoLabel: app.i18n.t("settings.auto")
       foreground: app.foreground
       accent: app.accent
+      muted: app.settingsMuted
       sectionDuration: app.motion(140)
       onChooseBrowser: function(value) { app.setBrowser(value) }
       onChooseAgent: function(value) { app.setAgent(value) }
@@ -300,6 +304,7 @@ PanelWindow {
       configPath: "~/.config/luma/config.json"
       foreground: app.foreground
       accent: app.accent
+      muted: app.settingsMuted
       sectionDuration: app.motion(140)
     }
   }

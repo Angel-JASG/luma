@@ -150,6 +150,21 @@ Item {
     ? root.theme.rowMuted : Util.alpha(root.foreground, 0.4)
   readonly property color selectedMuted: Themes.text(root.theme.selectedMuted).length > 0
     ? root.theme.selectedMuted : Util.alpha(root.theme.selectedText || root.foreground, 0.4)
+  readonly property real lineHeight: isFinite(root.theme.typography && root.theme.typography.lineHeight)
+    ? Math.max(0.8, Math.min(2.5, Number(root.theme.typography.lineHeight))) : 1.2
+  readonly property bool hasPreviewMuted: Themes.text(root.theme.previewMuted).length > 0
+  readonly property color previewMuted: root.hasPreviewMuted
+    ? root.theme.previewMuted : Util.alpha(root.foreground, 0.4)
+  readonly property bool hasSettingsMuted: Themes.text(root.theme.settingsMuted).length > 0
+  readonly property color settingsMuted: root.hasSettingsMuted
+    ? root.theme.settingsMuted : Util.alpha(root.foreground, 0.5)
+  readonly property color listMuted: Themes.text(root.theme.listMuted).length > 0
+    ? root.theme.listMuted : Util.alpha(root.foreground, 0.45)
+  // A missing width means one pixel; an explicit zero must stay zero.
+  function borderWidth(value) {
+    var n = Number(value)
+    return isFinite(n) ? Math.max(0, Math.round(Style.space(n))) : 1
+  }
   readonly property bool previewAllowed: root.config.preview !== "off"
   readonly property bool focusLine: root.config.focusLine !== false
 
@@ -224,6 +239,22 @@ Item {
   readonly property int maxRows: Math.max(7,
     Math.min(12, Math.floor(root.screenHeight * 0.52 / root.rowHeight)))
   readonly property int listGap: Style.space(6)
+  // Optional inner surface for the results. Zero means the rows sit directly
+  // on the card, as before; a theme that defines `parts.list` gets a rounded
+  // panel with its own border and padding.
+  readonly property bool hasListSurface: String(root.theme.listBackground || "").length > 0
+    || String(root.theme.listBorder || "").length > 0
+  readonly property int listEdge: String(root.theme.listBorder || "").length > 0
+    ? root.borderWidth(root.theme.listBorderWidth) : 0
+  readonly property int listPad: {
+    if (!root.hasListSurface) return 0
+    var pad = root.theme.listPadding !== undefined ? Math.round(Style.space(root.theme.listPadding)) : 0
+    // The frame border is painted inside its rect: rows need at least that gap.
+    return Math.max(0, Math.max(pad, root.listEdge))
+  }
+  readonly property int listRadius: root.theme.listRadius !== undefined
+    ? Math.max(0, Style.space(root.theme.listRadius))
+    : Math.max(0, Math.round(Style.space(root.theme.rowRadius || 0)))
   readonly property bool twoPane: root.previewAllowed && root.hasQuery
     && root.intent.kind === "apps" && root.previewData.mode === "file"
   readonly property bool widePreview: root.previewData.kind === "code" || root.previewData.kind === "text"
@@ -238,8 +269,10 @@ Item {
   readonly property bool rowsVisible: root.hasQuery
   readonly property int listHeight: (!root.listIntent || !root.rowsVisible) ? 0
     : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
+  readonly property int listBlock: root.listHeight > 0
+    ? root.listHeight + root.listPad * 2 : 0
   readonly property int contentHeight: {
-    var rows = root.listHeight
+    var rows = root.listBlock
     var preview = root.previewHeight
     var action = root.actionHeight
     var body = rows

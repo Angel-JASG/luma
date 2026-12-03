@@ -14,6 +14,7 @@ Column {
   property string autoLabel: ""
   property color foreground: "white"
   property color accent: "white"
+  property color muted: "white"
   property int sectionDuration: 140
   property real rowWidth: 0
   readonly property var browserOptions: ["", "brave", "chromium", "google-chrome", "firefox"]
@@ -38,8 +39,8 @@ Column {
     Text {
       textFormat: Text.PlainText
       text: pane.browserTitle
-      color: pane.foreground
-      opacity: 0.5
+      color: pane.muted
+      opacity: 1
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.caption
     }
@@ -65,8 +66,8 @@ Column {
     Text {
       textFormat: Text.PlainText
       text: pane.agentTitle
-      color: pane.foreground
-      opacity: 0.5
+      color: pane.muted
+      opacity: 1
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.caption
     }

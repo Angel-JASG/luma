@@ -147,6 +147,16 @@
           "type": "integer",
           "minimum": 24,
           "maximum": 120
+        },
+        "listRadius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "listPadding": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
         }
       }
     },
@@ -221,6 +231,53 @@
             "text": {
               "type": "string",
               "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        },
+        "list": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "dashed",
+                    "dotted",
+                    "none"
+                  ]
+                }
+              }
             },
             "muted": {
               "type": "string",
