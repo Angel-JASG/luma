@@ -157,6 +157,14 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 16
+        },
+        "rowJoin": {
+          "enum": ["separate", "joined"]
+        },
+        "rowGap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
         }
       }
     },

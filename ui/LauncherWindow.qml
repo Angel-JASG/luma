@@ -285,11 +285,24 @@ PanelWindow {
         width: body.leftWidth
         height: app.listBlock
         visible: app.listHeight > 0 && app.hasListSurface
-        radius: app.listRadius
-        color: app.theme.listBackground || "transparent"
+        // The surface settles its corners when the list appears; the card
+        // itself already handles the fade/rise.
+        property bool settled: false
+        onVisibleChanged: {
+          settled = false
+          if (visible) Qt.callLater(function() { listFrame.settled = true })
+        }
+        radius: Math.max(0, app.listRadius - (settled ? 0 : Style.space(5)))
+        color: app.listSurface.length > 0 ? app.listSurface : "transparent"
         border.width: String(app.theme.listBorder || "").length > 0
           ? app.borderWidth(app.theme.listBorderWidth) : 0
         border.color: app.theme.listBorder || "transparent"
+        Behavior on radius {
+          NumberAnimation {
+            duration: app.motion(app.theme.exitMs !== undefined ? app.theme.exitMs : 180)
+            easing.type: Easing.OutCubic
+          }
+        }
       }
 
       ResultList {
@@ -327,6 +340,9 @@ PanelWindow {
         rowBorderAlpha: app.theme.rowBorderAlpha
         rowBorderWidth: app.borderWidth(app.theme.rowBorderWidth)
         selectedBorderWidth: app.borderWidth(app.theme.selectedBorderWidth)
+        joined: app.rowJoined
+        rowGap: app.rowGap
+        surfaceRadius: app.listRadius
         revealBurst: app.revealBurst
         staggerMs: app.motion(app.theme.rowStaggerMs)
         animations: app.config.animations !== false

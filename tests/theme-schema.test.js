@@ -92,6 +92,14 @@ test("acepta parts.list y su geometría", () => {
   spec.geometry.listPadding = 6
   spec.parts.list.text = "#ffffff"
   eq(Schema.validate(spec, schema).ok, false, "list sin text")
+
+  delete spec.parts.list.text
+  spec.geometry.rowJoin = "joined"
+  spec.geometry.rowGap = 0
+  eq(Schema.validate(spec, schema).ok, true, "rowJoin joined")
+
+  spec.geometry.rowJoin = "otro"
+  eq(Schema.validate(spec, schema).ok, false, "rowJoin inválido")
 })
 
 summary("theme-schema.test.js")

@@ -107,9 +107,12 @@ function validate(spec) {
 
   if (spec.geometry !== undefined) {
     if (!isObject(spec.geometry)) return fail("geometry debe ser un objeto")
-    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight", "listRadius", "listPadding"], "geometry")
+    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight", "listRadius", "listPadding", "rowJoin", "rowGap"], "geometry")
     if (geometryUnknown) return fail(geometryUnknown)
-    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16] }
+    if (spec.geometry.rowJoin !== undefined
+      && ["separate", "joined"].indexOf(spec.geometry.rowJoin) === -1)
+      return fail("geometry.rowJoin inválido")
+    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16], rowGap: [0, 12] }
     for (var g in ranges) {
       if (spec.geometry[g] === undefined) continue
       if (!inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))
@@ -350,6 +353,8 @@ function resolveInner(spec, builtIns, Color) {
   theme.borderWidth = panelBorder.width !== undefined ? panelBorder.width : base.borderWidth
   theme.borderInset = panelBorder.inset !== undefined ? panelBorder.inset : 0
   theme.rowRadius = geometry.rowRadius !== undefined ? geometry.rowRadius : base.rowRadius
+  theme.rowJoin = geometry.rowJoin || "separate"
+  theme.rowGap = geometry.rowGap !== undefined ? geometry.rowGap : 2
   theme.radius = geometry.radius !== undefined ? geometry.radius : base.radius
   theme.spacing = geometry.spacing
   theme.inset = geometry.inset

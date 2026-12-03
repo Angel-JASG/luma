@@ -141,6 +141,21 @@ test("resuelve parts.list y los anchos de borde", () => {
   eq(t.settingsBorderWidth, 2)
 })
 
+test("resuelve rowJoin y rowGap", () => {
+  const t = resolve("paper").theme
+  eq(t.rowJoin, "separate")
+  eq(t.rowGap, 2)
+  const spec = example("paper")
+  spec.geometry.rowJoin = "joined"
+  spec.geometry.rowGap = 0
+  const joined = ThemeSpec.resolve(spec, Themes.THEMES, Color)
+  eq(joined.ok, true)
+  eq(joined.theme.rowJoin, "joined")
+  eq(joined.theme.rowGap, 0)
+  spec.geometry.rowJoin = "otro"
+  eq(ThemeSpec.resolve(spec, Themes.THEMES, Color).ok, false)
+})
+
 test("la geometría rechaza decimales", () => {
   const spec = example("paper")
   spec.geometry.listPadding = 6.5
@@ -154,7 +169,7 @@ test("parts.list no acepta text", () => {
 })
 
 test("parts.list es opcional y no altera el layout por defecto", () => {
-  const t = resolve("nocturne").theme
+  const t = resolve("paper").theme
   eq(t.listBackground, "")
   eq(t.listPadding, 0)
   eq(t.listRadius, undefined)

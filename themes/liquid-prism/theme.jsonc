@@ -37,7 +37,8 @@
     "inset": 2,
     "spacing": 9,
     "fieldRadius": 19,
-    "fieldHeight": 54
+    "fieldHeight": 54,
+    "rowJoin": "joined"
   },
   "parts": {
     "panel": {
@@ -55,6 +56,10 @@
       },
       "text": "var(fg)",
       "muted": "var(muted)"
+    },
+    "list": {
+      "background": "rgba(var(ice), 0.035)",
+      "border": { "color": "rgba(var(ice), 0.07)", "width": 1 }
     },
     "field": {
       "background": "rgba(var(ice), 0.075)",

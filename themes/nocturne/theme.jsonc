@@ -29,7 +29,8 @@
     "rowRadius": 7,
     "borderWidth": 1,
     "inset": 2,
-    "spacing": 8
+    "spacing": 8,
+    "rowJoin": "joined"
   },
   "parts": {
     "panel": {
@@ -42,6 +43,10 @@
       },
       "text": "var(fg)",
       "muted": "var(muted)"
+    },
+    "list": {
+      "background": "rgba(var(fg), 0.055)",
+      "border": { "color": "rgba(var(fg), 0.10)", "width": 1 }
     },
     "row": {
       "background": "rgba(var(fg), 0.055)",

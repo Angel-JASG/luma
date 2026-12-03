@@ -41,6 +41,9 @@ Item {
   property real rowBorderAlpha: 0.30
   property int rowBorderWidth: 1
   property int selectedBorderWidth: 1
+  property bool joined: false
+  property int rowGap: 2
+  property int surfaceRadius: 0
   // Set by the launcher right after opening: only the delegates born in that
   // window stagger in, so typing does not make the list flicker.
   property bool revealBurst: false
@@ -55,7 +58,7 @@ Item {
   readonly property int inset: 0
   readonly property int radius: isFinite(root.rowRadius) && root.rowRadius > 0
     ? Math.min(Math.round(root.delegateHeight / 2), Math.round(root.rowRadius)) : 0
-  readonly property int delegateHeight: root.rowHeight - Style.space(2)
+  readonly property int delegateHeight: Math.max(1, root.rowHeight - root.rowGap)
   readonly property bool motion: root.animations && !Style.reduceMotion
 
   function glyphFor(row) {
@@ -84,6 +87,7 @@ Item {
     visible: !root.empty
     model: root.rows
     clip: true
+    spacing: root.rowGap
     // Seven rows fit; anything else is built, laid out and thrown away.
     cacheBuffer: 0
     // Delegates are recycled instead of destroyed on every keystroke: the list
@@ -105,9 +109,10 @@ Item {
       // Every delegate has the same height and the list has no spacing, so the
       // position in content coordinates is exact; being inside contentItem is
       // what keeps it glued to the row when the list scrolls.
-      y: root.selectedIndex * root.delegateHeight
+      y: root.selectedIndex * (root.delegateHeight + root.rowGap)
       height: root.delegateHeight
-      radius: root.radius
+      radius: root.joined && root.surfaceRadius > 0
+        ? Math.min(root.radius, root.surfaceRadius) : root.radius
       color: root.selectedBackground.a > 0
         ? root.selectedBackground : Util.alpha(root.foreground, root.rowAlpha)
       border.width: root.selectedBorder.a > 0
@@ -142,11 +147,24 @@ Item {
       x: root.inset
       width: view.width - root.inset * 2
       height: root.delegateHeight
-      radius: !row.hasCursor ? root.radius : 0
-      color: !row.hasCursor && root.rowBackground.a > 0 ? root.rowBackground : "transparent"
-      border.width: !row.hasCursor && root.rowBorder.a > 0
+      radius: !root.joined && !row.hasCursor ? root.radius : 0
+      color: !root.joined && !row.hasCursor && root.rowBackground.a > 0
+        ? root.rowBackground : "transparent"
+      border.width: !root.joined && !row.hasCursor && root.rowBorder.a > 0
         ? Math.max(0, root.rowBorderWidth) : 0
       border.color: root.rowBorder
+
+      // Joined mode: the list paints a single surface, so a row only owns the
+      // separator line between itself and the next one.
+      Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Math.max(0, root.rowBorderWidth)
+        visible: root.joined && root.rowBorder.a > 0 && root.rowBorderWidth > 0
+          && row.index < view.count - 1
+        color: root.rowBorder
+      }
 
       // The intro paints on top of these values and always ends at 1/0, so a
       // recycled delegate (reuseItems) can never stay half faded.

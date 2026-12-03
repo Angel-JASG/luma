@@ -112,7 +112,7 @@ solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
 | `vars` | No | Valores reutilizables: textos, números o booleanos. |
 | `palette` | Sí | `canvas`, `ink`, `accent`; opcionales `muted`, `selection`, `danger`. |
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
-| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`. |
+| `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`. |
 | `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
 | `animations` | No | Entrada, salida, selección, escalonado y borde. |
 | `transitions` | No | Duraciones de superficie y fila. |
@@ -179,7 +179,13 @@ renderer actual `style`/`inset`/`glow` se aplican al `panel`; el resto de parts
 aplican `color` y `width`. `parts.list` es el panel interior opcional de los
 resultados: fondo, borde, `muted` del texto vacío, `geometry.listRadius` y
 `listPadding`. Sin `parts.list` las filas se pintan directamente sobre la
-tarjeta. `glow` solo tiene sentido en `panel`. `inset` separa el
+tarjeta.
+
+`geometry.rowJoin` acepta `separate` (cada fila con su propio fondo redondeado,
+lo de siempre) o `joined` (una sola superficie: las esquinas se redondean solo en
+el borde de la lista y `row.border` pasa a ser la línea entre filas). `rowGap`
+(0 a 12) controla la separación entre items; con `joined` el hueco muestra la
+superficie, no la tarjeta. `glow` solo tiene sentido en `panel`. `inset` separa el
 borde del filo exterior en el panel y en los bordes discontinuos.
 
 ## Animaciones
@@ -253,8 +259,8 @@ con una línea `nota <id>`.
 |---|---|
 | `aurora` | Grafito, menta y violeta; campo oscuro y borde con glow suave. |
 | `blueprint` | Azul marino, campo crema cuadrado, borde discontinuo animado y entrada `pop`. |
-| `nocturne` | Oscuro sobrio, acento azul acero, sin brillos ni movimiento de borde. |
-| `liquid-prism` | Azul noche, tarjeta de vidrio con borde suave, campo y filas redondeadas. |
+| `nocturne` | Oscuro sobrio, acento azul acero, lista en superficie única, sin brillos. |
+| `liquid-prism` | Azul noche, tarjeta de vidrio, campo redondeado y lista en superficie única. |
 | `neon` | Fondo azul noche, acento magenta, borde doble con glow animado y shader de ejemplo. |
 | `paper` | Papel cálido, tinta marrón, violeta apagado, transiciones cortas. |
 | `terminal` | Negro y fósforo, campo oscuro, borde punteado y entrada lateral. |

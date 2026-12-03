@@ -239,10 +239,16 @@ Item {
   readonly property int maxRows: Math.max(7,
     Math.min(12, Math.floor(root.screenHeight * 0.52 / root.rowHeight)))
   readonly property int listGap: Style.space(6)
+  readonly property bool rowJoined: String(root.theme.rowJoin || "separate") === "joined"
+  readonly property int rowGap: root.theme.rowGap !== undefined
+    ? Math.max(0, Math.round(Style.space(root.theme.rowGap))) : Math.round(Style.space(2))
   // Optional inner surface for the results. Zero means the rows sit directly
   // on the card, as before; a theme that defines `parts.list` gets a rounded
   // panel with its own border and padding.
-  readonly property bool hasListSurface: String(root.theme.listBackground || "").length > 0
+  readonly property string listSurface: String(root.theme.listBackground || "").length > 0
+    ? root.theme.listBackground
+    : (root.rowJoined ? String(root.theme.rowBackground || "") : "")
+  readonly property bool hasListSurface: root.listSurface.length > 0
     || String(root.theme.listBorder || "").length > 0
   readonly property int listEdge: String(root.theme.listBorder || "").length > 0
     ? root.borderWidth(root.theme.listBorderWidth) : 0
@@ -268,7 +274,9 @@ Item {
     || root.intent.kind === "menu"
   readonly property bool rowsVisible: root.hasQuery
   readonly property int listHeight: (!root.listIntent || !root.rowsVisible) ? 0
-    : (root.rows.length > 0 ? Math.min(root.rows.length, root.maxRows) * root.rowHeight : root.rowHeight)
+    : (root.rows.length > 0
+      ? Math.min(root.rows.length, root.maxRows) * root.rowHeight - root.rowGap
+      : root.rowHeight)
   readonly property int listBlock: root.listHeight > 0
     ? root.listHeight + root.listPad * 2 : 0
   readonly property int contentHeight: {
