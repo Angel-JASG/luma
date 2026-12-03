@@ -135,6 +135,7 @@ Item {
   readonly property string userThemePath: !root.validThemeId || !root.homeOk ? ""
     : root.themeConfigHome() + "/luma/themes/" + root.requestedTheme + "/theme.jsonc"
   readonly property var theme: Themes.resolve(root.requestedTheme, root.config.themes, root.userThemeSpec)
+  onThemeChanged: root.refreshPreviewColors()
   readonly property int typeHeading: root.theme.typography && root.theme.typography.size
     ? root.theme.typography.size : Style.font.heading
   readonly property int typeRow: root.theme.typography && root.theme.typography.rowSize
@@ -1187,6 +1188,24 @@ Item {
     }
   }
 
+  // The syntax colours are baked into the rich text when the file is read.
+  // A theme switch changes the pane background live, so the spans have to be
+  // rebuilt or the code keeps the previous theme's palette.
+  function refreshPreviewColors() {
+    var data = root.previewData
+    if (!data || String(data.mode || "") !== "file") return
+    var kind = String(data.kind || "")
+    if (kind !== "code" && kind !== "text") return
+    var text = String(data.text || "")
+    if (text.length === 0) return
+    var clipped = Preview.clipText(text, Highlight.MAX_LINES)
+    root.patchPreview({
+      html: Highlight.toRichText(
+        Highlight.highlight(clipped.text, Preview.extensionOf(root.previewPath)).lines,
+        root.codePalette())
+    })
+  }
+
   function patchPreview(patch) {
     var merged = ({})
     for (var key in root.previewData) merged[key] = root.previewData[key]
@@ -1207,7 +1226,13 @@ Item {
   }
 
   function themeCardIds() {
-    var ids = Themes.ids()
+    // The gallery shows the two shell themes plus the curated set and the
+    // user's own files; the other built-ins stay available as `extends` bases.
+    var all = Themes.ids()
+    var ids = []
+    for (var b = 0; b < all.length; b++) {
+      if (all[b] === "glass" || all[b] === "omarchy") ids.push(all[b])
+    }
     for (var i = 0; i < root.userThemes.length; i++) ids.push(root.userThemes[i].id)
     return Settings.themeCardIds(ids, root.presetIds)
   }
