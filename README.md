@@ -119,6 +119,7 @@ luma install              # CLI, wrapper, shims y SUPER + SPACE
 luma rollback             # restaura el estado anterior
 luma uninstall            # restaura y retira el estado
 luma theme validate --all # valida los temas del repo y del usuario
+luma theme import <ruta> # valida y copia un tema JSONC local al usuario
 luma setup-keybind        # ALT + SPACE (si usas dictación en Omarchy, elige otro)
 luma setup-blur           # añade la regla de blur de Hyprland (pide confirmación)
 luma remove-blur
@@ -161,8 +162,12 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
 - **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
   funciones de color, los parts y los shaders están en
   [`docs/theme-spec.md`](docs/theme-spec.md); `luma theme validate --all` los revisa.
-- **tema de Omarchy**: la lista de temas del sistema aparece en Ajustes › Apariencia. Al elegir
-  uno cambia el tema global; Luma lo sigue cuando usas la tarjeta **Omarchy**.
+  Para instalar uno: `luma theme import ~/ruta/al/tema` (carpeta o `theme.jsonc`). Valida el
+  archivo, copia `assets/` y `shaders/` si vienen con la carpeta, y crea la tarjeta al volver a
+  abrir Ajustes. `--force` reemplaza uno existente y deja el anterior en
+  `$XDG_STATE_HOME/luma/theme-backups`.
+- **tema de Omarchy**: escribe `temas` en el launcher para cambiar el tema global; la tarjeta
+  **Omarchy** lo sigue.
 - **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (ancho fijo cuando
   buscas: nada se mueve) u `off` (sin previews).
 - **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.

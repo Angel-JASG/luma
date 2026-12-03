@@ -12,10 +12,27 @@ descarta y arranca con el tema built-in que corresponda.
 ~/.config/luma/themes/<id>/shaders/       (opcional)
 ```
 
-El `id` del archivo debe coincidir con el nombre del directorio y con el valor
-de `theme` en `~/.config/luma/config.json`. Los ejemplos del repositorio viven
-en `themes/`; para usarlos, copia el directorio a `~/.config/luma/themes/` y
-pon su id en la configuración.
+El `id` del archivo debe coincidir con el nombre del directorio. Es el valor
+que se pone en `theme` de `~/.config/luma/config.json` solo cuando el tema está
+activo. Los temas de usuario aparecen como tarjetas en Ajustes › Apariencia.
+Los ejemplos del repositorio viven en `themes/`; para usarlos, impórtalos con
+`luma theme import themes/neon` y selecciona la tarjeta.
+
+## Importar un tema
+
+```bash
+luma theme import ~/Descargas/mi-tema          # carpeta con theme.jsonc
+luma theme import ~/Descargas/mi-tema/theme.jsonc
+luma theme import themes/neon --force          # reemplaza y deja backup
+```
+
+La importación valida el JSONC contra `theme.schema.json`, comprueba el id y
+los shaders, y copia el tema a `~/.config/luma/themes/<id>/`. Si la ruta es una
+carpeta, también copia `assets/` y `shaders/`; si es un `theme.jsonc` suelto,
+los toma de su misma carpeta. No sigue ni copia symlinks. Sin `--force` no pisa
+un tema existente; con `--force` deja el anterior en
+`$XDG_STATE_HOME/luma/theme-backups` (normalmente `~/.local/state`). No hay red:
+solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
 
 ## Estructura
 

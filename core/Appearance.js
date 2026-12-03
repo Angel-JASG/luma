@@ -1,7 +1,7 @@
 // Theme card models for Settings. Pure: receives ids, config and the color
 // helpers, so Luma keeps the palette decisions and this stays testable.
 
-function cards(ids, config, helpers) {
+function cards(ids, config, helpers, specs) {
   if (!helpers) throw new Error("Appearance.cards necesita helpers")
   var list = Array.isArray(ids) ? ids : []
   var themes = config && config.themes ? config.themes : {}
@@ -11,11 +11,15 @@ function cards(ids, config, helpers) {
 
   for (var i = 0; i < list.length; i++) {
     var id = String(list[i])
-    var theme = h.resolve(id, themes)
+    var isUser = specs && Object.prototype.hasOwnProperty.call(specs, id)
+    var isPreset = config && config.themes
+      && Object.prototype.hasOwnProperty.call(config.themes, id)
+    var theme = isUser ? specs[id] : h.resolve(id, themes)
     out.push({
       id: id,
       name: theme.name,
       current: current === id,
+      removable: !!isPreset && !isUser,
       paint: h.isOwnCanvas(theme)
         ? h.mix(h.background, h.tint(theme.canvasTint), theme.canvasMix)
         : h.mix(h.background, h.foreground, theme.surfaceTint),

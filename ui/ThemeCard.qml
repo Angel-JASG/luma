@@ -10,11 +10,12 @@ Rectangle {
   Keys.onReturnPressed: card.apply()
   Keys.onEnterPressed: card.apply()
   Keys.onSpacePressed: card.apply()
-  Keys.onDeletePressed: card.remove()
+  Keys.onDeletePressed: if (card.removable) card.remove()
 
   property string cardId: ""
   property string themeName: ""
   property bool current: false
+  property bool removable: false
   property string activeLabel: ""
   property color canvasColor: "transparent"
   property color foreground: "white"
@@ -114,6 +115,6 @@ Rectangle {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: card.apply()
-    onPressAndHold: card.remove()
+    onPressAndHold: if (card.removable) card.remove()
   }
 }

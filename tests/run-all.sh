@@ -26,6 +26,7 @@ node tests/currency.test.js
 node tests/files.test.js
 node tests/presentation.test.js
 node tests/appearance.test.js
+node tests/themes-list.test.js
 node tests/settings.test.js
 node tests/presets.test.js
 node tests/preview.test.js
@@ -44,6 +45,7 @@ bash tests/doctor.test.sh
 bash tests/toggle.test.sh
 bash tests/install.test.sh
 bash tests/theme-validate.test.sh
+bash tests/themes-import.test.sh
 
 echo
 echo "· contrato del plugin"

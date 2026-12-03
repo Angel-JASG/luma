@@ -116,6 +116,18 @@ Item {
   property string extensionQueryText: ""
   readonly property string extensionsHost: decodeURIComponent(
     String(Qt.resolvedUrl("scripts/extensions-host.js")).replace("file://", ""))
+  readonly property string themesListScript: decodeURIComponent(
+    String(Qt.resolvedUrl("scripts/themes-list.js")).replace("file://", ""))
+  property var userThemes: []
+  property var userThemeErrors: []
+  readonly property var userThemeMap: {
+    var map = {}
+    for (var i = 0; i < root.userThemes.length; i++) {
+      var item = root.userThemes[i]
+      if (item && item.id) map[item.id] = item.theme
+    }
+    return map
+  }
   property var userThemeSpec: null
   property string userThemeError: ""
   readonly property string requestedTheme: String(root.config.theme || root.themeId)
@@ -406,6 +418,13 @@ Item {
     themeCurrentProbe.running = true
     browserBinProbe.running = true
     browserProbe.running = true
+    root.refreshUserThemes()
+  }
+
+  function refreshUserThemes() {
+    if (userThemesProbe.running) return
+    userThemesProbe.command = ["timeout", "5s", "node", root.themesListScript]
+    userThemesProbe.running = true
   }
 
   function open(payloadJson) {
@@ -1127,7 +1146,9 @@ Item {
   }
 
   function themeCardIds() {
-    return Settings.themeCardIds(Themes.ids(), root.presetIds)
+    var ids = Themes.ids()
+    for (var i = 0; i < root.userThemes.length; i++) ids.push(root.userThemes[i].id)
+    return Settings.themeCardIds(ids, root.presetIds)
   }
 
   function appearanceCards() {
@@ -1140,22 +1161,16 @@ Item {
       background: Commons.Color.background,
       foreground: Commons.Color.foreground,
       accent: Commons.Color.accent
-    })
+    }, root.userThemeMap)
   }
 
   function applyTheme(id) {
     // Un press-and-hold puede borrar el preset y soltar con un click sobre el
     // id ya inexistente; no se guarda un tema que no resuelve.
-    if (!Themes.THEMES[id] && !(root.config.themes && root.config.themes[id])) return
+    if (!Themes.THEMES[id] && !(root.config.themes && root.config.themes[id])
+      && !(root.userThemeMap && root.userThemeMap[id])) return
     root.config = Presets.apply(root.config, id, Config.merge)
     root.saveConfig()
-  }
-
-  function applyOmarchyTheme(name) {
-    var value = String(name || "").trim()
-    if (value.length === 0) return
-    Quickshell.execDetached(["omarchy", "theme", "set", value])
-    root.currentTheme = value
   }
 
   function isFeatureEnabled(config, feature) {
@@ -1279,6 +1294,7 @@ Item {
     closeTimer.stop()
     settingsLeaveTimer.stop()
     root.cancelFileSearch()
+    root.refreshUserThemes()
     root.closing = false
     // The settings window is a window of its own: the launcher must not stay
     // behind it. The host keeps the plugin alive either way.
@@ -1903,6 +1919,22 @@ Item {
     stdout: StdioCollector { id: themeCurrentOut; waitForEnd: true }
     onExited: function(code) {
       if (code === 0) root.currentTheme = String(themeCurrentOut.text).trim()
+    }
+  }
+
+  Process {
+    id: userThemesProbe
+    command: []
+    running: false
+    stdout: StdioCollector { id: userThemesOut; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0) return
+      var parsed = null
+      try { parsed = JSON.parse(String(userThemesOut.text || "")) } catch (error) { return }
+      root.userThemes = parsed && Array.isArray(parsed.themes) ? parsed.themes : []
+      root.userThemeErrors = parsed && Array.isArray(parsed.errors) ? parsed.errors : []
+      if (root.userThemeErrors.length > 0)
+        console.warn("Luma temas de usuario", JSON.stringify(root.userThemeErrors))
     }
   }
 

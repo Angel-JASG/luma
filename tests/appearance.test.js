@@ -88,6 +88,27 @@ test("pasa config.themes al resolver", () => {
   eq(received, themes)
 })
 
+test("un tema de usuario en specs gana al resolver", () => {
+  const specs = {
+    paper: {
+      id: "paper", name: "Paper", canvasTint: "", surfaceTint: 0.5,
+      inkTint: "", accentTint: "", radius: 12, surfaceAlpha: 1, borderAlpha: 0.2, rowAlpha: 0.1
+    }
+  }
+  const cards = Appearance.cards(["paper"], { theme: "paper", themes: {} }, helpers(), specs)
+  eq(cards[0].name, "Paper")
+  eq(cards[0].current, true)
+})
+
+test("una tarjeta de un preset se puede borrar y una de usuario no", () => {
+  const config = { theme: "preset-1", themes: { "preset-1": { base: "glass" } } }
+  const cards = Appearance.cards(["preset-1", "paper"], config, helpers(), {
+    paper: { id: "paper", name: "Paper", canvasTint: "", surfaceTint: 0.5, inkTint: "", accentTint: "", radius: 1, surfaceAlpha: 1, borderAlpha: 0, rowAlpha: 0 }
+  })
+  eq(cards[0].removable, true)
+  eq(cards[1].removable, false)
+})
+
 test("sin helpers falla con un mensaje claro", () => {
   let message = ""
   try { Appearance.cards([], null) } catch (error) { message = String(error.message || error) }

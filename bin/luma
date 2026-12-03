@@ -461,8 +461,17 @@ theme_command() {
       [ -f "$script" ] || die "no existe $script"
       node "$script" "$@"
       ;;
+    import)
+      shift
+      require_sane_env
+      command -v node >/dev/null 2>&1 || die "falta node para importar temas"
+      local script
+      script="$(plugin_root)/scripts/theme-import.js"
+      [ -f "$script" ] || die "no existe $script"
+      node "$script" "$@"
+      ;;
     *)
-      die "uso: luma theme validate (--all | archivo.jsonc)"
+      die "uso: luma theme validate (--all | archivo.jsonc) | luma theme import <ruta> [--force]"
       ;;
   esac
 }
@@ -817,6 +826,7 @@ Uso: luma [comando] [argumento]
   input <prompt> [...]    Protocolo de omarchy-menu-input, atendido por Luma.
   doctor [--json]         Estado de la instalación y de sus dependencias.
   theme validate --all    Valida los temas de themes/ y ~/.config/luma/themes.
+  theme import <ruta>     Valida y copia un theme.jsonc local a ~/.config/luma/themes.
   install                 Instala CLI, wrapper y shims; toma SUPER + SPACE.
   uninstall               Restaura config, keybind y archivos, y borra el estado.
   rollback                Restaura todo pero conserva el estado para auditar.
