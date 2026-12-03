@@ -65,9 +65,9 @@ extensiones.
 
 - **Canónico:** [git.alpyr.net/Angel-JASG/luma](https://git.alpyr.net/Angel-JASG/luma). Aquí
   vive el desarrollo, los tags y el release.
-- **Espejo GitHub (opcional):** `github.com/Angel-JASG/luma`, para quien instala o sigue el
-  proyecto desde GitHub. Se sincroniza desde el canónico; si todavía no está publicado, el
-  canónico es el único remoto.
+- **Espejo GitHub:** [github.com/Angel-JASG/luma](https://github.com/Angel-JASG/luma), para
+  quien instala o sigue el proyecto desde GitHub. Se sincroniza desde el canónico y las
+  releases se publican en ambas forjas.
 
 El id del plugin (`angel-jasg.luma`) y la configuración no cambian según la URL desde la que
 instales.
@@ -80,7 +80,7 @@ Elige una de las dos URLs:
 # canónico
 omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
 
-# espejo GitHub, si está publicado
+# espejo GitHub
 omarchy plugin add https://github.com/Angel-JASG/luma.git --enable
 
 ~/.config/omarchy/plugins/angel-jasg.luma/bin/luma install
