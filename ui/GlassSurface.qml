@@ -47,7 +47,7 @@ Item {
   readonly property real sweepAlpha: Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, root.sweep)))) * 0.07
   readonly property string roundedPath: root.roundedRectPath(root.width, root.height, root.radius)
   readonly property real frameAlpha: root.borderKeyframes.length >= 2
-    && root.borderLoop !== "none" && !Style.reduceMotion
+    && root.borderLoop !== "none" && root.glowMs > 0 && !Style.reduceMotion
     ? root.frameAlphaAt(root.borderPhase) : 1
 
   function frameAlphaAt(phase) {
