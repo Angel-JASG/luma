@@ -201,6 +201,7 @@ vulnerabilidades, usa [`SECURITY.md`](SECURITY.md), no un issue público.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): requisitos, verificación local y estilo.
 - [`SECURITY.md`](SECURITY.md): cómo reportar y qué queda fuera de alcance.
 - [`CHANGELOG.md`](CHANGELOG.md): cambios por versión.
+- [`docs/release.md`](docs/release.md): lista de comprobación para publicar y espejar.
 
 ## Licencia
 
