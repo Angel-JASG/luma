@@ -44,6 +44,8 @@ Item {
   // Injected by omarchy-shell when this plugin is summoned.
   property string omarchyPath: Quickshell.env("OMARCHY_PATH")
   readonly property string homeName: (Quickshell.env("HOME") || "").split("/").pop()
+  readonly property var i18n: strings
+  readonly property var featureList: Config.FEATURES
   property var shell: null
   property var manifest: null
 
@@ -1175,6 +1177,38 @@ Item {
     root.saveConfig()
   }
 
+  function isFeatureEnabled(config, feature) {
+    return Config.enabled(config, feature)
+  }
+
+  function toggleFeature(feature) {
+    root.config = Settings.toggleFeature(root.config, feature, Config.merge, Config.enabled)
+    root.saveConfig()
+  }
+
+  function setSetting(key, value) {
+    var config = Config.merge(JSON.stringify(root.config))
+    config[key] = value
+    root.config = config
+    root.saveConfig()
+  }
+
+  function setPreview(value) {
+    root.setSetting("preview", value)
+  }
+
+  function setFocusLine(value) {
+    root.setSetting("focusLine", value)
+  }
+
+  function setBrowser(value) {
+    root.setSetting("browser", value)
+  }
+
+  function setAgent(value) {
+    root.setSetting("agent", value)
+  }
+
   function duplicateTheme() {
     var current = String(root.config.theme || "").toLowerCase()
     var base = Themes.THEMES[current] ? current : "glass"
@@ -2061,308 +2095,9 @@ Item {
   // ---------------------------------------------------------------- settings
   // A separate window, not a list inside the launcher: it has its own sidebar,
   // live theme gallery and room to grow.
-  PanelWindow {
+  SettingsWindow {
     id: settingsWindow
-
-    visible: root.settingsOpen && !!root.targetScreen
-    screen: root.targetScreen
-    implicitWidth: Math.min(Style.space(1000), Math.round(root.screenWidth * 0.72))
-    implicitHeight: Math.min(Style.space(620), Math.round(root.screenHeight * 0.74))
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; left: true }
-    margins {
-      top: Math.max(0, Math.round((root.screenHeight - settingsWindow.implicitHeight) / 2))
-      left: Math.max(0, Math.round((root.screenWidth - settingsWindow.implicitWidth) / 2))
-    }
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "luma-settings"
-
-    // A window that appears, not one that is switched on: fade and a breath of
-    // scale, on the window's own content item so nothing has to be wrapped.
-    function playIn() {
-      if (!contentItem || !root.settingsOpen) return
-      leaveFade.stop()
-      leaveScale.stop()
-      leaving = false
-      contentItem.transformOrigin = Item.Center
-      contentItem.opacity = 0
-      contentItem.scale = 0.985
-      enterFade.start()
-      enterScale.start()
-    }
-
-    function playOut() {
-      if (!contentItem) return
-      leaving = true
-      enterFade.stop()
-      enterScale.stop()
-      leaveFade.start()
-      leaveScale.start()
-    }
-
-    property bool leaving: false
-    onVisibleChanged: if (visible) Qt.callLater(playIn)
-
-    PropertyAnimation {
-      id: enterFade
-      target: settingsWindow.contentItem
-      property: "opacity"
-      to: 1
-      duration: root.motion(170)
-      easing.type: Easing.OutCubic
-    }
-    PropertyAnimation {
-      id: enterScale
-      target: settingsWindow.contentItem
-      property: "scale"
-      to: 1
-      duration: root.motion(220)
-      easing.type: Easing.OutCubic
-    }
-    PropertyAnimation {
-      id: leaveFade
-      target: settingsWindow.contentItem
-      property: "opacity"
-      to: 0
-      duration: root.motion(120)
-      easing.type: Easing.InCubic
-    }
-    PropertyAnimation {
-      id: leaveScale
-      target: settingsWindow.contentItem
-      property: "scale"
-      to: 0.985
-      duration: root.motion(120)
-      easing.type: Easing.InCubic
-    }
-
-    GlassSurface {
-      anchors.fill: parent
-      radius: root.cornerRadius
-      // A settings window has to be readable: the palette tint stays, but at
-      // 98.5% it never lets the desktop through and under the text.
-      tint: root.theme.settingsBackground
-        ? Color.withAlpha(root.theme.settingsBackground, 0.985)
-        : Util.alpha(root.theme.surfaceAlpha > 0.9 ? root.surfaceColor
-          : root.mix(root.canvas, root.foreground, 0.18), 0.985)
-      highlight: root.foreground
-      accent: root.accent
-      borderColor: root.theme.settingsBorder || root.theme.panelBorder || root.foreground
-      rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
-      stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
-      rimVisible: root.theme.glow || root.theme.sheen || Themes.text(root.theme.rimTint).length > 0
-      volumeAlpha: root.theme.volumeAlpha
-      borderAlpha: root.theme.borderAlpha
-      borderStyle: String(root.theme.borderStyle || "hairline")
-      specularAlpha: root.theme.specularAlpha
-      bevelAlpha: root.theme.innerBevelAlpha
-      borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
-      borderInset: root.theme.borderInset || 0
-      glow: root.theme.glow && root.settingsOpen
-      glowMs: root.theme.glowMs
-      sheen: root.theme.sheen && root.settingsOpen
-    }
-
-    Text {
-      x: Style.space(28)
-      y: Style.space(22)
-      textFormat: Text.PlainText
-      text: strings.t("settings.title")
-      color: root.foreground
-      font.family: Style.font.menuFamily
-      font.pixelSize: root.typeHeading
-    }
-
-    Rectangle {
-      id: closeButton
-      x: settingsWindow.implicitWidth - width - Style.space(18)
-      y: Style.space(16)
-      width: Style.space(30)
-      height: width
-      radius: width / 2
-      color: closeHover.containsMouse ? Util.alpha(root.foreground, 0.14) : "transparent"
-      border.width: 1
-      border.color: Util.alpha(root.foreground, 0.16)
-
-      Text {
-        anchors.centerIn: parent
-        textFormat: Text.PlainText
-        text: "✕"
-        color: root.foreground
-        opacity: 0.8
-        font.family: Style.font.menuFamily
-        font.pixelSize: Style.font.body
-      }
-
-      MouseArea {
-        id: closeHover
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.closeSettings()
-      }
-    }
-
-    Text {
-      x: Style.space(28)
-      y: settingsWindow.implicitHeight - Style.space(30)
-      textFormat: Text.PlainText
-      text: strings.t("settings.closeHint")
-      color: root.foreground
-      opacity: 0.35
-      font.family: Style.font.menuFamily
-      font.pixelSize: Style.font.caption
-    }
-
-    // The settings window owns the keyboard while it is up, so Esc closes it
-    // here instead of reaching the launcher behind.
-    Item {
-      anchors.fill: parent
-      focus: true
-      Keys.onPressed: function(event) {
-        if (event.key === Qt.Key_Escape) {
-          root.closeSettings()
-          event.accepted = true
-          return
-        }
-        if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
-          root.settingsSection = Math.min(root.settingsSections.length - 1,
-            root.settingsSection + 1)
-          event.accepted = true
-          return
-        }
-        if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
-          root.settingsSection = Math.max(0, root.settingsSection - 1)
-          event.accepted = true
-        }
-      }
-    }
-
-    // Sidebar
-    SettingsSections {
-      x: Style.space(24)
-      y: Style.space(64)
-      enabled: !settingsWindow.leaving
-      sections: root.settingsSections
-      current: root.settingsSection
-      glyphFor: function(key) { return root.settingsGlyph(key) }
-      labelFor: function(key) { return strings.t("settings.section." + key) }
-      foreground: root.foreground
-      accent: root.accent
-      cornerRadius: root.cornerRadius
-      hoverable: settingsWindow.visible
-      motionDuration: root.motion(120)
-      railDuration: root.motion(140)
-      onSelect: function(index) {
-        if (root.settingsSection === index) return
-        root.settingsSection = index
-      }
-    }
-
-    // Content
-    Item {
-      id: settingsContent
-      enabled: !settingsWindow.leaving
-      x: Style.space(230)
-      y: Style.space(64)
-      width: settingsWindow.implicitWidth - x - Style.space(28)
-      height: settingsWindow.implicitHeight - y - Style.space(28)
-
-      // -------------------------------------------------- appearance
-      SettingsAppearance {
-        rowWidth: settingsContent.width
-        active: root.settingsSection === 0
-        cards: root.appearanceCards()
-        previewMode: root.config.preview
-        focusLine: root.focusLine
-        galleryLabel: strings.t("settings.gallery")
-        duplicateLabel: strings.t("settings.duplicate")
-        deleteHint: strings.t("settings.deleteHint")
-        previewLabel: strings.t("settings.previewMode")
-        focusLabel: strings.t("settings.focusLine")
-        activeLabel: strings.t("settings.themeActive")
-        onLabel: strings.t("settings.on")
-        offLabel: strings.t("settings.off")
-        canvas: root.canvas
-        foreground: root.foreground
-        accent: root.accent
-        sectionDuration: root.motion(140)
-        cardMotion: root.motion(120)
-        onApplyTheme: function(id) { root.applyTheme(id) }
-        onRemoveTheme: function(id) { root.deleteTheme(id) }
-        onDuplicateTheme: root.duplicateTheme()
-        onChoosePreview: function(value) {
-          var config = Config.merge(JSON.stringify(root.config))
-          config.preview = value
-          root.config = config
-          root.saveConfig()
-        }
-        onChooseFocus: function(value) {
-          var config = Config.merge(JSON.stringify(root.config))
-          config.focusLine = value
-          root.config = config
-          root.saveConfig()
-        }
-      }
-
-      // -------------------------------------------------- features
-      SettingsFeatures {
-        rowWidth: settingsContent.width
-        active: root.settingsSection === 1
-        features: Config.FEATURES
-        config: root.config
-        isEnabled: function(config, feature) { return Config.enabled(config, feature) }
-        labelFor: function(feature) { return strings.t("settings.feature." + feature) }
-        foreground: root.foreground
-        accent: root.accent
-        sectionDuration: root.motion(140)
-        switchDuration: root.motion(120)
-        onToggle: function(feature) {
-          root.config = Settings.toggleFeature(root.config, feature, Config.merge, Config.enabled)
-          root.saveConfig()
-        }
-      }
-
-      // -------------------------------------------------- providers
-      SettingsProviders {
-        rowWidth: settingsContent.width
-        active: root.settingsSection === 2
-        browser: String(root.config.browser || "")
-        agent: String(root.config.agent || "")
-        browserTitle: strings.t("settings.browser")
-        agentTitle: strings.t("settings.agent")
-        autoLabel: strings.t("settings.auto")
-        foreground: root.foreground
-        accent: root.accent
-        sectionDuration: root.motion(140)
-        onChooseBrowser: function(value) {
-          var config = Config.merge(JSON.stringify(root.config))
-          config.browser = value
-          root.config = config
-          root.saveConfig()
-        }
-        onChooseAgent: function(value) {
-          var config = Config.merge(JSON.stringify(root.config))
-          config.agent = value
-          root.config = config
-          root.saveConfig()
-        }
-      }
-
-      // -------------------------------------------------- about
-      SettingsAbout {
-        rowWidth: settingsContent.width
-        active: root.settingsSection === 3
-        title: "Luma 0.1.0"
-        subtitle: "MIT · Angel-JASG · plugin de Omarchy"
-        configPath: "~/.config/luma/config.json"
-        foreground: root.foreground
-        accent: root.accent
-        sectionDuration: root.motion(140)
-      }
-    }
+    app: root
   }
 
   PanelWindow {
