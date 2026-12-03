@@ -126,6 +126,72 @@ function selection(values) {
   return JSON.stringify(Array.isArray(values) ? values : [])
 }
 
+// Valida el payload completo y devuelve el estado del menú, o null si no se
+// puede atender. El llamador solo asigna propiedades.
+function request(payload, prefixes, strings) {
+  var data = payload || {}
+  var list = Array.isArray(prefixes) ? prefixes : []
+  var selectionPath = ""
+  var donePath = ""
+
+  for (var i = 0; i < list.length && selectionPath.length === 0; i++)
+    selectionPath = filePath(data.selectionFile, list[i])
+  for (var j = 0; j < list.length && donePath.length === 0; j++)
+    donePath = filePath(data.doneFile, list[j])
+
+  var tokenValue = token(selectionPath)
+  if (selectionPath.length === 0 || donePath.length === 0
+    || tokenValue.length === 0 || tokenValue !== token(donePath)) return null
+
+  var mode = data.mode === "input" ? "input" : "select"
+  var fallback = mode === "input"
+    ? strings.t("dmenu.inputPrompt") : strings.t("dmenu.selectPrompt")
+  var options = Array.isArray(data.options) ? data.options : []
+  var onChange = argv(data.onChange)
+  var chosen = selected(options, Array.isArray(data.selected) ? data.selected : [],
+    onChange.length > 0)
+
+  return {
+    mode: mode,
+    prompt: String(data.prompt || fallback),
+    options: options,
+    multiple: mode === "select" && data.multiple === true,
+    selectionPath: selectionPath,
+    donePath: donePath,
+    onChange: onChange,
+    selected: chosen,
+    saved: chosen.slice()
+  }
+}
+
+// Filas que pinta el launcher para un request ya validado.
+function rows(options, query, values, multiple, strings) {
+  var chosen = Array.isArray(values) ? values : []
+  var out = []
+
+  if (multiple) {
+    out.push({
+      kind: "dmenu", id: "dmenu:apply", name: strings.t("dmenu.apply"),
+      subtext: strings.t("dmenu.selectedCount").replace("%1", String(chosen.length)),
+      icon: "", glyph: "󰄬", value: "", apply: true, checked: false
+    })
+  }
+
+  var hits = filter(options, query)
+  for (var i = 0; i < hits.length; i++) {
+    var hit = hits[i]
+    var checked = chosen.indexOf(hit.value) !== -1
+    out.push({
+      kind: "dmenu", id: "dmenu:" + hit.index, name: hit.label,
+      subtext: hit.detail, icon: "",
+      glyph: multiple ? (checked ? "󰄬" : "󰄱") : hit.icon,
+      value: hit.value, apply: false, checked: checked
+    })
+  }
+
+  return out
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     parts: parts,
@@ -136,6 +202,8 @@ if (typeof module !== "undefined" && module.exports) {
     filePath: filePath,
     token: token,
     argv: argv,
-    selection: selection
+    selection: selection,
+    request: request,
+    rows: rows
   }
 }
