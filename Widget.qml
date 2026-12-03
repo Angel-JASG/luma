@@ -4,8 +4,8 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
-// Optional bar entry point. A click asks the shell to toggle the launcher by
-// id, which works whether or not the overlay is loaded yet.
+// Reference only: manifest.json no longer exposes a bar widget, so Luma does
+// not add an icon to the Omarchy bar. The file stays as an optional recipe.
 BarWidget {
   id: root
   moduleName: "angel-jasg.luma"

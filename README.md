@@ -89,8 +89,8 @@ omarchy restart shell
 
 `luma install` copia el CLI, `luma-toggle` y los shims a `~/.local/bin`, y toma SUPER + SPACE
 con un bloque reversible en `~/.config/hypr/bindings.lua`. El overlay no se mantiene cargado
-(`keepLoaded: false`); se instancia al primer toggle. El icono de la barra es un widget aparte
-y se puede quitar. El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
+(`keepLoaded: false`); se instancia al primer toggle. Luma no ocupa la barra de Omarchy: se abre
+con el atajo o con `luma toggle`. El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
 `~/.local/bin` debe estar en `PATH` para `luma` y para los shims.
 
 ```bash
@@ -159,6 +159,11 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   sus tokens: radio y radio de fila, estilo y grosor de borde, transparencia, brillos,
   `entranceStyle`/`exitStyle` (fade, rise, scale, fall, shrink, none) con sus duraciones,
   deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
+
+  El repo incluye diez temas con identidad propia: `minimal`, `paper`, `blueprint`,
+  `terminal`, `aurora`, `liquid-prism`, `neon`, `nocturne`, `startwave-xp` y
+  `omarchy-ember`. La galería muestra `glass`, `omarchy` y los temas de usuario; los demás
+  built-ins quedan como base de `extends` para no perderlos.
 - **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
   funciones de color, los parts y los shaders están en
   [`docs/theme-spec.md`](docs/theme-spec.md); la guía práctica con ejemplos y un prompt para GPT
@@ -188,6 +193,8 @@ y con una entrada del menú, gana la app; escribe `menu` para abrir el menú com
   terminal flotante, nunca dentro del launcher.
 - `ajustes` (o `settings`, según el idioma) muestra la fila **Ajustes de Luma**; Enter abre su
   propia ventana (temas, preview, línea de foco y cada función) sin dejar el lanzador detrás.
+  En el preview de código las líneas largas se recortan con elipsis; el audio apila tamaño,
+  título y teclas. Los colores del código se regeneran al cambiar de tema.
   Todo se guarda en `~/.config/luma/config.json` al instante.
 
 `!n` abre **ventana privada** en un navegador real: usa el predeterminado si es un binario conocido
@@ -200,9 +207,10 @@ El desenfoque de fondo lo hace Hyprland, porque un cliente Wayland no puede leer
 detrás de él. La ventana de Luma mide lo que mide la tarjeta, así que se desenfoca lo que queda
 detrás del vidrio y no el escritorio entero. `luma setup-blur` añade a `~/.config/hypr/looknfeel.lua` un bloque reversible que
 activa el vidrio esmerilado de Omarchy y una `layer_rule` para el namespace
-`^(luma|luma-settings)$`. Sobre eso, Luma dibuja su material: velo tintado, especular, filo de
-acento, barrido de luz y un cometa que recorre el borde. Sin blur, la tarjeta se vuelve opaca y
-se ve igual de intencional.
+`^(luma|luma-settings)$`. Sobre eso, Luma dibuja su material: velo tintado, especular, bisel
+interior, filo de acento, barrido de luz y una respiración lenta del borde. El tema ajusta esos
+efectos con `parts.panel` (`specular`, `bevel`, `volume`, `sheen`, `sweep`, `stripe`) y
+`glow.opacity`. Sin blur, la tarjeta se vuelve opaca y se ve igual de intencional.
 
 ## Verificación
 

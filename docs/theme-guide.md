@@ -233,8 +233,10 @@ y `glow` se aplican en `panel`; en el resto de parts se aplican `color` y
 `panel` acepta además los efectos de vidrio: `specular`, `bevel` y `volume`
 (0 a 1), `sheen` (booleano), `sweep` (0 a 0.25) y `stripe` (color). Son el
 brillo superior, el bisel interior, el volumen inferior, el reflejo que viaja y
-la línea de luz del borde. `themes/liquid-prism` los usa para su glass. `muted` se usa en `row` y `field` para el subtexto, y en `list` para el
-texto de «sin resultados». `parts.list` crea un panel interior redondeado para
+la línea de luz del borde. `themes/liquid-prism` los usa para su glass.
+
+`muted` se usa en `row` y `field` para el subtexto, en `preview` y `settings`
+para el texto secundario, y en `list` para el texto de «sin resultados». `parts.list` crea un panel interior redondeado para
 los resultados: fondo, borde, radio (`geometry.listRadius`) y margen
 (`geometry.listPadding`).
 
@@ -315,6 +317,30 @@ un efecto visual hoy, usa `parts`, `border.glow` y animaciones.
 
 ## 10. Recetas
 
+**Campo sin caja y lista fundida (estilo Omarchy)**
+
+```jsonc
+"geometry": {
+  "rowJoin": "joined", "rowGap": 0,
+  "fieldRadius": 0, "fieldHeight": 48
+},
+"parts": {
+  "field": {
+    "background": "rgba(#000000, 0)",
+    "border": { "color": "rgba(#000000, 0)", "width": 0 }
+  },
+  "row": {
+    "border": { "color": "rgba(#000000, 0)", "width": 0 }
+  },
+  "row.selected": {
+    "background": "rgba(#ffffff, 0.10)",
+    "border": { "color": "rgba(#ffffff, 0)", "width": 0 }
+  }
+}
+```
+
+No existe la palabra `transparent` en el formato: usa un color con alfa 0.
+
 **Más oscuro y sobrio**
 
 ```jsonc
@@ -378,7 +404,8 @@ Contrato obligatorio:
 - list (opcional) acepta background, border y muted; usa listRadius para su radio y listPadding
   para separar las filas del borde
 - border: color, width 0..8, inset 0..16, style hairline|soft|double|dashed|dotted|none
-- glow solo en panel: color, radius 0..32, opacity 0..1
+- glow solo en panel: color, radius 0..32 (metadato), opacity 0..1 (intensidad del filo)
+- panel acepta specular/bevel/volume 0..1, sheen booleano, sweep 0..0.25 y stripe color
 - animations: entrance/exit fade|rise|scale|fall|shrink|pop|slide-left|slide-right|none; duration 0..1000;
   selection 0..600; stagger 0..200; border.keyframes 2..16 pasos {at 0..100, opacity 0..1};
   loop once|pulse|infinite; duration 0..60000; fallback none|static

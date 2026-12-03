@@ -8,7 +8,7 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `Luma.qml`: entrada `menu`/`overlay`. Contiene el estado, los procesos y las funciones del
   launcher; las dos `PanelWindow` viven en `ui/`. Ronda las 2100 líneas: las hojas van a `ui/`
   y la lógica pura a `core/`, pero no lo dividas de golpe.
-- `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
+- `Widget.qml`: referencia de un widget de barra que el manifiesto ya no expone; Luma no ocupa la barra.
 - `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512).
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`,
   `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`, `SettingsFeatures`,
@@ -23,7 +23,7 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `ui/CommandPreview.qml`) y una config en `shell.json` que el código ya no usa. Manda el código.
 - `docs/parity.md`: comparación con `omarchy.menu`; se regenera con `node scripts/parity.js`.
 - `docs/theme-spec.md`, `docs/theme-guide.md`, `theme.schema.json`, `themes/`: formato JSONC,
-  guía práctica, esquema y ejemplos. `core/ThemeSpec.js` es el intérprete; `scripts/theme-validate.js` valida.
+  guía práctica, esquema y diez temas de ejemplo. `core/ThemeSpec.js` es el intérprete; `scripts/theme-validate.js` valida.
 - `core/Commands.js`, `core/Extensions.js`, `scripts/extensions-host.js`,
   `scripts/extension-runner.js`: comandos propios y extensiones con permisos. El host lanza un
   runner por extensión con `node --permission`; no hay eval en el shell.
@@ -38,7 +38,7 @@ bash -n bin/luma                    # sólo sintaxis del CLI
 omarchy plugin validate .           # contrato del plugin
 omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carga real
-luma theme validate --all           # esquema e intérprete de los tres ejemplos
+luma theme validate --all           # esquema e intérprete de los diez temas
 ```
 
 - `qmllint` no está en `PATH`; `scripts/check.sh` usa `/usr/lib/qt6/bin/qmllint` si existe.
@@ -56,6 +56,10 @@ luma theme validate --all           # esquema e intérprete de los tres ejemplos
   `DEFAULTS`/`defaults()`, la UI de Ajustes (itera `Config.FEATURES`) y los catálogos i18n.
 - **Temas:** cada built-in en `core/Themes.js` debe declarar **todos** los tokens de `TOKENS`;
   `tests/themes.test.js` fija la lista de ids. Un preset de usuario es `{base, overrides}`.
+  `parts.list`, `geometry.rowJoin`/`rowGap`/`listRadius`/`listPadding` y los efectos de
+  `parts.panel` (`specular`, `bevel`, `volume`, `sheen`, `sweep`, `stripe`, `glow.opacity`)
+  son parte del contrato JSONC. La galería de Ajustes muestra `glass`, `omarchy` y los temas
+  de usuario; el resto de built-ins sigue disponible como `extends`.
 - **Router:** la prioridad de `IntentRouter.classify` es estricta y está testeada (alias de agente →
   shell → quicklink → QR → color → captura → web → unidades → hora → divisas → calc → apps/archivos).
   No la reordenes sin actualizar `tests/router.test.js`. Un texto libre nunca debe ejecutar nada.

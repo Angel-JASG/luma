@@ -263,29 +263,35 @@ con una línea `nota <id>`.
 |---|---|
 | `aurora` | Grafito, menta y violeta; glow tenue, filas sueltas y borde que respira. |
 | `blueprint` | Azul marino, campo crema cuadrado, lista unida, borde discontinuo y entrada `pop`. |
-| `liquid-prism` | Vidrio azul noche con cian; campo redondeado, lista unida y glow insinuado. |
-| `minimal` | Blanco neutro, tinta negra, monocromo, cuadrado y sin bordes ni glow. |
+| `liquid-prism` | Vidrio azul noche con cian; specular, bisel y filo animado. |
+| `minimal` | Blanco neutro y tinta negra; campo sin caja, lista fundida y sin glow. |
 | `neon` | Azul noche y magenta; borde doble, glow fuerte, alto contraste y entrada `scale`. |
-| `nocturne` | Grafito cálido y acero; plano, sin glow, lista unida y fade corto. |
+| `nocturne` | Grafito cálido y acero; campo sin caja, lista fundida y fade corto. |
 | `omarchy-ember` | Carbón cálido y brasa; glow ámbar contenido, mono y entrada `fall`. |
-| `paper` | Crema y ciruela; cuatro planos de papel, filas delineadas y fade corto. |
+| `paper` | Crema y ciruela; campo sin caja, lista fundida y fade corto. |
 | `startwave-xp` | Plata y azul Luna; campo blanco, lista Explorer y verde de Inicio. |
 | `terminal` | Negro y fósforo; campo oscuro, borde punteado, entrada lateral y texto raised. |
 
 ## Lo que aplica el renderer
 
 - `palette` define canvas, tinta y acento.
-- `geometry` define radio, radio de fila, grosor de borde, separación interior
-  (`spacing`), margen de ventana (`inset`), radio del campo (`fieldRadius`) y
-  alto del campo (`fieldHeight`).
-- `parts.panel` define el fondo, el color del borde, su grosor, su inset y su
-  estilo; `glow.color` define el color del filo animado.
+- `geometry` define radio, radio de fila, `rowJoin`/`rowGap`, grosor de borde,
+  separación interior (`spacing`), margen de ventana (`inset`), radio y alto del
+  campo (`fieldRadius`/`fieldHeight`) y el panel interior de resultados
+  (`listRadius`/`listPadding`).
+- `parts.panel` define el fondo, el borde (color, grosor, inset y estilo),
+  `glow.color` (filo animado) y `glow.opacity` (su intensidad). Acepta además
+  `specular`, `bevel` y `volume` (0 a 1), `sheen`, `sweep` y `stripe` para el
+  material de vidrio.
+- `parts.list` define la superficie interior opcional de los resultados:
+  fondo, borde y `muted` del texto vacío.
 - `parts.row` y `parts.row.selected` definen fondos, bordes, texto y `muted`
-  (el subtexto).
+  (el subtexto). Con `rowJoin: "joined"` el fondo se pinta una vez en
+  `parts.list` (o en `row.background`) y `row.border` separa las filas.
 - `parts.field` y `geometry.fieldRadius`/`fieldHeight` definen el campo de
   texto: fondo, borde, texto y alto.
-- `parts.preview` y `parts.settings` definen sus fondos y bordes; su `muted` se
-  acepta pero todavía no se usa.
+- `parts.preview` y `parts.settings` definen sus fondos, bordes y `muted`
+  (el texto secundario).
 - `animations` define entrada, salida, duración, selección, escalonado y el
   pulso del borde. `transitions.surface` ajusta la salida y `transitions.row`
   actúa como respaldo de `animations.selection`.
@@ -295,8 +301,7 @@ con una línea `nota <id>`.
 - `typography.family` se valida y se guarda; el renderer conserva la familia de
   Omarchy para no romper Nerd Font.
 - Guardados para el motor, sin efecto en el renderer QML actual: los shaders,
-  `borderFallback`, `glow.radius`/`glow.opacity` y el `inset` de bordes que no
-  sean `panel`.
+  `borderFallback`, `glow.radius` y el `inset` de bordes que no sean `panel`.
 
 ## Límites
 

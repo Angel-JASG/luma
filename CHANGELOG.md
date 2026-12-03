@@ -3,6 +3,33 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
+## [Unreleased]
+
+### Añadido
+
+- Motor de temas: `parts.list`, `geometry.rowJoin`/`rowGap`/`listRadius`/`listPadding`,
+  efectos de panel (`specular`, `bevel`, `volume`, `sheen`, `sweep`, `stripe`) y
+  `glow.opacity` para la intensidad del filo.
+- Diez temas con identidad propia: `minimal`, `paper`, `blueprint`, `terminal`, `aurora`,
+  `liquid-prism`, `neon`, `nocturne`, `startwave-xp` y `omarchy-ember`.
+- Galería curada: `glass`, `omarchy` y los temas de usuario; el resto de built-ins queda
+  como base de `extends`.
+- Preview de código con elipsis para líneas largas y preview de audio con tamaño, título y
+  teclas en una columna.
+- Los colores del código del preview se regeneran al cambiar de tema.
+
+### Cambiado
+
+- `nocturne`, `minimal` y `paper` usan campo sin caja y lista fundida con la búsqueda.
+- `liquid-prism` pasa a vidrio con specular, bisel, volumen, reflejo viajero y línea de luz.
+
+### Corregido
+
+- Las filas respetan `rowRadius` y los anchos de borde; `rowGap` separa de verdad.
+- El bloque interior de resultados no rompe las esquinas de la tarjeta.
+- El preview de audio ya no amontona tamaño, título y teclas.
+- El preview no conserva la paleta del tema anterior.
+
 ## [0.1.0] - 2026-12-02
 
 ### Añadido

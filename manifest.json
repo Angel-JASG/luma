@@ -6,18 +6,13 @@
   "author": "Angel-JASG",
   "license": "MIT",
   "description": "Minimalist universal command launcher for Omarchy: apps, files, math, currency, web and agents from one search field.",
-  "kinds": ["menu", "overlay", "bar-widget"],
+  "kinds": [
+    "menu",
+    "overlay"
+  ],
   "keepLoaded": false,
   "entryPoints": {
     "menu": "Luma.qml",
-    "overlay": "Luma.qml",
-    "barWidget": "Widget.qml"
-  },
-  "barWidget": {
-    "displayName": "Luma",
-    "description": "Opens the Luma launcher",
-    "category": "System",
-    "defaultSection": "left",
-    "allowMultiple": false
+    "overlay": "Luma.qml"
   }
 }
