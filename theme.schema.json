@@ -159,6 +159,7 @@
           "maximum": 16
         },
         "rowJoin": {
+          "type": "string",
           "enum": ["separate", "joined"]
         },
         "rowGap": {

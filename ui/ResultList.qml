@@ -163,6 +163,7 @@ Item {
         height: Math.max(0, root.rowBorderWidth)
         visible: root.joined && root.rowBorder.a > 0 && root.rowBorderWidth > 0
           && row.index < view.count - 1
+          && !row.hasCursor && row.index + 1 !== root.selectedIndex
         color: root.rowBorder
       }
 

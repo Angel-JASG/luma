@@ -288,6 +288,7 @@ PanelWindow {
         // The surface settles its corners when the list appears; the card
         // itself already handles the fade/rise.
         property bool settled: false
+        Component.onCompleted: settled = visible
         onVisibleChanged: {
           settled = false
           if (visible) Qt.callLater(function() { listFrame.settled = true })
