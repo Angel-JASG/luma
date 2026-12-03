@@ -1,0 +1,138 @@
+{
+  // Luna: cromo plata, azul de la barra de tareas, lista blanca estilo Explorer
+  // con separadores azules y seleccion azul solida. Verde de Inicio de acento.
+  "apiVersion": 1,
+  "id": "startwave-xp",
+  "name": "Startwave XP",
+  "extends": "omarchy-light",
+  "vars": {
+    "silver": "#E5EBF6",
+    "paper": "#FCFDFF",
+    "white": "#FFFFFF",
+    "ink": "#0C2A55",
+    "muted": "#476A96",
+    "mutedSoft": "#6B86A8",
+    "luna": "#0A5BD8",
+    "lunaDeep": "#0F4CAE",
+    "select": "#316AC5",
+    "selectEdge": "#5C93E8",
+    "line": "#C7D8EF",
+    "fieldLine": "#7F9DB9",
+    "leaf": "#4FA31C",
+    "danger": "#D93A45"
+  },
+  "palette": {
+    "canvas": "var(silver)",
+    "ink": "var(ink)",
+    "accent": "var(luna)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(select), 0.34)",
+    "danger": "var(danger)"
+  },
+  "typography": {
+    "family": "sans",
+    "size": 16,
+    "rowSize": 15,
+    "lineHeight": 1.3,
+    "effect": "raised",
+    "effectColor": "#FFFFFF"
+  },
+  "geometry": {
+    "radius": 8,
+    "rowRadius": 6,
+    "borderWidth": 2,
+    "inset": 2,
+    "spacing": 10,
+    "fieldRadius": 7,
+    "fieldHeight": 50,
+    "listRadius": 7,
+    "listPadding": 3,
+    "rowJoin": "joined",
+    "rowGap": 0
+  },
+  "parts": {
+    "panel": {
+      "background": "var(silver)",
+      "border": {
+        "color": "var(lunaDeep)",
+        "width": 2,
+        "inset": 2,
+        "style": "soft"
+      },
+      "text": "var(ink)"
+    },
+    "list": {
+      "background": "var(paper)",
+      "border": {
+        "color": "var(fieldLine)",
+        "width": 1
+      },
+      "muted": "var(mutedSoft)"
+    },
+    "field": {
+      "background": "var(white)",
+      "border": {
+        "color": "var(fieldLine)",
+        "width": 2
+      },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "row": {
+      "background": "var(paper)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": {
+        "color": "var(line)",
+        "width": 1
+      }
+    },
+    "row.selected": {
+      "background": "var(select)",
+      "text": "#FFFFFF",
+      "muted": "#D6E5FF",
+      "border": {
+        "color": "var(selectEdge)",
+        "width": 1
+      }
+    },
+    "preview": {
+      "background": "#F7FAFF",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": {
+        "color": "var(leaf)",
+        "width": 2
+      }
+    },
+    "settings": {
+      "background": "#EDF2FB",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": {
+        "color": "var(luna)",
+        "width": 2
+      }
+    }
+  },
+  "animations": {
+    "entrance": "pop",
+    "exit": "shrink",
+    "duration": 210,
+    "selection": 140,
+    "stagger": 22,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.94 },
+        { "at": 100, "opacity": 0.94 }
+      ],
+      "loop": "once",
+      "duration": 0,
+      "fallback": "static"
+    }
+  },
+  "transitions": {
+    "surface": 200,
+    "row": 120
+  }
+}

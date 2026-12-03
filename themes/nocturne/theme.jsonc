@@ -1,28 +1,33 @@
 {
-  // Oscuro sobrio: grafito cálido, acento azul acero, sin brillos.
+  // Nocturne: grafito cálido y acero azul. Plano, sin glow, una sola superficie
+  // para los resultados (sin panel interior), separadores finos y fade corto.
   "apiVersion": 1,
   "id": "nocturne",
   "name": "Nocturne",
   "extends": "graphite",
   "vars": {
-    "bg": "#11141a",
-    "fg": "#e6e9ef",
-    "accent": "#7aa2d6",
-    "muted": "mix(bg, fg, 0.52)"
+    "bg": "#1c1a16",
+    "field": "#141210",
+    "fg": "#eae6de",
+    "accent": "#8ea9c1",
+    "muted": "mix(var(bg), var(fg), 0.55)",
+    "line": "rgba(var(fg), 0.09)",
+    "edge": "rgba(var(fg), 0.11)"
   },
   "palette": {
     "canvas": "var(bg)",
     "ink": "var(fg)",
     "accent": "var(accent)",
     "muted": "var(muted)",
-    "selection": "rgba(var(accent), 0.16)",
-    "danger": "#e06c75"
+    "selection": "rgba(var(accent), 0.14)",
+    "danger": "#c26a5a"
   },
   "typography": {
     "family": "sans",
     "size": 15,
     "rowSize": 14,
-    "lineHeight": 1.25
+    "lineHeight": 1.3,
+    "effect": "none"
   },
   "geometry": {
     "radius": 12,
@@ -30,13 +35,16 @@
     "borderWidth": 1,
     "inset": 2,
     "spacing": 8,
-    "rowJoin": "joined"
+    "fieldRadius": 8,
+    "fieldHeight": 56,
+    "rowJoin": "joined",
+    "rowGap": 0
   },
   "parts": {
     "panel": {
-      "background": "rgba(var(bg), 0.96)",
+      "background": "var(bg)",
       "border": {
-        "color": "rgba(var(fg), 0.14)",
+        "color": "var(edge)",
         "width": 1,
         "inset": 0,
         "style": "hairline"
@@ -44,41 +52,46 @@
       "text": "var(fg)",
       "muted": "var(muted)"
     },
-    "list": {
-      "background": "rgba(var(fg), 0.055)",
-      "border": { "color": "rgba(var(fg), 0.10)", "width": 1 }
+    "field": {
+      "background": "var(field)",
+      "border": { "color": "rgba(var(fg), 0.08)", "width": 1 },
+      "text": "var(fg)",
+      "muted": "var(muted)"
     },
     "row": {
-      "background": "rgba(var(fg), 0.055)",
-      "border": { "color": "rgba(var(fg), 0.10)", "width": 1 },
-      "text": "var(fg)"
+      "border": { "color": "var(line)", "width": 1 },
+      "text": "var(fg)",
+      "muted": "var(muted)"
     },
     "row.selected": {
-      "background": "rgba(var(accent), 0.18)",
-      "border": { "color": "rgba(var(accent), 0.55)", "width": 1 },
-      "text": "var(fg)"
+      "background": "rgba(var(accent), 0.14)",
+      "border": { "color": "rgba(var(accent), 0.40)", "width": 1 },
+      "text": "var(fg)",
+      "muted": "mix(var(bg), var(fg), 0.78)"
     },
     "preview": {
-      "background": "rgba(var(bg), 0.98)",
-      "border": { "color": "rgba(var(fg), 0.12)", "width": 1 },
-      "text": "var(fg)"
+      "background": "var(bg)",
+      "border": { "color": "var(line)", "width": 1 },
+      "text": "var(fg)",
+      "muted": "var(muted)"
     },
     "settings": {
-      "background": "rgba(var(bg), 0.98)",
-      "border": { "color": "rgba(var(fg), 0.10)", "width": 1 },
-      "text": "var(fg)"
+      "background": "var(bg)",
+      "border": { "color": "var(line)", "width": 1 },
+      "text": "var(fg)",
+      "muted": "var(muted)"
     }
   },
   "animations": {
     "entrance": "fade",
     "exit": "fade",
-    "duration": 140,
-    "selection": 0,
+    "duration": 120,
+    "selection": 90,
     "stagger": 0,
     "border": {
       "keyframes": [
-        { "at": 0, "opacity": 0.20 },
-        { "at": 100, "opacity": 0.20 }
+        { "at": 0, "opacity": 1 },
+        { "at": 100, "opacity": 1 }
       ],
       "loop": "once",
       "duration": 0,

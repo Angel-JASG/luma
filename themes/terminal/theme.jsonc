@@ -1,22 +1,27 @@
 {
-  // Terminal: negro y fósforo, campo oscuro, borde punteado y entrada lateral.
+  // Terminal: pantalla de fósforo. Negro verdoso, verde brillante, mono,
+  // borde punteado, entrada lateral y texto con sombra.
   "apiVersion": 1,
   "id": "terminal",
   "name": "Terminal",
   "extends": "graphite",
   "vars": {
-    "black": "#000000",
-    "green": "#39ff14",
-    "pale": "#d7ffd7",
-    "dim": "#1f7a1f"
+    "void": "#030805",     // fondo exterior, casi negro
+    "screen": "#050d08",   // panel del launcher
+    "well": "#020705",     // campo y área de resultados (pantalla)
+    "green": "#39ff4a",    // fósforo
+    "pale": "#d9ffd9",     // texto principal
+    "faint": "#5fae6e",    // subtexto
+    "dim": "#3f8f4f",      // placeholder
+    "shadow": "#001507"    // sombra del texto raised
   },
   "palette": {
-    "canvas": "var(black)",
+    "canvas": "var(screen)",
     "ink": "var(pale)",
     "accent": "var(green)",
-    "muted": "mix(var(black), var(pale), 0.45)",
-    "selection": "rgba(var(green), 0.16)",
-    "danger": "#ff3b3b"
+    "muted": "var(faint)",
+    "selection": "rgba(var(green), 0.14)",
+    "danger": "#ff5555"
   },
   "typography": {
     "family": "mono",
@@ -24,22 +29,26 @@
     "rowSize": 14,
     "lineHeight": 1.2,
     "effect": "raised",
-    "effectColor": "#003300"
+    "effectColor": "var(shadow)"
   },
   "geometry": {
     "radius": 0,
     "rowRadius": 0,
+    "rowJoin": "joined",
+    "rowGap": 0,
     "borderWidth": 1,
     "inset": 0,
     "spacing": 6,
     "fieldRadius": 0,
-    "fieldHeight": 44
+    "fieldHeight": 44,
+    "listRadius": 0,
+    "listPadding": 0
   },
   "parts": {
     "panel": {
-      "background": "var(black)",
+      "background": "var(screen)",
       "border": {
-        "color": "var(green)",
+        "color": "rgba(var(green), 0.50)",
         "width": 1,
         "inset": 0,
         "style": "dotted"
@@ -47,42 +56,51 @@
       "text": "var(pale)"
     },
     "field": {
-      "background": "rgba(#001a00, 0.9)",
+      "background": "var(well)",
       "border": {
-        "color": "var(green)",
+        "color": "rgba(var(green), 0.50)",
         "width": 1
       },
       "text": "var(green)",
       "muted": "var(dim)"
     },
+    // Con rowJoin joined esto pinta la única superficie de resultados;
+    // su borde es el separador fino entre filas.
     "row": {
-      "background": "rgba(#000000, 0.0)",
+      "background": "var(well)",
+      "border": {
+        "color": "rgba(var(green), 0.18)",
+        "width": 1
+      },
       "text": "var(pale)",
-      "muted": "var(muted)"
+      "muted": "var(faint)"
     },
     "row.selected": {
-      "background": "rgba(var(green), 0.18)",
+      "background": "rgba(var(green), 0.14)",
       "border": {
-        "color": "var(green)",
+        "color": "rgba(var(green), 0.65)",
         "width": 1
       },
-      "text": "var(green)"
+      "text": "var(pale)",
+      "muted": "#a9e8b0"
     },
     "preview": {
-      "background": "#001a00",
+      "background": "var(well)",
       "border": {
-        "color": "rgba(var(green), 0.25)",
+        "color": "rgba(var(green), 0.22)",
         "width": 1
       },
-      "text": "var(pale)"
+      "text": "var(pale)",
+      "muted": "var(faint)"
     },
     "settings": {
-      "background": "var(black)",
+      "background": "var(screen)",
       "border": {
-        "color": "rgba(var(green), 0.35)",
+        "color": "rgba(var(green), 0.28)",
         "width": 1
       },
-      "text": "var(pale)"
+      "text": "var(pale)",
+      "muted": "var(faint)"
     }
   },
   "animations": {
@@ -93,12 +111,12 @@
     "stagger": 0,
     "border": {
       "keyframes": [
-        { "at": 0, "opacity": 0.10 },
-        { "at": 50, "opacity": 0.90 },
-        { "at": 100, "opacity": 0.10 }
+        { "at": 0, "opacity": 0.55 },
+        { "at": 50, "opacity": 0.85 },
+        { "at": 100, "opacity": 0.55 }
       ],
       "loop": "infinite",
-      "duration": 1800,
+      "duration": 3600,
       "fallback": "static"
     }
   },

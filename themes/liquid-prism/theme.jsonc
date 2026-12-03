@@ -1,23 +1,23 @@
 {
+  // Liquid Prism: vidrio azul noche con cian. Una sola superficie de vidrio,
+  // campo redondeado, lista unida y borde que respira sin lavar el texto.
   "apiVersion": 1,
   "id": "liquid-prism",
   "name": "Liquid Prism",
   "extends": "glass",
   "vars": {
-    "bg": "#080d18",
-    "fg": "#f1f7ff",
-    "muted": "#9aacc5",
-    "cyan": "#83eaff",
-    "blue": "#70a9ff",
-    "violet": "#b59aff",
+    "bg": "#070c16",
+    "ink": "#f2f8ff",
+    "muted": "#a6b9d0",
+    "cyan": "#7fe6ff",
+    "sky": "#6ea8ff",
     "ice": "#d9f7ff",
-    "danger": "#ff7899",
-    "glass": "#17243a",
-    "glassDeep": "#0c1628"
+    "danger": "#ff7a97",
+    "deep": "#0b1523"
   },
   "palette": {
     "canvas": "var(bg)",
-    "ink": "var(fg)",
+    "ink": "var(ink)",
     "accent": "var(cyan)",
     "muted": "var(muted)",
     "selection": "rgba(var(cyan), 0.18)",
@@ -27,78 +27,84 @@
     "family": "sans",
     "size": 15,
     "rowSize": 14,
-    "lineHeight": 1.3,
-    "effect": "none"
+    "lineHeight": 1.32,
+    "effect": "raised",
+    "effectColor": "#02060d"
   },
   "geometry": {
-    "radius": 24,
-    "rowRadius": 15,
+    "radius": 22,
+    "rowRadius": 12,
     "borderWidth": 1,
     "inset": 2,
-    "spacing": 9,
-    "fieldRadius": 19,
-    "fieldHeight": 54,
-    "rowJoin": "joined"
+    "spacing": 8,
+    "fieldRadius": 20,
+    "fieldHeight": 52,
+    "listRadius": 18,
+    "listPadding": 6,
+    "rowJoin": "joined",
+    "rowGap": 0
   },
   "parts": {
     "panel": {
-      "background": "rgba(var(glassDeep), 0.91)",
+      "background": "rgba(var(deep), 0.92)",
       "border": {
-        "color": "rgba(var(ice), 0.22)",
+        "color": "rgba(var(ice), 0.24)",
         "width": 1,
         "inset": 1,
         "style": "soft",
         "glow": {
-          "color": "rgba(var(blue), 0.28)",
-          "radius": 22,
-          "opacity": 0.32
+          "color": "rgba(var(sky), 0.38)",
+          "radius": 14,
+          "opacity": 0.22
         }
       },
-      "text": "var(fg)",
+      "text": "var(ink)",
       "muted": "var(muted)"
     },
     "list": {
-      "background": "rgba(var(ice), 0.035)",
-      "border": { "color": "rgba(var(ice), 0.07)", "width": 1 }
+      "background": "rgba(var(ice), 0.045)",
+      "border": { "color": "rgba(var(ice), 0.09)", "width": 1 },
+      "muted": "rgba(var(muted), 0.92)"
     },
     "field": {
-      "background": "rgba(var(ice), 0.075)",
+      "background": "rgba(var(ice), 0.085)",
       "border": {
-        "color": "rgba(var(ice), 0.24)",
+        "color": "rgba(var(cyan), 0.28)",
         "width": 1
       },
-      "text": "var(fg)",
-      "muted": "rgba(var(muted), 0.82)"
+      "text": "#f4faff",
+      "muted": "rgba(var(muted), 0.85)"
     },
     "row": {
-      "background": "rgba(var(ice), 0.035)",
-      "text": "var(fg)",
-      "muted": "var(muted)",
+      "background": "rgba(var(ice), 0.04)",
+      "text": "var(ink)",
+      "muted": "rgba(var(muted), 0.96)",
       "border": {
-        "color": "rgba(var(ice), 0.055)",
+        "color": "rgba(var(ice), 0.075)",
         "width": 1
       }
     },
     "row.selected": {
-      "background": "rgba(var(cyan), 0.16)",
-      "text": "#ffffff",
+      "background": "rgba(var(cyan), 0.18)",
+      "text": "#f8feff",
+      "muted": "rgba(var(ice), 0.86)",
       "border": {
-        "color": "rgba(var(cyan), 0.62)",
+        "color": "rgba(var(cyan), 0.52)",
         "width": 1
       }
     },
     "preview": {
-      "background": "rgba(var(glass), 0.88)",
-      "text": "var(fg)",
+      "background": "rgba(var(deep), 0.90)",
+      "text": "var(ink)",
       "muted": "var(muted)",
       "border": {
-        "color": "rgba(var(blue), 0.2)",
+        "color": "rgba(var(sky), 0.22)",
         "width": 1
       }
     },
     "settings": {
-      "background": "rgba(var(glassDeep), 0.97)",
-      "text": "var(fg)",
+      "background": "rgba(#091120, 0.97)",
+      "text": "var(ink)",
       "muted": "var(muted)",
       "border": {
         "color": "rgba(var(ice), 0.16)",
@@ -109,23 +115,23 @@
   "animations": {
     "entrance": "rise",
     "exit": "fade",
-    "duration": 230,
-    "selection": 165,
-    "stagger": 18,
+    "duration": 210,
+    "selection": 150,
+    "stagger": 14,
     "border": {
       "keyframes": [
-        { "at": 0, "opacity": 0.22 },
-        { "at": 35, "opacity": 0.48 },
-        { "at": 65, "opacity": 0.72 },
-        { "at": 100, "opacity": 0.22 }
+        { "at": 0, "opacity": 0.20 },
+        { "at": 40, "opacity": 0.42 },
+        { "at": 70, "opacity": 0.26 },
+        { "at": 100, "opacity": 0.20 }
       ],
       "loop": "pulse",
-      "duration": 5200,
+      "duration": 6200,
       "fallback": "static"
     }
   },
   "transitions": {
-    "surface": 210,
-    "row": 145
+    "surface": 190,
+    "row": 130
   }
 }

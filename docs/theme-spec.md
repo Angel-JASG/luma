@@ -257,13 +257,16 @@ con una línea `nota <id>`.
 
 | Id | Carácter |
 |---|---|
-| `aurora` | Grafito, menta y violeta; campo oscuro y borde con glow suave. |
-| `blueprint` | Azul marino, campo crema cuadrado, borde discontinuo animado y entrada `pop`. |
-| `nocturne` | Oscuro sobrio, acento azul acero, lista en superficie única, sin brillos. |
-| `liquid-prism` | Azul noche, tarjeta de vidrio, campo redondeado y lista en superficie única. |
-| `neon` | Fondo azul noche, acento magenta, borde doble con glow animado y shader de ejemplo. |
-| `paper` | Papel cálido, tinta marrón, violeta apagado, transiciones cortas. |
-| `terminal` | Negro y fósforo, campo oscuro, borde punteado y entrada lateral. |
+| `aurora` | Grafito, menta y violeta; glow tenue, filas sueltas y borde que respira. |
+| `blueprint` | Azul marino, campo crema cuadrado, lista unida, borde discontinuo y entrada `pop`. |
+| `liquid-prism` | Vidrio azul noche con cian; campo redondeado, lista unida y glow insinuado. |
+| `minimal` | Blanco neutro, tinta negra, monocromo, cuadrado y sin bordes ni glow. |
+| `neon` | Azul noche y magenta; borde doble, glow fuerte, alto contraste y entrada `scale`. |
+| `nocturne` | Grafito cálido y acero; plano, sin glow, lista unida y fade corto. |
+| `omarchy-ember` | Carbón cálido y brasa; glow ámbar contenido, mono y entrada `fall`. |
+| `paper` | Crema y ciruela; cuatro planos de papel, filas delineadas y fade corto. |
+| `startwave-xp` | Plata y azul Luna; campo blanco, lista Explorer y verde de Inicio. |
+| `terminal` | Negro y fósforo; campo oscuro, borde punteado, entrada lateral y texto raised. |
 
 ## Lo que aplica el renderer
 

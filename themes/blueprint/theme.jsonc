@@ -1,112 +1,137 @@
 {
-  // Blueprint: cuadrado, papel crema dentro de una tarjeta azul marino, borde
-  // grueso, borde discontinuo, entrada pop y selección naranja. Cambia el campo de texto, no solo la paleta.
+  // Blueprint: plano técnico. Tarjeta azul marino profundo, campo de texto crema
+  // cuadrado, retícula de líneas finas acero y borde discontinuo. Los resultados
+  // forman una sola superficie unida con separadores hairline; la selección es
+  // una banda ámbar. Entrada pop, el resto quieto.
   "apiVersion": 1,
   "id": "blueprint",
   "name": "Blueprint",
   "extends": "graphite",
   "vars": {
-    "navy": "#071521",
-    "ink": "#e6f7ff",
-    "paper": "#f2ead8",
-    "orange": "#ffb000",
-    "cyan": "#7fdbff"
+    "navy": "#071621",
+    "panel": "#0b1e2e",
+    "list": "#0d2434",
+    "ink": "#e9f2f7",
+    "paper": "#f3ecdb",
+    "amber": "#ffb000",
+    "line": "#33586f",
+    "line-bright": "#6d94ac",
+    "rust": "#ef6a5a"
   },
   "palette": {
     "canvas": "var(navy)",
     "ink": "var(ink)",
-    "accent": "var(orange)",
-    "muted": "mix(var(navy), var(ink), 0.55)",
-    "selection": "rgba(var(orange), 0.18)",
-    "danger": "#ff6b6b"
+    "accent": "var(amber)",
+    "muted": "mix(var(navy), var(ink), 0.58)",
+    "selection": "rgba(var(amber), 0.20)",
+    "danger": "var(rust)"
   },
   "typography": {
     "family": "mono",
-    "size": 17,
-    "rowSize": 15,
-    "lineHeight": 1.2,
-    "effect": "outline",
-    "effectColor": "#071521"
+    "size": 16,
+    "rowSize": 14,
+    "lineHeight": 1.22,
+    "effect": "none"
   },
   "geometry": {
     "radius": 2,
     "rowRadius": 0,
-    "borderWidth": 3,
+    "rowJoin": "joined",
+    "rowGap": 0,
+    "borderWidth": 2,
     "inset": 0,
-    "spacing": 10,
+    "spacing": 8,
     "fieldRadius": 0,
-    "fieldHeight": 64
+    "fieldHeight": 58,
+    "listRadius": 2,
+    "listPadding": 4
   },
   "parts": {
     "panel": {
       "background": "var(navy)",
       "border": {
-        "color": "var(cyan)",
-        "width": 3,
+        "color": "var(line-bright)",
+        "width": 2,
         "inset": 1,
         "style": "dashed"
       },
       "text": "var(ink)"
     },
+    "list": {
+      "background": "var(list)",
+      "border": {
+        "color": "rgba(var(line-bright), 0.32)",
+        "width": 1
+      },
+      "muted": "var(muted)"
+    },
     "field": {
       "background": "var(paper)",
       "border": {
-        "color": "var(orange)",
+        "color": "var(amber)",
         "width": 2,
         "inset": 0
       },
       "text": "var(navy)",
-      "muted": "#5a5142"
+      "muted": "#5b5240"
     },
     "row": {
-      "background": "rgba(var(cyan), 0.04)",
+      "background": "#00000000",
+      "border": {
+        "color": "rgba(var(line-bright), 0.22)",
+        "width": 1
+      },
       "text": "var(ink)",
       "muted": "var(muted)"
     },
     "row.selected": {
-      "background": "var(orange)",
+      "background": "var(amber)",
       "border": {
-        "color": "#ff8a00",
-        "width": 2
+        "color": "#b86200",
+        "width": 1,
+        "inset": 0
       },
-      "text": "var(navy)"
+      "text": "var(navy)",
+      "muted": "#5a3a00"
     },
     "preview": {
-      "background": "#0a1c2b",
+      "background": "#0a1c2a",
       "border": {
-        "color": "rgba(var(cyan), 0.35)",
+        "color": "rgba(var(line-bright), 0.35)",
         "width": 1
       },
-      "text": "var(ink)"
+      "text": "var(ink)",
+      "muted": "var(muted)"
     },
     "settings": {
-      "background": "var(navy)",
+      "background": "var(panel)",
       "border": {
-        "color": "var(cyan)",
-        "width": 2
+        "color": "rgba(var(line-bright), 0.45)",
+        "width": 1
       },
-      "text": "var(ink)"
+      "text": "var(ink)",
+      "muted": "var(muted)"
     }
   },
   "animations": {
     "entrance": "pop",
-    "exit": "slide-right",
-    "duration": 220,
-    "selection": 80,
+    "exit": "fade",
+    "duration": 210,
+    "selection": 90,
     "stagger": 10,
     "border": {
       "keyframes": [
-        { "at": 0, "opacity": 0.20 },
-        { "at": 50, "opacity": 0.70 },
-        { "at": 100, "opacity": 0.20 }
+        { "at": 0, "opacity": 0.16 },
+        { "at": 50, "opacity": 0.52 },
+        { "at": 100, "opacity": 0.16 }
       ],
       "loop": "pulse",
-      "duration": 3600,
+      "duration": 4800,
       "fallback": "static"
     }
   },
   "transitions": {
-    "surface": 160,
+    "surface": 150,
     "row": 90
   }
 }

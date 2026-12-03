@@ -29,31 +29,31 @@ test("resuelve los tres ejemplos", () => {
 
 test("nocturne mapea paleta, geometría y filas", () => {
   const t = resolve("nocturne").theme
-  eq(t.canvasTint, "#11141a")
-  eq(t.inkTint, "#e6e9ef")
-  eq(t.accentTint, "#7aa2d6")
+  eq(t.canvasTint, "#1c1a16")
+  eq(t.inkTint, "#eae6de")
+  eq(t.accentTint, "#8ea9c1")
   eq(t.radius, 12)
   eq(t.rowRadius, 7)
   eq(t.rowText, "foreground")
-  eq(t.selectedBackground, "#2e7aa2d6")
+  eq(t.selectedBackground, "#248ea9c1")
   eq(t.glow, false)
 })
 
 test("neon activa borde animado y shader", () => {
   const t = resolve("neon").theme
   eq(t.glow, true)
-  eq(t.glowMs, 4200)
+  eq(t.glowMs, 2600)
   eq(t.borderStyle, "double")
   eq(t.borderKeyframes.length, 3)
   eq(t.shaders.border.file, "shaders/border.frag")
-  eq(t.selectedText, "#f0eaff")
+  eq(t.selectedText, "#ffffff")
 })
 
 test("paper es claro y conserva su tinta", () => {
   const t = resolve("paper").theme
-  eq(t.canvasTint, "#fffdf8")
-  eq(t.inkTint, "#26201a")
-  eq(t.accentTint, "#7a4b8f")
+  eq(t.canvasTint, "#fbf6ea")
+  eq(t.inkTint, "#2b2219")
+  eq(t.accentTint, "#7b4a66")
   eq(t.surfaceAlpha > 0.9, true)
   eq(t.opaqueAlpha > 0.97, true)
 })
@@ -119,14 +119,14 @@ test("resuelve parts.list y los anchos de borde", () => {
   spec.geometry.listRadius = 14
   spec.geometry.listPadding = 6
   spec.parts.list = {
-    background: "rgba(var(fg), 0.06)",
-    border: { color: "rgba(var(fg), 0.20)", width: 2 },
-    muted: "var(muted)"
+    background: "#101010",
+    border: { color: "#ffffff", width: 2 },
+    muted: "#999999"
   }
-  spec.parts.row.border.width = 2
-  spec.parts["row.selected"].border.width = 3
-  spec.parts.preview.border.width = 2
-  spec.parts.settings.border.width = 2
+  spec.parts.row = { border: { color: "#ffffff", width: 2 } }
+  spec.parts["row.selected"] = { border: { color: "#ffffff", width: 3 } }
+  spec.parts.preview = { border: { color: "#ffffff", width: 2 } }
+  spec.parts.settings = { border: { color: "#ffffff", width: 2 } }
   const result = ThemeSpec.resolve(spec, Themes.THEMES, Color)
   eq(result.ok, true)
   const t = result.theme
@@ -134,7 +134,7 @@ test("resuelve parts.list y los anchos de borde", () => {
   eq(t.listPadding, 6)
   eq(t.listBorderWidth, 2)
   eq(t.listBackground.length > 0, true)
-  eq(t.listMuted, t.palette.muted)
+  eq(t.listMuted, "#999999")
   eq(t.rowBorderWidth, 2)
   eq(t.selectedBorderWidth, 3)
   eq(t.previewBorderWidth, 2)
@@ -142,7 +142,11 @@ test("resuelve parts.list y los anchos de borde", () => {
 })
 
 test("resuelve rowJoin y rowGap", () => {
-  const t = resolve("paper").theme
+  const base = example("aurora")
+  delete base.geometry.rowJoin
+  delete base.geometry.rowGap
+  delete base.parts.list
+  const t = ThemeSpec.resolve(base, Themes.THEMES, Color).theme
   eq(t.rowJoin, "separate")
   eq(t.rowGap, 2)
   const spec = example("paper")
@@ -169,7 +173,11 @@ test("parts.list no acepta text", () => {
 })
 
 test("parts.list es opcional y no altera el layout por defecto", () => {
-  const t = resolve("paper").theme
+  const spec = example("aurora")
+  delete spec.geometry.rowJoin
+  delete spec.geometry.rowGap
+  delete spec.parts.list
+  const t = ThemeSpec.resolve(spec, Themes.THEMES, Color).theme
   eq(t.listBackground, "")
   eq(t.listPadding, 0)
   eq(t.listRadius, undefined)

@@ -1,0 +1,139 @@
+{
+  "apiVersion": 1,
+  "id": "omarchy-ember",
+  "name": "Omarchy Ember",
+  "extends": "omarchy",
+  "vars": {
+    "bg": "#0C0908",
+    "panel": "#100C0A",
+    "surface": "#1A130F",
+    "surface2": "#241A14",
+    "line": "#2E2119",
+    "fg": "#F4EADF",
+    "muted": "#A8968A",
+    "ember": "#FF6B2C",
+    "amber": "#FFB45F",
+    "emberDeep": "#3D1D0E",
+    "cream": "#FFE9D2",
+    "danger": "#F0523F"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(fg)",
+    "accent": "var(ember)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(ember), 0.22)",
+    "danger": "var(danger)"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.25,
+    "effect": "none"
+  },
+  "geometry": {
+    "radius": 10,
+    "rowRadius": 4,
+    "rowGap": 2,
+    "borderWidth": 1,
+    "inset": 2,
+    "spacing": 7,
+    "fieldRadius": 6,
+    "fieldHeight": 50,
+    "listRadius": 7,
+    "listPadding": 4
+  },
+  "parts": {
+    "panel": {
+      "background": "var(panel)",
+      "border": {
+        "color": "rgba(var(ember), 0.80)",
+        "width": 1,
+        "inset": 1,
+        "style": "soft",
+        "glow": {
+          "color": "rgba(var(amber), 0.40)",
+          "radius": 14,
+          "opacity": 0.24
+        }
+      },
+      "text": "var(fg)",
+      "muted": "var(muted)"
+    },
+    "list": {
+      "background": "#0E0B09",
+      "border": {
+        "color": "rgba(var(ember), 0.14)",
+        "width": 1
+      },
+      "muted": "var(muted)"
+    },
+    "field": {
+      "background": "var(surface)",
+      "border": {
+        "color": "rgba(var(ember), 0.55)",
+        "width": 1
+      },
+      "text": "var(amber)",
+      "muted": "var(muted)"
+    },
+    "row": {
+      "background": "var(surface)",
+      "text": "var(fg)",
+      "muted": "var(muted)",
+      "border": {
+        "color": "var(line)",
+        "width": 1
+      }
+    },
+    "row.selected": {
+      "background": "var(emberDeep)",
+      "text": "var(cream)",
+      "muted": "#D9A67F",
+      "border": {
+        "color": "var(ember)",
+        "width": 1
+      }
+    },
+    "preview": {
+      "background": "#140F0C",
+      "text": "var(fg)",
+      "muted": "var(muted)",
+      "border": {
+        "color": "rgba(var(ember), 0.35)",
+        "width": 1
+      }
+    },
+    "settings": {
+      "background": "#0F0B09",
+      "text": "var(fg)",
+      "muted": "var(muted)",
+      "border": {
+        "color": "var(line)",
+        "width": 1
+      }
+    }
+  },
+  "animations": {
+    "entrance": "fall",
+    "exit": "fade",
+    "duration": 300,
+    "selection": 190,
+    "stagger": 30,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.35 },
+        { "at": 50, "opacity": 0.85 },
+        { "at": 100, "opacity": 0.35 }
+      ],
+      "loop": "infinite",
+      "duration": 3200,
+      "fallback": "static"
+    }
+  },
+  "transitions": {
+    "surface": 220,
+    "row": 170
+  }
+}

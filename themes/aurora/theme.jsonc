@@ -1,100 +1,131 @@
 {
-  // Aurora: base grafito, acento menta y violeta. Un ejemplo de tema completo
-  // que puede importarse con `luma theme import themes/aurora`.
+  // Aurora: grafito profundo, menta y violeta en capas. Filas separadas,
+  // esquinas suaves y un borde que respira muy despacio. El brillo es niebla,
+  // no neón.
   "apiVersion": 1,
   "id": "aurora",
   "name": "Aurora",
   "extends": "graphite",
   "vars": {
-    "bg": "#070b14",
-    "fg": "#e8f0ff",
-    "accent": "#7cf7d4",
-    "violet": "#8b7cff",
-    "panel": "rgba(#070b14, 0.92)",
-    "line": "rgba(#8b7cff, 0.35)"
+    "graphite": "#0a0d0c",
+    "graphiteDeep": "#0d1211",
+    "mist": "#edf5f0",
+    "mint": "#8fe6c6",
+    "violet": "#a79af5",
+    "violetDeep": "#7266c2",
+    "danger": "#ef7b8c",
+    "muted": "mix(var(graphite), var(mist), 0.58)",
+    "panelTint": "mix(var(graphiteDeep), var(violetDeep), 0.05)",
+    "previewTint": "mix(var(graphiteDeep), var(violetDeep), 0.09)"
   },
   "palette": {
-    "canvas": "var(bg)",
-    "ink": "var(fg)",
-    "accent": "var(accent)",
-    "muted": "mix(var(bg), var(fg), 0.55)",
-    "selection": "rgba(var(accent), 0.16)",
-    "danger": "#ff6b8a"
+    "canvas": "var(graphite)",
+    "ink": "var(mist)",
+    "accent": "var(mint)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(mint), 0.15)",
+    "danger": "var(danger)"
   },
   "typography": {
-    "family": "mono",
+    "family": "sans",
     "size": 15,
     "rowSize": 14,
-    "lineHeight": 1.25
+    "lineHeight": 1.32,
+    "effect": "none"
   },
   "geometry": {
-    "radius": 18,
-    "rowRadius": 10,
+    "radius": 22,
+    "rowRadius": 11,
     "borderWidth": 1,
     "inset": 2,
-    "spacing": 8
+    "spacing": 9,
+    "fieldRadius": 15,
+    "fieldHeight": 52,
+    "rowJoin": "separate",
+    "rowGap": 4
   },
   "parts": {
     "panel": {
-      "background": "var(panel)",
+      "background": "rgba(var(panelTint), 0.94)",
       "border": {
-        "color": "var(line)",
+        "color": "rgba(var(violet), 0.26)",
         "width": 1,
         "inset": 1,
         "style": "soft",
         "glow": {
-          "color": "rgba(var(violet), 0.35)",
-          "radius": 10,
-          "opacity": 0.35
+          "color": "rgba(var(violet), 0.32)",
+          "radius": 18,
+          "opacity": 0.22
         }
       },
-      "text": "var(fg)"
+      "text": "var(mist)",
+      "muted": "var(muted)"
+    },
+    "field": {
+      "background": "rgba(var(mint), 0.045)",
+      "border": {
+        "color": "rgba(var(mint), 0.24)",
+        "width": 1
+      },
+      "text": "var(mist)",
+      "muted": "rgba(var(mist), 0.62)"
     },
     "row": {
-      "background": "rgba(var(fg), 0.04)",
-      "text": "var(fg)",
+      "background": "rgba(var(mist), 0.032)",
+      "border": {
+        "color": "rgba(var(mint), 0.09)",
+        "width": 1
+      },
+      "text": "var(mist)",
       "muted": "var(muted)"
     },
     "row.selected": {
-      "background": "rgba(var(accent), 0.16)",
+      "background": "rgba(var(mint), 0.16)",
       "border": {
-        "color": "rgba(var(accent), 0.55)",
+        "color": "rgba(var(violet), 0.58)",
         "width": 1
       },
-      "text": "var(fg)"
+      "text": "#f4fbf7",
+      "muted": "rgba(var(mist), 0.80)"
     },
     "preview": {
-      "background": "rgba(#0b1220, 0.94)",
+      "background": "rgba(var(previewTint), 0.96)",
       "border": {
         "color": "rgba(var(violet), 0.20)",
         "width": 1
       },
-      "text": "var(fg)"
+      "text": "var(mist)",
+      "muted": "var(muted)"
     },
     "settings": {
-      "background": "rgba(#0b1220, 0.97)",
-      "text": "var(fg)"
+      "background": "rgba(var(graphiteDeep), 0.975)",
+      "border": {
+        "color": "rgba(var(mint), 0.12)",
+        "width": 1
+      },
+      "text": "var(mist)",
+      "muted": "var(muted)"
     }
   },
   "animations": {
     "entrance": "rise",
     "exit": "fade",
-    "duration": 180,
-    "selection": 120,
-    "stagger": 16,
+    "duration": 210,
+    "selection": 150,
+    "stagger": 20,
     "border": {
       "keyframes": [
-        { "at": 0, "opacity": 0.25 },
-        { "at": 50, "opacity": 0.80 },
-        { "at": 100, "opacity": 0.25 }
+        { "at": 0, "opacity": 0.50 },
+        { "at": 50, "opacity": 0.78 },
+        { "at": 100, "opacity": 0.50 }
       ],
       "loop": "infinite",
-      "duration": 4200,
+      "duration": 7200,
       "fallback": "static"
     }
   },
   "transitions": {
-    "surface": 150,
-    "row": 110
+    "surface": 180,
+    "row": 130
   }
 }

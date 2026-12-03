@@ -1,0 +1,114 @@
+{
+  // Minimal: lienzo blanco neutro, tinta casi negra, acento monocromo.
+  // Plano y silencioso: sin borde de panel, sin glow, campo cuadrado y
+  // selección casi invisible. Fade muy corto, sin escalonado.
+  "apiVersion": 1,
+  "id": "minimal",
+  "name": "Minimal",
+  "extends": "vercel",
+  "vars": {
+    "bg": "#fbfbfb",
+    "panel": "#ffffff",
+    "ink": "#101010",
+    "accent": "#121212",
+    "muted": "mix(#fbfbfb, #101010, 0.58)",
+    "line": "rgba(#101010, 0.08)",
+    "field": "rgba(#101010, 0.035)"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(ink)",
+    "accent": "var(accent)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(ink), 0.05)",
+    "danger": "#a12b2b"
+  },
+  "typography": {
+    "family": "sans",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.3,
+    "effect": "none"
+  },
+  "geometry": {
+    "radius": 2,
+    "rowRadius": 0,
+    "rowJoin": "joined",
+    "rowGap": 0,
+    "borderWidth": 0,
+    "inset": 0,
+    "spacing": 7,
+    "fieldRadius": 0,
+    "fieldHeight": 56,
+    "listRadius": 0,
+    "listPadding": 0
+  },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(panel), 0.99)",
+      "border": {
+        "color": "rgba(var(ink), 0)",
+        "width": 0,
+        "inset": 0,
+        "style": "none"
+      },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "list": {
+      "background": "rgba(var(ink), 0.03)",
+      "border": { "color": "rgba(var(ink), 0)", "width": 0 },
+      "muted": "var(muted)"
+    },
+    "field": {
+      "background": "var(field)",
+      "border": { "color": "rgba(var(ink), 0.08)", "width": 1 },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "row": {
+      "background": "rgba(var(panel), 0)",
+      "border": { "color": "var(line)", "width": 1 },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "row.selected": {
+      "background": "rgba(var(ink), 0.05)",
+      "border": { "color": "rgba(var(ink), 0.14)", "width": 1 },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "preview": {
+      "background": "rgba(var(panel), 0.99)",
+      "border": { "color": "var(line)", "width": 1 },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "settings": {
+      "background": "rgba(var(panel), 0.99)",
+      "border": { "color": "var(line)", "width": 1 },
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    }
+  },
+  "animations": {
+    "entrance": "fade",
+    "exit": "fade",
+    "duration": 80,
+    "selection": 0,
+    "stagger": 0,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0 },
+        { "at": 100, "opacity": 0 }
+      ],
+      "loop": "once",
+      "duration": 0,
+      "fallback": "none"
+    }
+  },
+  "transitions": {
+    "surface": 80,
+    "row": 60
+  }
+}
