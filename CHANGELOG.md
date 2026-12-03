@@ -3,10 +3,26 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-03
 
 ### Añadido
 
+- Launcher de una caja con tarjeta de vidrio, animaciones por tema y saludo como placeholder.
+- Búsqueda de aplicaciones y archivos con preview de imagen, código con resaltado, PDF, vídeo,
+  audio y texto, con topes y sin ejecutar el archivo.
+- Calculadora, unidades, divisas con la tasa del BCE y caché, zonas horarias y búsqueda web con
+  prefijos y ventana privada.
+- Agentes por alias (`%o`, `%c`, `%x`, `%p`) con detección del binario y preview del comando.
+- Menú de Omarchy, acciones de sistema, QR, selector de color y captura de pantalla.
+- Protocolo `omarchy-menu-select`/`omarchy-menu-input` con shims y fallback al binario original.
+- Temas JSONC declarativos, esquema, intérprete y `luma theme validate`.
+- Extensiones en un proceso Node aparte con permisos `files`/`process`, `bwrap
+  --unshare-net --unshare-pid` y `commands.jsonc` para argv del usuario.
+- `luma install`, `uninstall`, `rollback` y `luma-toggle` con backups, hashes y bloque de
+  keybind reversible.
+- `luma doctor` con dependencias `core`/`extra` y salida `--json`.
+- Suite local sin CI: lógica pura en Node, CLI en bash, `qmllint`, contrato del plugin y
+  comprobaciones de espacios y guiones largos.
 - Motor de temas: `parts.list`, `geometry.rowJoin`/`rowGap`/`listRadius`/`listPadding`,
   efectos de panel (`specular`, `bevel`, `volume`, `sheen`, `sweep`, `stripe`) y
   `glow.opacity` para la intensidad del filo.
@@ -31,27 +47,6 @@ semántico.
 - El bloque interior de resultados no rompe las esquinas de la tarjeta.
 - El preview de audio ya no amontona tamaño, título y teclas.
 - El preview no conserva la paleta del tema anterior.
-
-## [0.1.0] - 2026-12-02
-
-### Añadido
-
-- Launcher de una caja con tarjeta de vidrio, animaciones por tema y saludo como placeholder.
-- Búsqueda de aplicaciones y archivos con preview de imagen, código con resaltado, PDF, vídeo,
-  audio y texto, con topes y sin ejecutar el archivo.
-- Calculadora, unidades, divisas con la tasa del BCE y caché, zonas horarias y búsqueda web con
-  prefijos y ventana privada.
-- Agentes por alias (`%o`, `%c`, `%x`, `%p`) con detección del binario y preview del comando.
-- Menú de Omarchy, acciones de sistema, QR, selector de color y captura de pantalla.
-- Protocolo `omarchy-menu-select`/`omarchy-menu-input` con shims y fallback al binario original.
-- Temas JSONC declarativos, esquema, intérprete, tres ejemplos y `luma theme validate`.
-- Extensiones en un proceso Node aparte con permisos `files`/`process`, `bwrap
-  --unshare-net --unshare-pid` y `commands.jsonc` para argv del usuario.
-- `luma install`, `uninstall`, `rollback` y `luma-toggle` con backups, hashes y bloque de
-  keybind reversible.
-- `luma doctor` con dependencias `core`/`extra` y salida `--json`.
-- Suite local sin CI: lógica pura en Node, CLI en bash, `qmllint`, contrato del plugin y
-  comprobaciones de espacios y guiones largos.
 
 ### Seguridad
 
