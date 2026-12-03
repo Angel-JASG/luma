@@ -50,4 +50,16 @@ if [[ "$code" -ne 0 || "$output" != *"el tema de usuario reemplaza"* ]]; then
 fi
 echo "ok   tema de usuario reemplaza al del repo"
 
-echo "theme-validate.test.sh: 2 passed, 0 failed"
+set +e
+output="$(cd "$ROOT/themes/nocturne" && XDG_CONFIG_HOME="$TMP2/config" \
+  node "$ROOT/scripts/theme-validate.js" theme.jsonc 2>&1)"
+code=$?
+set -e
+if [[ "$code" -ne 0 || "$output" != *"ok   nocturne"* ]]; then
+  echo "FAIL theme-validate.test.sh: no valida una ruta relativa"
+  echo "$output"
+  exit 1
+fi
+echo "ok   acepta una ruta relativa"
+
+echo "theme-validate.test.sh: 3 passed, 0 failed"

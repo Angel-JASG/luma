@@ -1,0 +1,112 @@
+{
+  // Blueprint: cuadrado, papel crema dentro de una tarjeta azul marino, borde
+  // grueso, borde discontinuo, entrada pop y selección naranja. Cambia el campo de texto, no solo la paleta.
+  "apiVersion": 1,
+  "id": "blueprint",
+  "name": "Blueprint",
+  "extends": "graphite",
+  "vars": {
+    "navy": "#071521",
+    "ink": "#e6f7ff",
+    "paper": "#f2ead8",
+    "orange": "#ffb000",
+    "cyan": "#7fdbff"
+  },
+  "palette": {
+    "canvas": "var(navy)",
+    "ink": "var(ink)",
+    "accent": "var(orange)",
+    "muted": "mix(var(navy), var(ink), 0.55)",
+    "selection": "rgba(var(orange), 0.18)",
+    "danger": "#ff6b6b"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 17,
+    "rowSize": 15,
+    "lineHeight": 1.2,
+    "effect": "outline",
+    "effectColor": "#071521"
+  },
+  "geometry": {
+    "radius": 2,
+    "rowRadius": 0,
+    "borderWidth": 3,
+    "inset": 0,
+    "spacing": 10,
+    "fieldRadius": 0,
+    "fieldHeight": 64
+  },
+  "parts": {
+    "panel": {
+      "background": "var(navy)",
+      "border": {
+        "color": "var(cyan)",
+        "width": 3,
+        "inset": 1,
+        "style": "dashed"
+      },
+      "text": "var(ink)"
+    },
+    "field": {
+      "background": "var(paper)",
+      "border": {
+        "color": "var(orange)",
+        "width": 2,
+        "inset": 0
+      },
+      "text": "var(navy)",
+      "muted": "#5a5142"
+    },
+    "row": {
+      "background": "rgba(var(cyan), 0.04)",
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "row.selected": {
+      "background": "var(orange)",
+      "border": {
+        "color": "#ff8a00",
+        "width": 2
+      },
+      "text": "var(navy)"
+    },
+    "preview": {
+      "background": "#0a1c2b",
+      "border": {
+        "color": "rgba(var(cyan), 0.35)",
+        "width": 1
+      },
+      "text": "var(ink)"
+    },
+    "settings": {
+      "background": "var(navy)",
+      "border": {
+        "color": "var(cyan)",
+        "width": 2
+      },
+      "text": "var(ink)"
+    }
+  },
+  "animations": {
+    "entrance": "pop",
+    "exit": "slide-right",
+    "duration": 220,
+    "selection": 80,
+    "stagger": 10,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.20 },
+        { "at": 50, "opacity": 0.70 },
+        { "at": 100, "opacity": 0.20 }
+      ],
+      "loop": "pulse",
+      "duration": 3600,
+      "fallback": "static"
+    }
+  },
+  "transitions": {
+    "surface": 160,
+    "row": 90
+  }
+}

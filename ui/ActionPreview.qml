@@ -22,6 +22,12 @@ Item {
   property color selectedBorder: "transparent"
   property int bodySize: Style.font.body
   property int captionSize: Style.font.caption
+  property string textEffect: "none"
+  property color textEffectColor: "transparent"
+  property color mutedColor: Commons.Color.foreground
+  readonly property int textStyle: root.textEffect === "outline" ? Text.Outline
+    : root.textEffect === "raised" ? Text.Raised
+    : root.textEffect === "sunken" ? Text.Sunken : Text.Normal
   property int rowHeight: 52
   // Same row tokens as ResultList: the action row is a row, and a theme that
   // paints square, ringless selections has to paint this one the same way.
@@ -87,6 +93,8 @@ Item {
     opacity: root.dim ? 0.7 : 1
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.subtitle
+    style: root.textStyle
+    styleColor: root.textEffectColor
     anchors.right: parent.right
     anchors.rightMargin: Style.space(16)
     anchors.verticalCenter: parent.verticalCenter
@@ -103,6 +111,8 @@ Item {
     opacity: root.dim ? 0.75 : 0.95
     font.family: Style.font.menuFamily
     font.pixelSize: root.bodySize
+    style: root.textStyle
+    styleColor: root.textEffectColor
     anchors.left: glyphSlot.right
     anchors.leftMargin: Style.space(10)
     anchors.right: valueText.left
@@ -116,10 +126,12 @@ Item {
     id: subtitleText
     textFormat: Text.PlainText
     text: root.subtitle
-    color: root.foreground
-    opacity: 0.45
+    color: root.mutedColor
+    opacity: 1
     font.family: Style.font.menuFamily
     font.pixelSize: root.captionSize
+    style: root.textStyle
+    styleColor: root.textEffectColor
     anchors.left: titleText.left
     anchors.right: valueText.left
     anchors.rightMargin: Style.space(12)

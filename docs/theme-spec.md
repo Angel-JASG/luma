@@ -1,5 +1,7 @@
 # Formato de temas de Luma
 
+Guía práctica y prompt para GPT: [`theme-guide.md`](theme-guide.md).
+
 Un tema es un archivo `theme.jsonc` declarativo. No ejecuta código, no abre
 archivos por su cuenta y no toca la red. Si el archivo es inválido, Luma lo
 descarta y arranca con el tema built-in que corresponda.
@@ -109,9 +111,9 @@ solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
 | `extends` | No | Id de un tema built-in. Base de la que se heredan los tokens. |
 | `vars` | No | Valores reutilizables: textos, números o booleanos. |
 | `palette` | Sí | `canvas`, `ink`, `accent`; opcionales `muted`, `selection`, `danger`. |
-| `typography` | No | `family`, `size`, `rowSize`, `lineHeight`. |
-| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`. |
-| `parts` | No | `panel`, `row`, `row.selected`, `preview`, `settings`. |
+| `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
+| `geometry` | No | `radius`, `rowRadius`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`. |
+| `parts` | No | `panel`, `field`, `row`, `row.selected`, `preview`, `settings`. |
 | `animations` | No | Entrada, salida, selección, escalonado y borde. |
 | `transitions` | No | Duraciones de superficie y fila. |
 | `shaders` | No | Archivos `.frag` y sus uniforms declarados. |
@@ -143,8 +145,24 @@ Ejemplos válidos:
 
 ## Parts y bordes
 
-Cada part puede declarar `background`, `text`, `muted` y `border`. El borde es
-un objeto:
+Cada part puede declarar `background`, `text`, `muted` y `border`. El campo de
+texto tiene además `parts.field`, que cambia su fondo, borde y texto sin tocar
+la tarjeta:
+
+```jsonc
+"parts": {
+  "field": {
+    "background": "#f2ead8",
+    "border": { "color": "#ffb000", "width": 2 },
+    "text": "#071521",
+    "muted": "#5a5142"
+  }
+},
+"geometry": { "fieldRadius": 0, "fieldHeight": 64 }
+```
+
+`fieldRadius` y `fieldHeight` van en `geometry`; el borde del campo usa su
+propio `border` (color y width). El borde es un objeto:
 
 ```jsonc
 "border": {
@@ -156,25 +174,30 @@ un objeto:
 }
 ```
 
-`style` acepta `hairline`, `soft`, `double` y `none`. `glow` es opcional y solo
-tiene sentido en `panel`. `inset` separa el borde del filo exterior.
+`style` acepta `hairline`, `soft`, `double`, `dashed`, `dotted` y `none`. En el
+renderer actual `style`/`inset`/`glow` se aplican al `panel`; el resto de parts
+usan `color` y `width`. `glow` solo tiene sentido en `panel`. `inset` separa el
+borde del filo exterior en el panel y en los bordes discontinuos.
 
 ## Animaciones
 
 | Campo | Valores |
 |---|---|
-| `entrance` / `exit` | `fade`, `rise`, `scale`, `fall`, `shrink`, `none`. |
+| `entrance` / `exit` | `fade`, `rise`, `scale`, `fall`, `shrink`, `pop`, `slide-left`, `slide-right`, `none`. |
 | `duration` | 0 a 1000 ms. |
 | `selection` | 0 a 600 ms. |
 | `stagger` | 0 a 200 ms. |
 | `border.loop` | `once`, `pulse`, `infinite`. |
 | `border.duration` | 0 a 60000 ms. |
 | `border.fallback` | `none` o `static`; se usa si el compositor no anima. |
-| `border.keyframes` | Entre 2 y 16 pasos `{ at, opacity }`, `at` de 0 a 100. |
+| `border.keyframes` | Entre 2 y 16 pasos `{ at, opacity }`, `at` de 0 a 100. Si hay keyframes y no indicas `loop`/`duration`, se usan `pulse` y 4200 ms. |
+| `typography.effect` | `none`, `outline`, `raised` o `sunken`; se aplica a filas y preview. |
+| `typography.effectColor` | Color del contorno o sombra de texto. |
 
 El renderer actual aplica `entrance`, `exit`, `duration`, `selection`,
-`stagger`, `border.loop` y `border.duration`. Los `keyframes` se validan y se
-guardan como especificación de la curva para el motor de animación.
+`stagger`, `border.loop`, `border.duration` y los `keyframes` del borde: el
+borde exterior interpola la opacidad de cada paso. Con `reduce-motion` el borde
+queda estático y visible. `border.fallback` se acepta como metadato.
 
 ## Shaders
 
@@ -204,10 +227,13 @@ luma theme validate themes/neon/theme.jsonc
 `--all` revisa `themes/` del plugin y `~/.config/luma/themes/`. Salida esperada:
 
 ```
+ok   aurora themes/aurora/theme.jsonc
+ok   blueprint themes/blueprint/theme.jsonc
 ok   neon themes/neon/theme.jsonc
 ok   nocturne themes/nocturne/theme.jsonc
 ok   paper themes/paper/theme.jsonc
-theme validate: 3 tema(s) válido(s)
+ok   terminal themes/terminal/theme.jsonc
+theme validate: 6 tema(s) válido(s)
 ```
 
 La validación usa `theme.schema.json` y después el intérprete real
@@ -222,29 +248,38 @@ con una línea `nota <id>`.
 
 | Id | Carácter |
 |---|---|
+| `aurora` | Grafito, menta y violeta; campo oscuro y borde con glow suave. |
+| `blueprint` | Azul marino, campo crema cuadrado, borde discontinuo animado y entrada `pop`. |
 | `nocturne` | Oscuro sobrio, acento azul acero, sin brillos ni movimiento de borde. |
 | `neon` | Fondo azul noche, acento magenta, borde doble con glow animado y shader de ejemplo. |
 | `paper` | Papel cálido, tinta marrón, violeta apagado, transiciones cortas. |
+| `terminal` | Negro y fósforo, campo oscuro, borde punteado y entrada lateral. |
 
 ## Lo que aplica el renderer
 
 - `palette` define canvas, tinta y acento.
 - `geometry` define radio, radio de fila, grosor de borde, separación interior
-  (`spacing`) y margen de ventana (`inset`).
+  (`spacing`), margen de ventana (`inset`), radio del campo (`fieldRadius`) y
+  alto del campo (`fieldHeight`).
 - `parts.panel` define el fondo, el color del borde, su grosor, su inset y su
   estilo; `glow.color` define el color del filo animado.
-- `parts.row` y `parts.row.selected` definen fondos, bordes y el color del texto
-  seleccionado.
-- `parts.preview` y `parts.settings` definen sus fondos y bordes.
+- `parts.row` y `parts.row.selected` definen fondos, bordes, texto y `muted`
+  (el subtexto).
+- `parts.field` y `geometry.fieldRadius`/`fieldHeight` definen el campo de
+  texto: fondo, borde, texto y alto.
+- `parts.preview` y `parts.settings` definen sus fondos y bordes; su `muted` se
+  acepta pero todavía no se usa.
 - `animations` define entrada, salida, duración, selección, escalonado y el
   pulso del borde. `transitions.surface` ajusta la salida y `transitions.row`
   actúa como respaldo de `animations.selection`.
 - `typography.size` y `typography.rowSize` ajustan campo y filas.
+- `typography.effect` (`outline`, `raised`, `sunken`) y `effectColor` se aplican
+  a filas y preview.
 - `typography.family` se valida y se guarda; el renderer conserva la familia de
   Omarchy para no romper Nerd Font.
-- Guardados para el motor, sin efecto en el renderer QML actual: los
-  `keyframes` exactos, los shaders, `borderFallback`, `glow.radius`/
-  `glow.opacity` y el `inset` de bordes que no sean `panel`.
+- Guardados para el motor, sin efecto en el renderer QML actual: los shaders,
+  `borderFallback`, `glow.radius`/`glow.opacity` y el `inset` de bordes que no
+  sean `panel`.
 
 ## Límites
 

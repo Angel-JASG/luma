@@ -26,6 +26,13 @@ Item {
   property color selectedBorder: "transparent"
   property int bodySize: Style.font.body
   property int captionSize: Style.font.caption
+  property string textEffect: "none"
+  property color textEffectColor: "transparent"
+  property color mutedColor: Commons.Color.foreground
+  property color selectedMutedColor: Commons.Color.foreground
+  readonly property int textStyle: root.textEffect === "outline" ? Text.Outline
+    : root.textEffect === "raised" ? Text.Raised
+    : root.textEffect === "sunken" ? Text.Sunken : Text.Normal
   // How long the pill takes to travel, and how translucent it is.
   property real selectionMs: 120
   property real rowAlpha: 0.13
@@ -221,6 +228,8 @@ Item {
         opacity: row.hasCursor ? 1 : 0.92
         font.family: Style.font.menuFamily
         font.pixelSize: root.bodySize
+        style: root.textStyle
+        styleColor: root.textEffectColor
         elide: Text.ElideRight
         anchors.left: icon.visible ? icon.right : glyph.right
         anchors.leftMargin: icon.visible || glyph.visible ? Style.space(10) : Style.space(14)
@@ -232,10 +241,12 @@ Item {
         id: subtext
         textFormat: Text.PlainText
         text: String(row.modelData.subtext || "")
-        color: root.foreground
-        opacity: 0.4
+        color: row.hasCursor ? root.selectedMutedColor : root.mutedColor
+        opacity: 1
         font.family: Style.font.menuFamily
         font.pixelSize: root.captionSize
+        style: root.textStyle
+        styleColor: root.textEffectColor
         elide: Text.ElideRight
         visible: text.length > 0
         anchors.right: parent.right
@@ -268,6 +279,8 @@ Item {
     opacity: 0.45
     font.family: Style.font.menuFamily
     font.pixelSize: root.bodySize
+    style: root.textStyle
+    styleColor: root.textEffectColor
     elide: Text.ElideRight
   }
 }

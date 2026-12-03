@@ -45,6 +45,8 @@ function checkShaders(spec, file) {
 }
 
 function readTheme(file, options) {
+  // requireDir (por defecto true) exige que la carpeta se llame como el id.
+  // Devuelve {ok, id, theme, raw} o {ok:false, error}.
   const requireDir = !options || options.requireDir !== false
   let raw
   try {
@@ -73,8 +75,9 @@ function readTheme(file, options) {
 
   const id = String(parsed.value.id || "")
   if (!ID.test(id)) return { ok: false, error: "id inválido: " + id }
-  if (requireDir && path.basename(path.dirname(file)) !== id)
-    return { ok: false, error: "el id debe coincidir con el directorio " + path.basename(path.dirname(file)) }
+  const directory = path.basename(path.dirname(path.resolve(file)))
+  if (requireDir && directory !== id)
+    return { ok: false, error: "el id debe coincidir con el directorio " + directory }
 
   const resolved = ThemeSpec.resolve(parsed.value, Themes.THEMES, Color)
   if (!resolved.ok) return { ok: false, error: "intérprete: " + resolved.error }

@@ -108,6 +108,8 @@ PanelWindow {
     borderInset: app.theme.borderInset || 0
     glow: app.theme.glow && app.settingsOpen
     glowMs: app.theme.glowMs
+    borderKeyframes: app.theme.borderKeyframes || []
+    borderLoop: app.theme.borderLoop || "none"
     sheen: app.theme.sheen && app.settingsOpen
   }
 

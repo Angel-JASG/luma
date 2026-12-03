@@ -1,0 +1,109 @@
+{
+  // Terminal: negro y fósforo, campo oscuro, borde punteado y entrada lateral.
+  "apiVersion": 1,
+  "id": "terminal",
+  "name": "Terminal",
+  "extends": "graphite",
+  "vars": {
+    "black": "#000000",
+    "green": "#39ff14",
+    "pale": "#d7ffd7",
+    "dim": "#1f7a1f"
+  },
+  "palette": {
+    "canvas": "var(black)",
+    "ink": "var(pale)",
+    "accent": "var(green)",
+    "muted": "mix(var(black), var(pale), 0.45)",
+    "selection": "rgba(var(green), 0.16)",
+    "danger": "#ff3b3b"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 16,
+    "rowSize": 14,
+    "lineHeight": 1.2,
+    "effect": "raised",
+    "effectColor": "#003300"
+  },
+  "geometry": {
+    "radius": 0,
+    "rowRadius": 0,
+    "borderWidth": 1,
+    "inset": 0,
+    "spacing": 6,
+    "fieldRadius": 0,
+    "fieldHeight": 44
+  },
+  "parts": {
+    "panel": {
+      "background": "var(black)",
+      "border": {
+        "color": "var(green)",
+        "width": 1,
+        "inset": 0,
+        "style": "dotted"
+      },
+      "text": "var(pale)"
+    },
+    "field": {
+      "background": "rgba(#001a00, 0.9)",
+      "border": {
+        "color": "var(green)",
+        "width": 1
+      },
+      "text": "var(green)",
+      "muted": "var(dim)"
+    },
+    "row": {
+      "background": "rgba(#000000, 0.0)",
+      "text": "var(pale)",
+      "muted": "var(muted)"
+    },
+    "row.selected": {
+      "background": "rgba(var(green), 0.18)",
+      "border": {
+        "color": "var(green)",
+        "width": 1
+      },
+      "text": "var(green)"
+    },
+    "preview": {
+      "background": "#001a00",
+      "border": {
+        "color": "rgba(var(green), 0.25)",
+        "width": 1
+      },
+      "text": "var(pale)"
+    },
+    "settings": {
+      "background": "var(black)",
+      "border": {
+        "color": "rgba(var(green), 0.35)",
+        "width": 1
+      },
+      "text": "var(pale)"
+    }
+  },
+  "animations": {
+    "entrance": "slide-left",
+    "exit": "slide-right",
+    "duration": 140,
+    "selection": 0,
+    "stagger": 0,
+    "border": {
+      "keyframes": [
+        { "at": 0, "opacity": 0.10 },
+        { "at": 50, "opacity": 0.90 },
+        { "at": 100, "opacity": 0.10 }
+      ],
+      "loop": "infinite",
+      "duration": 1800,
+      "fallback": "static"
+    }
+  },
+  "transitions": {
+    "surface": 120,
+    "row": 0
+  }
+}

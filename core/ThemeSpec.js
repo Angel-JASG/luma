@@ -6,9 +6,9 @@ var API_VERSION = 1
 var ID = /^[a-z0-9][a-z0-9._-]*$/
 var COLOR = /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\(.+\))$/
 var SHADER = /^shaders\/(?!.*\.\.)[A-Za-z0-9._/-]+\.frag$/
-var PART_NAMES = ["panel", "row", "row.selected", "preview", "settings"]
-var ENTRANCE = ["fade", "rise", "scale", "fall", "shrink", "none"]
-var BORDER_STYLES = ["hairline", "soft", "double", "none"]
+var PART_NAMES = ["panel", "field", "row", "row.selected", "preview", "settings"]
+var ENTRANCE = ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"]
+var BORDER_STYLES = ["hairline", "soft", "double", "dashed", "dotted", "none"]
 var LOOPS = ["once", "pulse", "infinite"]
 var FALLBACKS = ["none", "static"]
 var ROOT_KEYS = ["apiVersion", "id", "name", "extends", "vars", "palette",
@@ -18,7 +18,7 @@ var BORDER_KEYS = ["color", "width", "inset", "style", "glow"]
 var GLOW_KEYS = ["color", "radius", "opacity"]
 var ANIMATION_KEYS = ["entrance", "exit", "duration", "selection", "stagger", "border"]
 var ANIMATION_BORDER_KEYS = ["keyframes", "loop", "duration", "fallback"]
-var TYPOGRAPHY_KEYS = ["family", "size", "rowSize", "lineHeight"]
+var TYPOGRAPHY_KEYS = ["family", "size", "rowSize", "lineHeight", "effect", "effectColor"]
 
 function own(object, key) {
   return Object.prototype.hasOwnProperty.call(object || {}, key)
@@ -98,13 +98,18 @@ function validate(spec) {
       return fail("typography.rowSize fuera de rango")
     if (spec.typography.lineHeight !== undefined && !inRange(spec.typography.lineHeight, 0.8, 2.5))
       return fail("typography.lineHeight fuera de rango")
+    if (spec.typography.effect !== undefined
+      && ["none", "outline", "raised", "sunken"].indexOf(spec.typography.effect) === -1)
+      return fail("typography.effect inválido")
+    if (spec.typography.effectColor !== undefined && !validColor(spec.typography.effectColor))
+      return fail("typography.effectColor no es un color")
   }
 
   if (spec.geometry !== undefined) {
     if (!isObject(spec.geometry)) return fail("geometry debe ser un objeto")
-    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing"], "geometry")
+    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight"], "geometry")
     if (geometryUnknown) return fail(geometryUnknown)
-    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32] }
+    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120] }
     for (var g in ranges) {
       if (spec.geometry[g] !== undefined && !inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))
         return fail("geometry." + g + " fuera de rango")
@@ -302,6 +307,7 @@ function resolveInner(spec, builtIns, Color) {
   }
 
   var panel = parts.panel || {}
+  var field = parts.field || {}
   var row = parts.row || {}
   var selected = parts["row.selected"] || {}
   var preview = parts.preview || {}
@@ -352,8 +358,9 @@ function resolveInner(spec, builtIns, Color) {
   if (animations.selection !== undefined) theme.selectionMs = animations.selection
   if (animations.stagger !== undefined) theme.rowStaggerMs = animations.stagger
   if (animations.border) {
-    theme.glowMs = animations.border.duration !== undefined ? animations.border.duration : 0
-    theme.glow = animations.border.loop === "pulse" || animations.border.loop === "infinite"
+    theme.glowMs = animations.border.duration !== undefined ? animations.border.duration : 4200
+    theme.borderLoop = animations.border.loop || "pulse"
+    theme.glow = theme.borderLoop === "pulse" || theme.borderLoop === "infinite"
     theme.borderKeyframes = animations.border.keyframes
     theme.borderFallback = animations.border.fallback || "none"
   }
@@ -366,7 +373,11 @@ function resolveInner(spec, builtIns, Color) {
   if (spec.typography) {
     for (var ti = 0; ti < TYPOGRAPHY_KEYS.length; ti++) {
       var typeKey = TYPOGRAPHY_KEYS[ti]
-      if (own(spec.typography, typeKey)) theme.typography[typeKey] = spec.typography[typeKey]
+      if (!own(spec.typography, typeKey)) continue
+      if (typeKey === "effectColor")
+        theme.typography[typeKey] = colorOf(spec.typography[typeKey], "typography.effectColor")
+      else
+        theme.typography[typeKey] = spec.typography[typeKey]
     }
   }
 
@@ -374,6 +385,8 @@ function resolveInner(spec, builtIns, Color) {
   theme.panelBorder = panelBorder.color || ""
   theme.rowBackground = rowBg
   theme.rowBorder = rowBorder.color || ""
+  theme.rowMuted = row.muted || ""
+  theme.selectedMuted = selected.muted || ""
   theme.selectedBackground = selectedBg
   theme.selectedBorder = selectedBorder.color || ""
   theme.selectedText = selected.text || ""
@@ -381,6 +394,13 @@ function resolveInner(spec, builtIns, Color) {
   theme.previewBorder = preview.border ? preview.border.color : ""
   theme.settingsBackground = settings.background || ""
   theme.settingsBorder = settings.border ? settings.border.color : ""
+  theme.fieldBackground = field.background || ""
+  theme.fieldBorder = field.border ? field.border.color : ""
+  theme.fieldBorderWidth = field.border && field.border.width !== undefined ? field.border.width : 1
+  theme.fieldText = field.text || ""
+  theme.fieldMuted = field.muted || ""
+  theme.fieldRadius = geometry.fieldRadius !== undefined ? geometry.fieldRadius : undefined
+  theme.fieldHeight = geometry.fieldHeight !== undefined ? geometry.fieldHeight : undefined
   theme.parts = parts
   theme.palette = palette
   theme.animations = animations

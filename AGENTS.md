@@ -22,8 +22,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   **propuesta de fase 0**: menciona archivos que no existen (`Web.js`, `Agents.js`, `preview/`,
   `ui/CommandPreview.qml`) y una config en `shell.json` que el código ya no usa. Manda el código.
 - `docs/parity.md`: comparación con `omarchy.menu`; se regenera con `node scripts/parity.js`.
-- `docs/theme-spec.md`, `theme.schema.json`, `themes/`: formato JSONC de temas, esquema y
-  ejemplos. `core/ThemeSpec.js` es el intérprete; `scripts/theme-validate.js` valida.
+- `docs/theme-spec.md`, `docs/theme-guide.md`, `theme.schema.json`, `themes/`: formato JSONC,
+  guía práctica, esquema y ejemplos. `core/ThemeSpec.js` es el intérprete; `scripts/theme-validate.js` valida.
 - `core/Commands.js`, `core/Extensions.js`, `scripts/extensions-host.js`,
   `scripts/extension-runner.js`: comandos propios y extensiones con permisos. El host lanza un
   runner por extensión con `node --permission`; no hay eval en el shell.

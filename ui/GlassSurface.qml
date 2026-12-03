@@ -22,6 +22,9 @@ Item {
   property bool glow: true
   property real pulse: 0
   property int glowMs: 4200
+  property var borderKeyframes: []
+  property string borderLoop: "none"
+  property real borderPhase: 0
   property real borderWidth: 1
   property real borderInset: 0
   // Optional identity: a rim colour of its own and a one-pixel accent stripe
@@ -43,6 +46,24 @@ Item {
   readonly property real sweepEnd: Math.min(1, root.sweepPeak + 0.22)
   readonly property real sweepAlpha: Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, root.sweep)))) * 0.07
   readonly property string roundedPath: root.roundedRectPath(root.width, root.height, root.radius)
+  readonly property real frameAlpha: root.borderKeyframes.length >= 2
+    && root.borderLoop !== "none" && !Style.reduceMotion
+    ? root.frameAlphaAt(root.borderPhase) : 1
+
+  function frameAlphaAt(phase) {
+    var frames = root.borderKeyframes
+    if (!frames || frames.length < 2) return 1
+    var at = Math.max(0, Math.min(100, Number(phase) * 100))
+    for (var i = 1; i < frames.length; i++) {
+      var previous = frames[i - 1]
+      var next = frames[i]
+      if (at > next.at) continue
+      var span = Number(next.at) - Number(previous.at)
+      var t = span > 0 ? (at - Number(previous.at)) / span : 0
+      return Number(previous.opacity) + (Number(next.opacity) - Number(previous.opacity)) * t
+    }
+    return Number(frames[frames.length - 1].opacity)
+  }
 
   function roundedRectPath(w, h, r) {
     if (!(w > 0) || !(h > 0)) return ""
@@ -124,11 +145,12 @@ Item {
     anchors.margins: Math.max(0, root.borderInset)
     radius: root.radius
     color: "transparent"
-    visible: root.borderStyle !== "none"
+    visible: root.borderStyle !== "none" && root.borderStyle !== "dashed"
+      && root.borderStyle !== "dotted"
     border.width: root.borderStyle === "soft"
       ? Math.max(2, root.borderWidth) : Math.max(1, root.borderWidth)
     border.color: Util.alpha(root.borderColor,
-      root.borderStyle === "soft" ? root.borderAlpha * 0.8 : root.borderAlpha)
+      (root.borderStyle === "soft" ? root.borderAlpha * 0.8 : root.borderAlpha) * root.frameAlpha)
   }
 
   // Breath: one slow, undirected swell of the accent rim. No travelling light,
@@ -142,13 +164,24 @@ Item {
     easing.type: Easing.InOutSine
   }
 
+  NumberAnimation on borderPhase {
+    from: 0
+    to: 1
+    duration: Math.max(1, Style.duration(root.glowMs))
+    loops: root.borderLoop === "once" ? 1 : Animation.Infinite
+    running: root.borderKeyframes.length >= 2 && root.borderLoop !== "none"
+      && root.glowMs > 0 && !Style.reduceMotion
+    easing.type: Easing.Linear
+  }
+
   // Inner bevel: a dark line just inside the rim, so the edge has thickness.
   Rectangle {
     anchors.fill: parent
     anchors.margins: Math.max(1, Style.space(1))
     radius: Math.max(0, root.radius - Style.space(1))
     color: "transparent"
-    visible: root.borderStyle !== "none" && root.borderStyle !== "soft" && root.bevelAlpha > 0
+    visible: root.borderStyle !== "none" && root.borderStyle !== "soft"
+      && root.borderStyle !== "dashed" && root.borderStyle !== "dotted" && root.bevelAlpha > 0
     border.width: 1
     border.color: Util.alpha("#000000", root.bevelAlpha)
   }
@@ -159,10 +192,29 @@ Item {
     anchors.margins: Math.max(2, Style.space(2))
     radius: Math.max(0, root.radius - Style.space(2))
     color: "transparent"
-    visible: root.borderStyle !== "none" && root.rimVisible
+    visible: root.borderStyle !== "none" && root.borderStyle !== "dashed"
+      && root.borderStyle !== "dotted" && root.rimVisible
     border.width: 1
     border.color: Util.alpha(root.rimColor,
-      root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10)
+      (root.glow ? 0.10 + 0.14 * Math.sin(Math.PI * root.pulse) : 0.10) * root.frameAlpha)
+  }
+
+  // Bent border: dashed or dotted. It uses the same rounded silhouette as the
+  // glass, so the pattern follows the corners instead of a rectangle.
+  Shape {
+    anchors.fill: parent
+    anchors.margins: Math.max(0, root.borderInset)
+    visible: root.borderStyle === "dashed" || root.borderStyle === "dotted"
+    preferredRendererType: Shape.CurveRenderer
+
+    ShapePath {
+      strokeWidth: Math.max(1, root.borderWidth)
+      strokeColor: Util.alpha(root.borderColor, root.borderAlpha * root.frameAlpha)
+      fillColor: "transparent"
+      strokeStyle: ShapePath.DashLine
+      dashPattern: root.borderStyle === "dotted" ? [1, 2] : [6, 4]
+      PathSvg { path: root.roundedRectPath(root.width - root.borderInset * 2, root.height - root.borderInset * 2, Math.max(0, root.radius - root.borderInset)) }
+    }
   }
 
   // Identity stripe: two pixels of the theme's own colour fading to nothing,

@@ -31,8 +31,11 @@ PanelWindow {
   }
 
   // Card-sized surface: Hyprland blurs what is behind this window and nothing
-  // else, so the desktop keeps its own focus.
-  implicitWidth: Math.round(app.cardWidth + app.windowPad * 2)
+  // else, so the desktop keeps its own focus. Slide animations need air on both
+  // sides or the card is clipped by its own surface.
+  readonly property int slidePad: (String(app.theme.entranceStyle || "").indexOf("slide-") === 0
+    || String(app.theme.exitStyle || "").indexOf("slide-") === 0) ? Style.space(40) : 0
+  implicitWidth: Math.round(app.cardWidth + app.windowPad * 2 + slidePad * 2)
   implicitHeight: Math.round(app.cardHeight + app.windowPad * 2)
   screen: app.targetScreen
   visible: app.opened && !app.launcherHidden && !!app.targetScreen
@@ -62,13 +65,16 @@ PanelWindow {
     radius: app.cornerRadius
     color: "transparent"
     borderSpec: Border.none()
-    anchors.horizontalCenter: parent.horizontalCenter
     enabled: !app.closing
+    readonly property real centeredX: Math.round((parent.width - width) / 2)
     readonly property bool shown: panel.revealed && !app.closing
     readonly property bool framed: app.motionStyle === "rise" || app.motionStyle === "fall"
+    readonly property bool sliding: app.motionStyle === "slide-left" || app.motionStyle === "slide-right"
+    readonly property bool popping: app.motionStyle === "pop"
     y: app.windowPad + (shown || !framed ? 0 : Style.space(10))
+    x: centeredX + (shown || !sliding ? 0 : (app.motionStyle === "slide-left" ? -Style.space(36) : Style.space(36)))
     opacity: shown ? 1 : 0
-    scale: shown || app.motionStyle !== "scale" && app.motionStyle !== "shrink" ? 1 : 0.96
+    scale: shown ? 1 : (popping ? 0.86 : (app.motionStyle === "scale" || app.motionStyle === "shrink" ? 0.96 : 1))
     transformOrigin: Item.Center
 
     // Always enabled: disabling a Behavior in flight snaps the property. The
@@ -77,6 +83,9 @@ PanelWindow {
       NumberAnimation { duration: app.cardMs; easing.type: Easing.OutCubic }
     }
     Behavior on scale {
+      NumberAnimation { duration: app.cardMs; easing.type: card.popping ? Easing.OutBack : Easing.OutCubic }
+    }
+    Behavior on x {
       NumberAnimation { duration: app.cardMs; easing.type: Easing.OutCubic }
     }
     Behavior on y {
@@ -102,6 +111,8 @@ PanelWindow {
       bevelAlpha: app.theme.innerBevelAlpha
       glow: app.theme.glow && app.opened && !app.closing
       glowMs: app.theme.glowMs
+      borderKeyframes: app.theme.borderKeyframes || []
+      borderLoop: app.theme.borderLoop || "none"
       borderWidth: Math.max(1, Style.space(app.theme.borderWidth))
       borderInset: app.theme.borderInset || 0
       sheen: app.theme.sheen && app.opened && !app.closing && !app.hasQuery
@@ -122,7 +133,7 @@ PanelWindow {
         height: app.fieldHeight
         radius: app.fieldRadius
         color: app.fieldFill
-        border.width: 1
+        border.width: app.fieldBorderWidth
         border.color: app.fieldBorder
       }
 
@@ -148,9 +159,9 @@ PanelWindow {
         anchors.fill: field
         leftPadding: Style.space(15)
         rightPadding: Style.space(15)
-        color: app.foreground
+        color: app.fieldText
         selectionColor: Util.alpha(app.accent, 0.35)
-        selectedTextColor: app.foreground
+        selectedTextColor: app.fieldText
         font.family: Style.font.menuFamily
         font.pixelSize: app.typeHeading
         verticalAlignment: TextInput.AlignVCenter
@@ -170,7 +181,7 @@ PanelWindow {
         text: app.greetingText
         fontFamily: Style.font.menuFamily
         pixelSize: input.font.pixelSize
-        color: app.foreground
+        color: app.fieldMuted
         progress: app.greetProgress
         step: app.greetStep
         opacity: (app.greeted && !app.hasQuery && panel.revealed) ? 0.88 : 0
@@ -254,6 +265,9 @@ PanelWindow {
         selectedBorder: app.theme.selectedBorder || "transparent"
         bodySize: app.typeRow
         captionSize: app.typeCaption
+        textEffect: app.textEffect
+        textEffectColor: app.textEffectColor
+        mutedColor: app.selectedMuted
         rowAlpha: app.theme.rowAlpha
         rowBorderAlpha: app.theme.rowBorderAlpha
         rowRadius: app.theme.rowRadius
@@ -282,6 +296,10 @@ PanelWindow {
         selectedBorder: app.theme.selectedBorder || "transparent"
         bodySize: app.typeRow
         captionSize: app.typeCaption
+        textEffect: app.textEffect
+        textEffectColor: app.textEffectColor
+        mutedColor: app.rowMuted
+        selectedMutedColor: app.selectedMuted
         selectionMs: app.motion(app.theme.selectionMs)
         rowAlpha: app.theme.rowAlpha
         rowRadius: app.theme.rowRadius

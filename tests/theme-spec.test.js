@@ -100,6 +100,20 @@ test("rechaza claves reservadas en vars", () => {
   eq(ThemeSpec.resolve(bad, Themes.THEMES, Color).ok, false)
 })
 
+test("resuelve effectColor y valores por defecto del borde", () => {
+  const spec = example("nocturne")
+  spec.typography.effect = "outline"
+  spec.typography.effectColor = "var(accent)"
+  spec.animations = { border: { keyframes: [{ at: 0, opacity: 0.2 }, { at: 100, opacity: 0.8 }] } }
+  const result = ThemeSpec.resolve(spec, Themes.THEMES, Color)
+  eq(result.ok, true)
+  eq(result.theme.typography.effect, "outline")
+  eq(result.theme.typography.effectColor, result.theme.accentTint)
+  eq(result.theme.borderLoop, "pulse")
+  eq(result.theme.glowMs, 4200)
+  eq(result.theme.borderKeyframes.length, 2)
+})
+
 test("una spec inválida no lanza", () => {
   eq(ThemeSpec.resolve(null, Themes.THEMES, Color).ok, false)
   eq(ThemeSpec.resolve({ apiVersion: 1, id: "x" }, Themes.THEMES, Color).ok, false)

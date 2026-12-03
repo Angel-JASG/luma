@@ -161,7 +161,8 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
 - **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
   funciones de color, los parts y los shaders están en
-  [`docs/theme-spec.md`](docs/theme-spec.md); `luma theme validate --all` los revisa.
+  [`docs/theme-spec.md`](docs/theme-spec.md); la guía práctica con ejemplos y un prompt para GPT
+  está en [`docs/theme-guide.md`](docs/theme-guide.md); `luma theme validate --all` los revisa.
   Para instalar uno: `luma theme import ~/ruta/al/tema` (carpeta o `theme.jsonc`). Valida el
   archivo, copia `assets/` y `shaders/` si vienen con la carpeta, y crea la tarjeta al volver a
   abrir Ajustes. `--force` reemplaza uno existente y deja el anterior en
@@ -232,6 +233,8 @@ vulnerabilidades, usa [`SECURITY.md`](SECURITY.md), no un issue público.
   dmenu y decisiones sobre lo que Luma todavía no cubre.
 - [`docs/theme-spec.md`](docs/theme-spec.md): formato JSONC de temas, funciones de color,
   parts, animaciones, shaders y validación.
+- [`docs/theme-guide.md`](docs/theme-guide.md): guía práctica, ejemplo completo y prompt
+  para generar temas con GPT.
 - [`docs/extensions.md`](docs/extensions.md): extensiones con permisos, `commands.jsonc`,
   host Node y ejemplo funcional.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): requisitos, verificación local y estilo.

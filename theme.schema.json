@@ -94,6 +94,18 @@
           "type": "number",
           "minimum": 0.8,
           "maximum": 2.5
+        },
+        "effect": {
+          "enum": [
+            "none",
+            "outline",
+            "raised",
+            "sunken"
+          ]
+        },
+        "effectColor": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
         }
       }
     },
@@ -125,6 +137,16 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 32
+        },
+        "fieldRadius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "fieldHeight": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 120
         }
       }
     },
@@ -166,6 +188,8 @@
                     "hairline",
                     "soft",
                     "double",
+                    "dashed",
+                    "dotted",
                     "none"
                   ]
                 },
@@ -238,6 +262,8 @@
                     "hairline",
                     "soft",
                     "double",
+                    "dashed",
+                    "dotted",
                     "none"
                   ]
                 }
@@ -287,6 +313,8 @@
                     "hairline",
                     "soft",
                     "double",
+                    "dashed",
+                    "dotted",
                     "none"
                   ]
                 }
@@ -336,6 +364,8 @@
                     "hairline",
                     "soft",
                     "double",
+                    "dashed",
+                    "dotted",
                     "none"
                   ]
                 }
@@ -385,6 +415,59 @@
                     "hairline",
                     "soft",
                     "double",
+                    "dashed",
+                    "dotted",
+                    "none"
+                  ]
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            }
+          }
+        },
+        "field": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "inset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 16
+                },
+                "style": {
+                  "enum": [
+                    "hairline",
+                    "soft",
+                    "double",
+                    "dashed",
+                    "dotted",
                     "none"
                   ]
                 }
@@ -413,6 +496,9 @@
             "scale",
             "fall",
             "shrink",
+            "pop",
+            "slide-left",
+            "slide-right",
             "none"
           ]
         },
@@ -423,6 +509,9 @@
             "scale",
             "fall",
             "shrink",
+            "pop",
+            "slide-left",
+            "slide-right",
             "none"
           ]
         },

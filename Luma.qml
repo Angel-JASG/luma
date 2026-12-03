@@ -141,6 +141,15 @@ Item {
     ? root.theme.typography.rowSize : Style.font.body
   readonly property int typeCaption: root.theme.typography && root.theme.typography.rowSize
     ? Math.max(9, root.theme.typography.rowSize - 2) : Style.font.caption
+  readonly property string textEffect: root.theme.typography && root.theme.typography.effect
+    ? String(root.theme.typography.effect) : "none"
+  readonly property color textEffectColor: root.theme.typography
+    && Themes.text(root.theme.typography.effectColor).length > 0
+    ? root.theme.typography.effectColor : "transparent"
+  readonly property color rowMuted: Themes.text(root.theme.rowMuted).length > 0
+    ? root.theme.rowMuted : Util.alpha(root.foreground, 0.4)
+  readonly property color selectedMuted: Themes.text(root.theme.selectedMuted).length > 0
+    ? root.theme.selectedMuted : Util.alpha(root.theme.selectedText || root.foreground, 0.4)
   readonly property bool previewAllowed: root.config.preview !== "off"
   readonly property bool focusLine: root.config.focusLine !== false
 
@@ -180,10 +189,19 @@ Item {
     root.mix(root.mix(root.canvas, root.foreground, root.theme.surfaceTint),
       "#000000", root.theme.surfaceDarken),
     root.blurEnabled ? root.theme.surfaceAlpha : root.theme.opaqueAlpha)
-  readonly property color fieldFill: Util.alpha(root.foreground, root.theme.fieldAlpha)
-  readonly property color fieldBorder: Util.alpha(root.foreground, root.theme.fieldBorderAlpha)
+  readonly property color fieldFill: Themes.text(root.theme.fieldBackground).length > 0
+    ? root.theme.fieldBackground : Util.alpha(root.foreground, root.theme.fieldAlpha)
+  readonly property color fieldBorder: Themes.text(root.theme.fieldBorder).length > 0
+    ? root.theme.fieldBorder : Util.alpha(root.foreground, root.theme.fieldBorderAlpha)
+  readonly property color fieldText: Themes.text(root.theme.fieldText).length > 0
+    ? root.theme.fieldText : root.foreground
+  readonly property color fieldMuted: Themes.text(root.theme.fieldMuted).length > 0
+    ? root.theme.fieldMuted : root.foreground
+  readonly property int fieldBorderWidth: root.theme.fieldBorderWidth !== undefined
+    ? Math.max(0, Math.round(root.theme.fieldBorderWidth)) : 1
   readonly property int cornerRadius: Math.max(Style.space(root.theme.radius), Style.cornerRadius)
-  readonly property int fieldRadius: Math.max(0, root.cornerRadius - Style.space(8))
+  readonly property int fieldRadius: root.theme.fieldRadius !== undefined
+    ? Math.max(0, Style.space(root.theme.fieldRadius)) : Math.max(0, root.cornerRadius - Style.space(8))
 
   // -------------------------------------------------------------- metrics
 
@@ -201,7 +219,8 @@ Item {
   // up and down the screen while you type.
   readonly property int cardTop: Math.round(root.screenHeight * 0.22)
   readonly property int rowHeight: Style.space(44)
-  readonly property int fieldHeight: Style.space(54)
+  readonly property int fieldHeight: root.theme.fieldHeight !== undefined
+    ? Math.max(0, Math.round(Style.space(root.theme.fieldHeight))) : Style.space(54)
   readonly property int maxRows: Math.max(7,
     Math.min(12, Math.floor(root.screenHeight * 0.52 / root.rowHeight)))
   readonly property int listGap: Style.space(6)
@@ -210,7 +229,8 @@ Item {
   readonly property bool widePreview: root.previewData.kind === "code" || root.previewData.kind === "text"
   readonly property int previewWidth: Style.space(root.widePreview ? 470 : 320)
   readonly property int columnGap: Style.space(12)
-  readonly property int actionHeight: root.listIntent ? 0 : root.rowHeight
+  readonly property int actionHeight: root.listIntent ? 0
+    : Math.max(root.rowHeight, root.typeRow + root.typeCaption + Style.space(22))
   readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
   readonly property bool listIntent: root.intent.kind === "apps"
     || root.intent.kind === "system" || root.intent.kind === "settings"
