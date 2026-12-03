@@ -15,7 +15,7 @@ const ROOT = path.resolve(__dirname, "..")
 const RUNNER = path.join(__dirname, "extension-runner.js")
 const HOME = process.env.HOME || ""
 const MAX_ROWS = 64
-const RUNNER_TIMEOUT = 6000
+const RUNNER_TIMEOUT = Number(process.env.LUMA_RUNNER_TIMEOUT) || 6000
 const PERMISSION_FLAG = process.allowedNodeEnvironmentFlags.has("--permission")
   ? "--permission" : "--experimental-permission"
 function findBwrap() {

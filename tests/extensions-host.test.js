@@ -26,7 +26,8 @@ function run(args, extra) {
   const env = Object.assign({
     HOME: HOME,
     XDG_CONFIG_HOME: CONFIG,
-    PATH: process.env.PATH
+    PATH: process.env.PATH,
+    LUMA_RUNNER_TIMEOUT: "15000"
   }, extra || {})
   const result = spawnSync(process.execPath, [HOST].concat(args), {
     env: env,
