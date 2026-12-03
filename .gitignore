@@ -1,0 +1,10 @@
+# Editores y sistema
+.DS_Store
+*.swp
+*.swo
+*~
+*.bak
+
+# Temporales locales
+/tmp/
+*.log
