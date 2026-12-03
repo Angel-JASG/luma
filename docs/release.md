@@ -1,13 +1,15 @@
 # Publicar una versión
 
 Luma no tiene CI ni runners. El release se hace en local, con el árbol limpio y la suite en
-verde. Este documento es la lista de comprobación; no ejecuta nada por sí solo.
+verde. El remoto canónico es `origin` (`git.alpyr.net`); GitHub es un espejo para quien llega
+desde allí. Este documento es la lista de comprobación; no ejecuta nada por sí solo.
 
 ## Antes de etiquetar
 
 ```bash
 ./scripts/check.sh
 git status --short
+git remote -v
 git log --oneline origin/main..main
 ```
 
@@ -42,7 +44,7 @@ Después, comprobar que la URL de instalación del README responde y que
 
 ## Espejo en GitHub (opcional)
 
-El remoto principal es `origin` (`git.alpyr.net`). Para un espejo:
+El remoto principal es `origin` (`git.alpyr.net`) y es el canónico. Para un espejo:
 
 ```bash
 git remote add github git@github.com:Angel-JASG/luma.git
@@ -50,8 +52,9 @@ git push github main
 git push github v0.1.0
 ```
 
-El espejo no cambia la URL de instalación de Omarchy. Si se publica en GitHub, actualizar los
-enlaces del README y de `CHANGELOG.md` en el mismo commit.
+El espejo no cambia la URL de instalación principal de Omarchy: la canónica es
+`git.alpyr.net`. Si se publica en GitHub, mantener las dos URLs en el README y no mover el
+desarrollo ni los tags fuera del canónico.
 
 ## Qué no se hace
 

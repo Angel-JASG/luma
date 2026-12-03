@@ -1,6 +1,16 @@
-# Luma
+<p align="center">
+  <picture>
+    <source srcset="assets/luma.svg" type="image/svg+xml">
+    <img src="assets/luma.png" width="128" alt="Luma">
+  </picture>
+</p>
 
-Minimalist universal command launcher for Omarchy.
+<h1 align="center">Luma</h1>
+
+<p align="center"><strong>Minimalist universal command launcher for Omarchy.</strong><br>
+Un lanzador, una caja de texto; lo que escribes decide qué pasa.</p>
+
+<p align="center"><strong>Omarchy plugin</strong> · MIT · 0.1.0</p>
 
 Luma es un plugin del shell de Omarchy: se abre con un atajo, ocupa el centro de la pantalla y
 tiene una sola caja de texto. Nada de dashboard. Lo que escribas decide qué pasa: aplicaciones,
@@ -51,10 +61,28 @@ Las extensiones y los comandos propios se documentan en
 del usuario. Toda ejecución va por argv separado; no hay `sh -c`, `eval` ni red para las
 extensiones.
 
+## Repositorios
+
+- **Canónico:** [git.alpyr.net/Angel-JASG/luma](https://git.alpyr.net/Angel-JASG/luma). Aquí
+  vive el desarrollo, los tags y el release.
+- **Espejo GitHub (opcional):** `github.com/Angel-JASG/luma`, para quien instala o sigue el
+  proyecto desde GitHub. Se sincroniza desde el canónico; si todavía no está publicado, el
+  canónico es el único remoto.
+
+El id del plugin (`angel-jasg.luma`) y la configuración no cambian según la URL desde la que
+instales.
+
 ## Instalación
 
+Elige una de las dos URLs:
+
 ```bash
+# canónico
 omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
+
+# espejo GitHub, si está publicado
+omarchy plugin add https://github.com/Angel-JASG/luma.git --enable
+
 ~/.config/omarchy/plugins/angel-jasg.luma/bin/luma install
 omarchy restart shell
 ```

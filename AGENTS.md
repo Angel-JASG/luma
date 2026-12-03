@@ -9,6 +9,7 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   launcher; las dos `PanelWindow` viven en `ui/`. Ronda las 2100 líneas: las hojas van a `ui/`
   y la lógica pura a `core/`, pero no lo dividas de golpe.
 - `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
+- `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512).
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`,
   `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`, `SettingsFeatures`,
   `SettingsProviders`, `SettingsAbout`, `SettingsAppearance`, `SettingsWindow`, `LauncherWindow`).
