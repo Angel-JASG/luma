@@ -27,7 +27,8 @@ semántico.
 ### Seguridad
 
 - Ejecución solo por argv separado; prohibido `sh -c`, `eval` y `Function`, salvo el escape `>`
-  que el usuario teclea y confirma en la preview.
+  que el usuario teclea y confirma en la preview, y las acciones del menú de Omarchy, que son
+  shell de su propio archivo y se ejecutan con `bash -lc`.
 - Texto de archivos, red e IPC con `Text.PlainText`.
 - Extensiones sin red, sin escritura en `$HOME` y sin bus de sesión; `process` monta `$HOME` en
   solo lectura.

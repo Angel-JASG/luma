@@ -43,7 +43,8 @@ runner que los descubra.
   Sigue el idioma del archivo que edites.
 - Nada de guiones largos en documentos nuevos.
 - Ejecución solo por argv separado. Prohibido `sh -c`, `eval` y `Function`, salvo el escape `>`
-  que el usuario teclea y confirma en la preview.
+  que el usuario teclea y confirma en la preview, y las acciones del menú de Omarchy, que son
+  shell de su propio archivo y se ejecutan con `bash -lc`.
 - Todo texto de archivos, red o IPC va con `textFormat: Text.PlainText`.
 - Las extensiones no tienen red: `bwrap --unshare-net --unshare-pid` es obligatorio.
 - No toques `~/.local/share/omarchy` ni la configuración del usuario sin backup y confirmación.

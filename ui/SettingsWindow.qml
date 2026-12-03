@@ -13,7 +13,7 @@ PanelWindow {
   visible: app.settingsOpen && !!app.targetScreen
   screen: app.targetScreen
   implicitWidth: Math.min(Style.space(1000), Math.round(app.screenWidth * 0.72))
-  implicitHeight: Math.min(Style.space(620), Math.round(app.screenHeight * 0.74))
+  implicitHeight: Math.min(Style.space(820), Math.round(app.screenHeight * 0.86))
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   anchors { top: true; left: true }
@@ -208,16 +208,28 @@ PanelWindow {
   }
 
   // Content
-  Item {
+  Flickable {
     id: settingsContent
     enabled: !settingsWindow.leaving
     x: Style.space(230)
     y: Style.space(64)
     width: settingsWindow.implicitWidth - x - Style.space(28)
     height: settingsWindow.implicitHeight - y - Style.space(28)
+    clip: true
+    interactive: contentHeight > height
+    boundsBehavior: Flickable.StopAtBounds
+    contentWidth: width
+    contentHeight: Math.max(appearancePane.height, featuresPane.height,
+      providersPane.height, aboutPane.height)
+
+    Connections {
+      target: app
+      function onSettingsSectionChanged() { settingsContent.contentY = 0 }
+    }
 
     // -------------------------------------------------- appearance
     SettingsAppearance {
+      id: appearancePane
       rowWidth: settingsContent.width
       active: app.settingsSection === 0
       cards: app.appearanceCards()
@@ -245,6 +257,7 @@ PanelWindow {
 
     // -------------------------------------------------- features
     SettingsFeatures {
+      id: featuresPane
       rowWidth: settingsContent.width
       active: app.settingsSection === 1
       features: app.featureList
@@ -260,6 +273,7 @@ PanelWindow {
 
     // -------------------------------------------------- providers
     SettingsProviders {
+      id: providersPane
       rowWidth: settingsContent.width
       active: app.settingsSection === 2
       browser: String(app.config.browser || "")
@@ -276,6 +290,7 @@ PanelWindow {
 
     // -------------------------------------------------- about
     SettingsAbout {
+      id: aboutPane
       rowWidth: settingsContent.width
       active: app.settingsSection === 3
       title: "Luma 0.1.0"

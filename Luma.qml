@@ -190,7 +190,8 @@ Item {
   readonly property int cardTop: Math.round(root.screenHeight * 0.22)
   readonly property int rowHeight: Style.space(44)
   readonly property int fieldHeight: Style.space(54)
-  readonly property int maxRows: 7
+  readonly property int maxRows: Math.max(7,
+    Math.min(12, Math.floor(root.screenHeight * 0.52 / root.rowHeight)))
   readonly property int listGap: Style.space(6)
   readonly property bool twoPane: root.previewAllowed && root.hasQuery
     && root.intent.kind === "apps" && root.previewData.mode === "file"
@@ -966,9 +967,11 @@ Item {
       }
 
       if (row.action) {
-        // Omarchy's own action string, dispatched the same way a keybinding
-        // would. It comes from Omarchy's menu file, never from user input.
-        Quickshell.execDetached(["hyprctl", "dispatch", "exec", String(row.action)])
+        // Omarchy's menu actions are shell snippets from its own definition
+        // (never user input). This Hyprland uses Lua dispatch, so calling
+        // `hyprctl dispatch exec` no longer works; run them the same way
+        // Omarchy's own menu does.
+        Quickshell.execDetached(["bash", "-lc", String(row.action)])
         root.finishClose()
         return
       }

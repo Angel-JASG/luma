@@ -41,8 +41,10 @@ que ves. Si el fallo afecta a datos del usuario, no adjuntes esos datos: describ
 
 ## Prácticas del proyecto
 
-- Ejecución por argv separado; nunca `sh -c`, `eval` ni `Function`. La única excepción es el
-  escape `>`: el comando lo teclea el usuario, se muestra en la preview y corre en una terminal.
+- Ejecución por argv separado; nunca `sh -c`, `eval` ni `Function`. Hay dos excepciones
+  deliberadas: el escape `>`, que el usuario teclea y confirma en la preview, y las acciones
+  del menú de Omarchy, que son fragmentos de shell de su propio archivo y se ejecutan con
+  `bash -lc`, igual que su menú.
 - Texto de archivos, red e IPC con `Text.PlainText`.
 - Preview de solo lectura, tope de 64 KB y sin ejecutar el archivo.
 - Extensiones con `node --permission` y `bwrap --unshare-net --unshare-pid`; sin `bwrap` no se
