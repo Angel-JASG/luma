@@ -439,7 +439,7 @@ Item {
     root.dmenuSelectionPath = ""
     root.dmenuDonePath = ""
     root.dmenuSaved = []
-    if (input.text.length > 0) input.text = ""
+    panel.clearInput()
 
     if (payload.mode === "select" || payload.mode === "input") {
       if (!root.beginDmenu(payload)) {
@@ -472,8 +472,8 @@ Item {
       root.greetProgress = 1
     }
     Qt.callLater(function() {
-      if (input) input.forceActiveFocus()
-      glass.replay()
+      panel.focusInput()
+      panel.replayGlass()
     })
   }
 
@@ -507,7 +507,7 @@ Item {
     revealTimer.stop()
     root.cancelFileSearch()
     root.revealBurst = false
-    if (glass) glass.stop()
+    panel.stopGlass()
     root.menuStack = []
     root.menuNavigating = false
     root.settingsOpen = false
@@ -524,7 +524,7 @@ Item {
     root.dmenuSelectionPath = ""
     root.dmenuDonePath = ""
     root.query = ""
-    if (input.text.length > 0) input.text = ""
+    panel.clearInput()
 
     // Release what the preview was holding: 220 lines of highlighted text, the
     // decoded thumbnail and the image source. keepLoaded keeps the tree, not
@@ -543,7 +543,7 @@ Item {
     var value = String(next === undefined || next === null ? "" : next)
     if (value === root.query) return
     root.query = value
-    if (input.text !== value) input.text = value
+    panel.setInputText(value)
     root.selectedIndex = 0
     root.refreshRows()
   }
@@ -1302,13 +1302,13 @@ Item {
     // The settings window is a window of its own: the launcher must not stay
     // behind it. The host keeps the plugin alive either way.
     root.launcherHidden = true
-    if (glass) glass.stop()
+    panel.stopGlass()
     root.closing = false
     root.revealBurst = false
     root.settingsOpen = true
     root.launcherHidden = true
     root.query = ""
-    if (input.text.length > 0) input.text = ""
+    panel.clearInput()
     root.intent = { kind: "settings", query: "" }
     root.appRows = []
     root.fileRows = []
@@ -1877,7 +1877,7 @@ Item {
     interval: 400
     repeat: true
     running: root.opened && !root.closing
-    onTriggered: if (input && !input.activeFocus) input.forceActiveFocus()
+    onTriggered: panel.focusInput()
   }
 
   Process {
@@ -2100,613 +2100,8 @@ Item {
     app: root
   }
 
-  PanelWindow {
+  LauncherWindow {
     id: panel
-
-    // Card-sized surface: Hyprland blurs what is behind this window and nothing
-    // else, so the desktop keeps its own focus.
-    implicitWidth: Math.round(root.cardWidth + root.windowPad * 2)
-    implicitHeight: Math.round(root.cardHeight + root.windowPad * 2)
-    screen: root.targetScreen
-    visible: root.opened && !root.launcherHidden && !!root.targetScreen
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; left: true }
-    margins {
-      top: Math.max(0, root.cardTop - root.windowPad)
-      left: Math.max(0, Math.round((root.screenWidth - panel.implicitWidth) / 2))
-    }
-
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "luma"
-
-    property bool revealed: false
-
-    onVisibleChanged: {
-      revealed = false
-      if (visible) Qt.callLater(function() { panel.revealed = true })
-    }
-
-    BorderSurface {
-      id: card
-      width: root.cardWidth
-      height: root.cardHeight
-      radius: root.cornerRadius
-      color: "transparent"
-      borderSpec: Border.none()
-      anchors.horizontalCenter: parent.horizontalCenter
-      enabled: !root.closing
-      readonly property bool shown: panel.revealed && !root.closing
-      readonly property bool framed: root.motionStyle === "rise" || root.motionStyle === "fall"
-      y: root.windowPad + (shown || !framed ? 0 : Style.space(10))
-      opacity: shown ? 1 : 0
-      scale: shown || root.motionStyle !== "scale" && root.motionStyle !== "shrink" ? 1 : 0.96
-      transformOrigin: Item.Center
-
-      // Always enabled: disabling a Behavior in flight snaps the property. The
-      // values themselves do not move unless the style uses them.
-      Behavior on opacity {
-        NumberAnimation { duration: root.cardMs; easing.type: Easing.OutCubic }
-      }
-      Behavior on scale {
-        NumberAnimation { duration: root.cardMs; easing.type: Easing.OutCubic }
-      }
-      Behavior on y {
-        NumberAnimation { duration: root.cardMs; easing.type: Easing.OutCubic }
-      }
-
-      GlassSurface {
-        id: glass
-        anchors.fill: parent
-        radius: root.cornerRadius
-        tint: root.surfaceColor
-        highlight: root.foreground
-        accent: root.accent
-        borderColor: root.theme.panelBorder || root.foreground
-        rimColor: Themes.text(root.theme.rimTint).length > 0 ? root.theme.rimTint : root.accent
-        stripe: Themes.text(root.theme.stripeTint).length > 0 ? root.theme.stripeTint : "transparent"
-        rimVisible: root.theme.glow || root.theme.sheen
-          || Themes.text(root.theme.rimTint).length > 0
-        volumeAlpha: root.theme.volumeAlpha
-        borderAlpha: root.theme.borderAlpha
-        borderStyle: String(root.theme.borderStyle || "hairline")
-        specularAlpha: root.theme.specularAlpha
-        bevelAlpha: root.theme.innerBevelAlpha
-        glow: root.theme.glow && root.opened && !root.closing
-        glowMs: root.theme.glowMs
-        borderWidth: Math.max(1, Style.space(root.theme.borderWidth))
-        borderInset: root.theme.borderInset || 0
-        sheen: root.theme.sheen && root.opened && !root.closing && !root.hasQuery
-      }
-
-      Item {
-        id: body
-        anchors.fill: parent
-        anchors.margins: root.padding
-
-        readonly property int leftWidth: root.listWidth
-
-        Rectangle {
-          id: field
-          anchors.top: parent.top
-          anchors.left: parent.left
-          width: body.leftWidth
-          height: root.fieldHeight
-          radius: root.fieldRadius
-          color: root.fieldFill
-          border.width: 1
-          border.color: root.fieldBorder
-        }
-
-        // Writing line: on a dark card the input's own edge disappears, so a
-        // thin accent rule under the text says where the caret is. It can be
-        // turned off in Ajustes.
-        Rectangle {
-          id: focusRule
-          visible: root.focusLine
-          anchors.bottom: field.bottom
-          anchors.bottomMargin: Style.space(7)
-          anchors.horizontalCenter: field.horizontalCenter
-          width: Math.max(0, field.width - Style.space(30))
-          height: Math.max(1, Style.space(1))
-          radius: height / 2
-          color: root.accent
-          opacity: input.activeFocus ? 0.55 : 0.18
-          Behavior on opacity { NumberAnimation { duration: root.motion(140) } }
-        }
-
-        FilterInput {
-          id: input
-          anchors.fill: field
-          leftPadding: Style.space(15)
-          rightPadding: Style.space(15)
-          color: root.foreground
-          selectionColor: Util.alpha(root.accent, 0.35)
-          selectedTextColor: root.foreground
-          font.family: Style.font.menuFamily
-          font.pixelSize: root.typeHeading
-          verticalAlignment: TextInput.AlignVCenter
-          keyHandler: keyHandler
-          onTextEdited: root.setQuery(text)
-        }
-
-        // The greeting lives here: it is the field's placeholder, revealed
-        // character by character when the launcher opens.
-        RevealText {
-          id: placeholder
-          anchors.left: field.left
-          anchors.leftMargin: input.leftPadding
-          anchors.verticalCenter: field.verticalCenter
-          width: input.width - input.leftPadding - input.rightPadding
-          clip: true
-          text: root.greetingText
-          fontFamily: Style.font.menuFamily
-          pixelSize: input.font.pixelSize
-          color: root.foreground
-          progress: root.greetProgress
-          step: root.greetStep
-          opacity: (root.greeted && !root.hasQuery && panel.revealed) ? 0.88 : 0
-          visible: opacity > 0.01
-
-          Behavior on opacity {
-            NumberAnimation { duration: Style.duration(root.hasQuery ? 110 : 180); easing.type: Easing.OutCubic }
-          }
-        }
-
-        // FilterInput forwards every key it does not type here, so Escape,
-        // arrows and Enter stay out of the text.
-        Item {
-          id: keyHandler
-          anchors.fill: parent
-
-          Keys.onPressed: function(event) {
-            if (event.key === Qt.Key_Escape) {
-              if (root.dmenuActive) {
-                root.dmenuFinish(null)
-                event.accepted = true
-                return
-              }
-              if (root.menuStack.length > 1) {
-                root.menuStack = root.menuStack.slice(0, root.menuStack.length - 1)
-                if (root.menuStack.length <= 1) {
-                  root.menuStack = []
-                  root.menuNavigating = false
-                  root.rows = []
-                  root.intent = { kind: "apps", query: "" }
-                } else {
-                  root.rows = root.menuRows(root.menuStack)
-                }
-                root.selectedIndex = 0
-              } else if (root.settingsOpen && !root.hasQuery) root.closeSettings()
-              else if (root.hasQuery) root.setQuery("")
-              else root.close()
-              event.accepted = true
-            } else if (event.key === Qt.Key_Up) {
-              root.moveSelection(-1)
-              event.accepted = true
-            } else if (event.key === Qt.Key_Down) {
-              root.moveSelection(1)
-              event.accepted = true
-            } else if (event.key === Qt.Key_PageUp) {
-              root.moveSelection(-5)
-              event.accepted = true
-            } else if (event.key === Qt.Key_PageDown) {
-              root.moveSelection(5)
-              event.accepted = true
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              if (root.dmenuActive) root.execute()
-              else if (event.modifiers & Qt.ShiftModifier) root.copySelectedPath()
-              else root.execute()
-              event.accepted = true
-            }
-          }
-        }
-
-        ActionPreview {
-          id: preview
-          anchors.top: field.bottom
-          anchors.topMargin: root.listGap
-          anchors.left: parent.left
-          width: body.leftWidth
-          height: root.actionHeight
-          visible: height > 0
-          selected: !root.listIntent
-          glyph: root.previewGlyph()
-          iconSource: root.previewIconSource
-          valueIcon: root.previewValueIcon()
-          title: root.previewTitle()
-          subtitle: root.previewSubtitle()
-          value: root.previewValue()
-          state: root.previewState()
-          foreground: root.foreground
-          accent: root.accent
-          rowHeight: root.rowHeight
-          selectedText: root.theme.selectedText || (String(root.theme.rowText) === "accent" ? root.accent : root.foreground)
-          selectedBackground: root.theme.selectedBackground || "transparent"
-          selectedBorder: root.theme.selectedBorder || "transparent"
-          bodySize: root.typeRow
-          captionSize: root.typeCaption
-          rowAlpha: root.theme.rowAlpha
-          rowBorderAlpha: root.theme.rowBorderAlpha
-          rowRadius: root.theme.rowRadius
-        }
-
-        ResultList {
-          id: list
-          anchors.top: root.actionHeight > 0 ? preview.bottom : field.bottom
-          anchors.topMargin: root.listGap
-          anchors.left: parent.left
-          width: body.leftWidth
-          height: root.listHeight
-          visible: height > 0
-          opacity: root.hasQuery ? 1 : 0
-          rows: root.rows
-          selectedIndex: root.selectedIndex
-          rowHeight: root.rowHeight
-          maxRows: root.maxRows
-          emptyText: root.emptyLabel()
-          foreground: root.foreground
-          accent: root.accent
-          selectedText: root.theme.selectedText || (String(root.theme.rowText) === "accent" ? root.accent : root.foreground)
-          rowBackground: root.theme.rowBackground || "transparent"
-          rowBorder: root.theme.rowBorder || "transparent"
-          selectedBackground: root.theme.selectedBackground || "transparent"
-          selectedBorder: root.theme.selectedBorder || "transparent"
-          bodySize: root.typeRow
-          captionSize: root.typeCaption
-          selectionMs: root.motion(root.theme.selectionMs)
-          rowAlpha: root.theme.rowAlpha
-          rowRadius: root.theme.rowRadius
-          rowBorderAlpha: root.theme.rowBorderAlpha
-          revealBurst: root.revealBurst
-          staggerMs: root.motion(root.theme.rowStaggerMs)
-          animations: root.config.animations !== false
-          Behavior on opacity {
-            NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
-          }
-          onActivated: function(index) { root.activate(index) }
-          onHovered: function(index) { root.selectIndex(index) }
-        }
-
-        Rectangle {
-          id: divider
-          visible: root.twoPane
-          x: body.leftWidth + root.columnGap / 2
-          y: 0
-          width: 1
-          height: body.height
-          color: Util.alpha(root.foreground, 0.10)
-        }
-
-        // Preview column. Written inline on purpose: a separate QML component
-        // here painted nothing inside the shell, and this keeps the bindings
-        // free of that indirection.
-        Item {
-          id: previewPane
-          z: 5
-          visible: root.twoPane
-          x: body.leftWidth + root.columnGap
-          y: 0
-          width: root.previewWidth
-          height: body.height
-
-          readonly property string mode: String(root.previewData.mode || "empty")
-          readonly property string kind: String(root.previewData.kind || "other")
-          readonly property string filePath: String(root.previewData.path || "")
-
-          Rectangle {
-            anchors.fill: parent
-            radius: root.theme.rowRadius
-            color: root.theme.previewBackground || "transparent"
-            border.width: root.theme.previewBorder ? 1 : 0
-            border.color: root.theme.previewBorder || "transparent"
-          }
-
-          function metaRows() {
-            var rows = []
-            var meta = root.previewData.meta || ({})
-            if (root.previewData.size) rows.push({ label: strings.t("preview.size"), value: String(root.previewData.size) })
-            if (meta.dimensions) rows.push({ label: strings.t("preview.dimensions"), value: String(meta.dimensions) })
-            if (meta.duration) rows.push({ label: strings.t("preview.duration"), value: String(meta.duration) })
-            if (meta.pages) rows.push({ label: strings.t("preview.pages"), value: String(meta.pages) })
-            if (root.previewData.lines) rows.push({ label: strings.t("preview.lines"), value: String(root.previewData.lines) })
-            if (previewPane.filePath.length > 0) {
-              var slash = previewPane.filePath.lastIndexOf("/")
-              rows.push({ label: strings.t("preview.folder"), value: slash > 0 ? previewPane.filePath.slice(0, slash) : previewPane.filePath })
-            }
-            return rows
-          }
-
-          Row {
-            id: previewHeader
-            x: 0
-            y: 0
-            width: previewPane.width
-            spacing: Style.space(10)
-
-            Text {
-              id: previewGlyph
-              textFormat: Text.PlainText
-              text: root.fileGlyph(previewPane.kind)
-              color: root.accent
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.title
-              anchors.verticalCenter: parent.verticalCenter
-            }
-
-            Column {
-              width: Math.max(0, previewPane.width - previewGlyph.width - Style.space(10))
-              spacing: 1
-
-              Text {
-                textFormat: Text.PlainText
-                text: String(root.previewData.title || "")
-                color: root.foreground
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.body
-                elide: Text.ElideMiddle
-                width: parent.width
-              }
-
-              Text {
-                textFormat: Text.PlainText
-                text: String(root.previewData.subtitle || "")
-                color: root.accent
-                opacity: 0.7
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.caption
-                elide: Text.ElideRight
-                width: parent.width
-              }
-            }
-          }
-
-          Item {
-            id: previewBody
-            x: 0
-            y: previewHeader.height + Style.space(8)
-            width: previewPane.width
-            height: Math.max(0, previewPane.height - y)
-
-            Image {
-              x: 0
-              y: 0
-              width: previewBody.width
-              height: previewBody.height
-              visible: previewPane.mode === "app" || (previewPane.mode === "file" && previewPane.kind === "image")
-              source: previewPane.mode === "app"
-                ? String(root.previewData.icon || "")
-                : (previewPane.kind === "image" ? "file://" + previewPane.filePath : "")
-              sourceSize.width: Math.round(width * 2)
-              sourceSize.height: Math.round(height * 2)
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
-              cache: false
-            }
-
-            Text {
-              x: 0
-              y: previewBody.height - height
-              width: previewBody.width - Style.space(10)
-              visible: previewPane.mode === "file" && previewPane.kind === "image"
-              textFormat: Text.PlainText
-              text: {
-                var bits = []
-                if (root.previewData.size) bits.push(String(root.previewData.size))
-                var meta = root.previewData.meta || ({})
-                if (meta.dimensions) bits.push(String(meta.dimensions))
-                return bits.join("  ·  ")
-              }
-              color: root.foreground
-              opacity: 0.5
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.caption
-              elide: Text.ElideRight
-            }
-
-            Flickable {
-              id: codeView
-              x: 0
-              y: 0
-              width: previewBody.width
-              height: previewBody.height
-              visible: previewPane.mode === "file"
-                && (previewPane.kind === "code" || previewPane.kind === "text")
-              clip: true
-              contentWidth: previewBody.width
-              contentHeight: previewText.height
-              boundsBehavior: Flickable.StopAtBounds
-              interactive: false
-
-              readonly property string source: String(root.previewData.text || "")
-              readonly property int lineCount: source.length === 0 ? 0 : source.split("\n").length
-              readonly property real gutter: Style.space(26)
-
-              Text {
-                id: lineNumbers
-                x: 0
-                y: 0
-                width: codeView.gutter
-                textFormat: Text.PlainText
-                text: {
-                  var lines = []
-                  for (var i = 1; i <= Math.min(codeView.lineCount, 400); i++) lines.push(i)
-                  return lines.join("\n")
-                }
-                color: root.foreground
-                opacity: 0.22
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.bodySmall
-                lineHeight: 1.2
-                horizontalAlignment: Text.AlignRight
-              }
-
-              Text {
-                id: previewText
-                x: codeView.gutter + Style.space(8)
-                y: 0
-                width: Math.max(previewBody.width - x, implicitWidth)
-                textFormat: Text.RichText
-                text: root.previewData.html ? String(root.previewData.html) : codeView.source
-                color: root.foreground
-                opacity: 0.9
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.bodySmall
-                lineHeight: 1.2
-                wrapMode: Text.NoWrap
-              }
-            }
-
-            Rectangle {
-              id: videoFrame
-              x: 0
-              y: 0
-              width: previewBody.width
-              height: previewBody.height - Style.space(42)
-              radius: Style.space(10)
-              color: Util.alpha("#000000", 0.25)
-              border.width: 1
-              border.color: Util.alpha(root.foreground, 0.12)
-              clip: true
-              visible: previewPane.mode === "file" && previewPane.kind === "video"
-
-              Image {
-                anchors.fill: parent
-                anchors.margins: 1
-                source: root.previewData.thumb ? String(root.previewData.thumb) : ""
-                sourceSize.width: Math.round(width * 2)
-                sourceSize.height: Math.round(height * 2)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: false
-              }
-
-              Text {
-                x: parent.width - width - Style.space(8)
-                y: Style.space(6)
-                textFormat: Text.PlainText
-                text: (root.previewData.meta && root.previewData.meta.duration)
-                  ? String(root.previewData.meta.duration) : ""
-                color: "#ffffff"
-                opacity: 0.85
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.caption
-              }
-            }
-
-            Text {
-              x: 0
-              y: (previewBody.height - Style.space(42)) / 2 - height / 2
-              width: previewBody.width
-              visible: previewPane.mode === "file" && previewPane.kind === "video"
-                && !root.previewData.thumb
-              textFormat: Text.PlainText
-              text: "▶"
-              color: root.accent
-              opacity: 0.45
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.display
-              horizontalAlignment: Text.AlignHCenter
-            }
-
-            Text {
-              x: 0
-              y: previewBody.height - height - Style.space(18)
-              width: previewBody.width - Style.space(10)
-              visible: previewPane.mode === "file"
-                && (previewPane.kind === "video" || previewPane.kind === "audio")
-              textFormat: Text.PlainText
-              text: {
-                var bits = []
-                if (root.previewData.size) bits.push(String(root.previewData.size))
-                var mediaMeta = root.previewData.meta || ({})
-                if (mediaMeta.dimensions) bits.push(String(mediaMeta.dimensions))
-                if (mediaMeta.duration) bits.push(String(mediaMeta.duration))
-                return bits.join("  ·  ")
-              }
-              color: root.foreground
-              opacity: 0.5
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.caption
-              elide: Text.ElideRight
-            }
-
-            Text {
-              x: 0
-              y: previewBody.height - height
-              width: previewBody.width - Style.space(10)
-              visible: previewPane.mode === "file" && previewPane.kind === "audio"
-              textFormat: Text.PlainText
-              text: "♪  " + String(root.previewData.title || "")
-              color: root.accent
-              opacity: 0.8
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.body
-              elide: Text.ElideRight
-            }
-
-            Text {
-              x: 0
-              y: previewBody.height - height
-              width: previewBody.width - Style.space(10)
-              visible: previewPane.mode === "file"
-                && (previewPane.kind === "video" || previewPane.kind === "audio")
-              textFormat: Text.PlainText
-              text: strings.t("preview.mediaKeys")
-              color: root.foreground
-              opacity: 0.4
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.caption
-              elide: Text.ElideRight
-            }
-
-            Column {
-              x: 0
-              y: 0
-              width: previewBody.width
-              spacing: Style.space(5)
-              visible: previewPane.mode === "file"
-                && previewPane.kind !== "image"
-                && previewPane.kind !== "code"
-                && previewPane.kind !== "text"
-                && previewPane.kind !== "video"
-                && previewPane.kind !== "audio"
-
-              Repeater {
-                model: previewPane.metaRows()
-
-                delegate: Row {
-                  required property var modelData
-                  width: previewBody.width
-                  spacing: Style.space(8)
-
-                  Text {
-                    textFormat: Text.PlainText
-                    text: String(modelData.label || "")
-                    color: root.foreground
-                    opacity: 0.4
-                    font.family: Style.font.menuFamily
-                    font.pixelSize: Style.font.caption
-                    width: Style.space(78)
-                  }
-
-                  Text {
-                    textFormat: Text.PlainText
-                    text: String(modelData.value || "")
-                    color: root.foreground
-                    opacity: 0.8
-                    font.family: Style.font.menuFamily
-                    font.pixelSize: Style.font.caption
-                    elide: Text.ElideMiddle
-                    width: previewBody.width - Style.space(86)
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+    app: root
   }
 }

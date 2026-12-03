@@ -5,13 +5,13 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 
 ## Mapa
 
-- `Luma.qml`: entrada `menu`/`overlay`. Contiene el launcher **y** la ventana de Ajustes
-  (segundo `WlrLayershell`, namespace `luma-settings`). Ronda las 3100 líneas: las hojas van
-  a `ui/` y la lógica pura a `core/`, pero no lo dividas de golpe.
+- `Luma.qml`: entrada `menu`/`overlay`. Contiene el estado, los procesos y las funciones del
+  launcher; las dos `PanelWindow` viven en `ui/`. Ronda las 2100 líneas: las hojas van a `ui/`
+  y la lógica pura a `core/`, pero no lo dividas de golpe.
 - `Widget.qml`: entrada `bar-widget`; sólo pide al shell que haga toggle.
 - `ui/`: presentación pura (`GlassSurface`, `ResultList`, `ActionPreview`, `RevealText`,
   `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`, `SettingsFeatures`,
-  `SettingsProviders`, `SettingsAbout`, `SettingsAppearance`, `SettingsWindow`).
+  `SettingsProviders`, `SettingsAbout`, `SettingsAppearance`, `SettingsWindow`, `LauncherWindow`).
 - `core/*.js`: lógica pura, sin QML. Es lo único testeable fuera del shell.
 - `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no compila.
   También implementa `select`/`input`, `install`/`uninstall`/`rollback` y los shims
