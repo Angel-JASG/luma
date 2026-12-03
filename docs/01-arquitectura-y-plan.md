@@ -1,4 +1,4 @@
-# Fase 0 — Arquitectura y plan de Luma
+# Fase 0: Arquitectura y plan de Luma
 
 > Este documento **propone**; no se ha escrito código de producción todavía.
 > Complementa a [`00-investigacion.md`](00-investigacion.md), que contiene los hechos y fuentes.
@@ -241,14 +241,14 @@ ritmo), sin copiar identidad de marca.
 | `wl-clipboard` 2.3 | instalada | Copiar | Acción oculta |
 | `curl` | instalada | Divisas | Sólo caché |
 | `node` 26 | instalada | Sólo tests (no runtime) | No se puede verificar |
-| Quickshell 0.3.2 · Qt 6.12 | del sistema | UI | — |
+| Quickshell 0.3.2 · Qt 6.12 | del sistema | UI | - |
 
 Ninguna dependencia nueva de runtime. No se añade parser matemático de terceros (se escribe y
 se prueba), ni librería de divisas, ni framework de i18n.
 
 ## 12. Plan por fases
 
-**Fase 1 — Esqueleto, ventana, animaciones, saludo, apps.**
+**Fase 1: Esqueleto, ventana, animaciones, saludo, apps.**
 Tareas: manifest válido, overlay con namespace `luma`, saludo por hora/idioma, input, borde
 animado, movimiento reducido, `appLibrary` conectado, `bin/luma` toggle, bar-widget mínimo.
 Aceptación: `omarchy plugin validate .` pasa; `omarchy-shell shell toggle angel-jasg.luma` abre y
@@ -256,7 +256,7 @@ cierra; `journalctl --user -t omarchy-shell` sin errores QML; escribir filtra ap
 `omarchy toggle animations off` deja todo estático.
 Pruebas: carga real + inspección de journal.
 
-**Fase 2 — Intent router, calc, currency.** *Hecho:* `core/IntentRouter.js`, `core/Calc.js`,
+**Fase 2: Intent router, calc, currency.** *Hecho:* `core/IntentRouter.js`, `core/Calc.js`,
 `core/Currency.js`, preview de acción y ejecución (copiar resultado, abrir URL). Divisas con
 Frankfurter (BCE), caché wrapper en `~/.cache/luma`, fecha de tasa visible, degradación a
 "Consultando…/Sin conexión". *Pendiente:* alias de monedas por nombre, historial de
@@ -265,36 +265,36 @@ Aceptación: los invariantes de §3 pasan como tests node; `mod`, `%`, `^`, `sqr
 errores; divisas con caché, fecha visible, sin red muestra última tasa con su fecha.
 Pruebas: `node tests/run-all.sh`.
 
-**Fase 3 — Web + Command Preview.** *Hecho:* `!b !g !bi !ddg !n`, preview con proveedor,
+**Fase 3: Web + Command Preview.** *Hecho:* `!b !g !bi !ddg !n`, preview con proveedor,
 consulta y navegador predeterminado real (`xdg-settings`); el agente reconoce `%o %c %x %p %ai`
 y muestra sesión, directorio y si el binario existe (`which`). *Pendiente:* ventana privada real,
 que es cosa de cada navegador.
 Aceptación: `!b`, `!g`, `!bi`, `!ddg`, `!n`; preview completa; buscador y navegador configurables;
 `!n` no escribe historial.
 
-**Fase 4 — Archivos + previews.** *Hecho:* panel sólo para archivos (las apps no lo abren); búsqueda con `fd` (argv saneado, `--fixed-strings`,
+**Fase 4: Archivos + previews.** *Hecho:* panel sólo para archivos (las apps no lo abren); búsqueda con `fd` (argv saneado, `--fixed-strings`,
 exclusiones), ranking con acentos y multi-término, resultados junto a las apps, panel de preview
 con imagen, código con **resaltado de sintaxis** (`core/Highlight.js`, HTML escapado) y números
 de línea, PDF (páginas), vídeo con miniatura (`ffmpeg`, cacheada) y metadatos, audio con
 metadatos; Enter abre, Shift+Enter copia la ruta. *Descartado a propósito:* reproducir vídeo
-dentro del launcher — QtMultimedia pintaba fuera de la superficie; se delega al reproductor del
+dentro del launcher: QtMultimedia pintaba fuera de la superficie; se delega al reproductor del
 usuario. *Pendiente:* revelar carpeta, terminal aquí y scroll del preview.
 
 Aceptación: búsqueda multi-término, filtros, orden, límites; previews de imagen/código/texto/PDF
 con topes y cancelación; abrir, revelar, copiar ruta, terminal aquí.
 
-**Fase 5 — Agentes IA.**
+**Fase 5: Agentes IA.**
 Aceptación: detección real por `command -v` + agent default de Omarchy; `%o` no arranca nada sin
 confirmar; nunca hereda `sudo`; la preview muestra comando y directorio.
 
-**Fase 6 — Sistema/Omarchy.**
+**Fase 6: Sistema/Omarchy.**
 Aceptación: allowlist de acciones; bloqueo, suspensión, tema, audio, wifi, bluetooth reutilizando
 `omarchy`; cambios sensibles muestran diff antes.
 
-**Fase 7 — Quicklinks y productividad (opcional).**
+**Fase 7: Quicklinks y productividad (opcional).**
 Aceptación: URLs, carpetas, proyectos, apps; sin clipboard/snippets hasta que haya demanda.
 
-**Fase 8 — Endurecimiento.**
+**Fase 8: Endurecimiento.**
 Auditoría de `Text.PlainText`, argv, límites, symlinks; medición honesta de tiempos; documentación
 de usuario e instalación; publicación.
 

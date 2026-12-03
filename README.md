@@ -7,10 +7,10 @@ tiene una sola caja de texto. Nada de dashboard. Lo que escribas decide qué pas
 archivos, matemáticas, divisas, búsqueda web, agentes o ajustes del sistema, con una preview de
 lo que hará Enter antes de hacerlo.
 
-Estado: **fase 4 parcial**. Funcionan la ventana de vidrio, el saludo como placeholder, la
-búsqueda de aplicaciones y archivos con preview de contenido, la calculadora, el conversor de
-divisas (tasas del BCE, con fecha y caché) y la búsqueda web con prefijos. Agentes y control de
-Omarchy llegan en las siguientes fases (ver `docs/01-arquitectura-y-plan.md`).
+Estado: **0.1.0, usable a diario**. Funcionan el launcher, archivos con preview, calculadora,
+divisas, unidades, hora, búsqueda web, agentes, QR/color/captura, el menú de Omarchy, el
+protocolo dmenu, temas JSONC, extensiones con permisos y comandos propios. No hay CI: la
+verificación es local y está descrita en [Contribuir](#contribuir).
 
 ## Qué entiende
 
@@ -29,6 +29,8 @@ Omarchy llegan en las siguientes fases (ver `docs/01-arquitectura-y-plan.md`).
 | `qr https://alpyr.net` | Genera el QR y lo abre |
 | `color` | Toma un color de la pantalla y copia el HEX |
 | `captura` | Captura de pantalla al portapapeles |
+| tu keyword de `commands.jsonc` | Ejecuta ese argv, sin shell |
+| cualquier texto | Consulta las extensiones instaladas, si hay |
 
 En los archivos: **Enter** abre, **Shift+Enter** copia la ruta. Los previews son de sólo lectura:
 imagen con tamaño y dimensiones, código con **resaltado y números de línea**, PDF con páginas,
@@ -43,6 +45,12 @@ implementan el mismo contrato. Los shims están en `bin/`; `luma install` los co
 shims caen al binario original de Omarchy. La tabla completa está en
 [`docs/parity.md`](docs/parity.md).
 
+Las extensiones y los comandos propios se documentan en
+[`docs/extensions.md`](docs/extensions.md): extensiones en un proceso Node aparte con
+`bwrap --unshare-net --unshare-pid`, permisos `files`/`process`, y `commands.jsonc` para argv
+del usuario. Toda ejecución va por argv separado; no hay `sh -c`, `eval` ni red para las
+extensiones.
+
 ## Instalación
 
 ```bash
@@ -54,8 +62,8 @@ omarchy restart shell
 `luma install` copia el CLI, `luma-toggle` y los shims a `~/.local/bin`, y toma SUPER + SPACE
 con un bloque reversible en `~/.config/hypr/bindings.lua`. El overlay no se mantiene cargado
 (`keepLoaded: false`); se instancia al primer toggle. El icono de la barra es un widget aparte
-y se puede quitar. El atajo llama a `$HOME/.local/bin/luma-toggle`, así que `~/.local/bin` debe
-estar en `PATH`.
+y se puede quitar. El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
+`~/.local/bin` debe estar en `PATH` para `luma` y para los shims.
 
 ```bash
 luma rollback    # restaura config, keybind y archivos; conserva el estado
@@ -95,8 +103,8 @@ install` copia archivos a `~/.local/bin` con backup y hash previo.
 `luma doctor` muestra el estado del plugin y qué binarios encuentra. Los marcados como
 `core` (`omarchy-shell`, `timeout`, `stat`, `head`, `xdg-open`) hacen falta para el uso
 diario; el resto habilita una función concreta (`fd` archivos, `bwrap` extensiones, `node`
-temas, `curl` divisas). `luma doctor --json` devuelve la misma tabla como objeto para
-scripts y tests.
+temas, `curl` divisas). `luma doctor --json` devuelve `{tools, missing, ok}` para scripts y
+tests.
 
 ## Configuración
 
@@ -113,7 +121,7 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
 }
 ```
 
-- **theme**: ocho materiales con el mismo árbol de QML — `glass` (vidrio translúcido,
+- **theme**: ocho materiales con el mismo árbol de QML: `glass` (vidrio translúcido,
   especular y respiración del acento), `graphite` (negro sólido, sin efectos), `linear`
   (canvas casi negro, acento índigo, radio corto), `raycast` (carbón, filo rojo, selección con
   muelle), `vercel` (papel blanco, acento azul, hairline), `notion` (papel cálido, violeta,
@@ -142,7 +150,7 @@ Luma no te manda al menú de Omarchy: hace la acción él mismo.
 - `actualizar`, `instalar`, `desinstalar`, `atajos`: herramientas interactivas que se abren en una
   terminal flotante, nunca dentro del launcher.
 - `ajustes` (o `settings`, según el idioma) muestra la fila **Ajustes de Luma**; Enter abre su
-  propia ventana —temas, preview, línea de foco y cada función— sin dejar el lanzador detrás.
+  propia ventana (temas, preview, línea de foco y cada función) sin dejar el lanzador detrás.
   Todo se guarda en `~/.config/luma/config.json` al instante.
 
 `!n` abre **ventana privada** en un navegador real: usa el predeterminado si es un binario conocido
@@ -154,26 +162,35 @@ y, si no, el primero disponible (Brave/Chromium/Chrome con `--incognito`, Firefo
 El desenfoque de fondo lo hace Hyprland, porque un cliente Wayland no puede leer lo que hay
 detrás de él. La ventana de Luma mide lo que mide la tarjeta, así que se desenfoca lo que queda
 detrás del vidrio y no el escritorio entero. `luma setup-blur` añade a `~/.config/hypr/looknfeel.lua` un bloque reversible que
-activa el vidrio esmerilado de Omarchy y una `layer_rule` para el namespace `luma`. Sobre eso,
-Luma dibuja su material: velo tintado, especular, filo de acento, barrido de luz y un cometa que
-recorre el borde. Sin blur, la tarjeta se vuelve opaca y se ve igual de intencional.
+activa el vidrio esmerilado de Omarchy y una `layer_rule` para el namespace
+`^(luma|luma-settings)$`. Sobre eso, Luma dibuja su material: velo tintado, especular, filo de
+acento, barrido de luz y un cometa que recorre el borde. Sin blur, la tarjeta se vuelve opaca y
+se ve igual de intencional.
 
 ## Verificación
 
 No hay CI ni runners: todo se comprueba en la máquina que tiene el plugin.
 
 ```bash
-./tests/run-all.sh          # lógica pura + contrato del manifest + sintaxis del CLI
+./scripts/check.sh                # tests, qmllint, JSON, bash, espacios y manifest
+./tests/run-all.sh                # solo la suite
+luma doctor                       # dependencias y estado de la instalación
 omarchy plugin validate .
 omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma
 ```
 
+## Contribuir
+
+Lee [`CONTRIBUTING.md`](CONTRIBUTING.md). No hay CI: un cambio está listo cuando
+`./scripts/check.sh` pasa en local y la UI se probó con `omarchy restart shell`. Para
+vulnerabilidades, usa [`SECURITY.md`](SECURITY.md), no un issue público.
+
 ## Documentación
 
-- [`docs/00-investigacion.md`](docs/00-investigacion.md) — cómo funciona el shell de Omarchy,
+- [`docs/00-investigacion.md`](docs/00-investigacion.md): cómo funciona el shell de Omarchy,
   qué exige un plugin, análisis de Omarchy Find y qué se puede y no se puede hacer con "vidrio".
-- [`docs/01-arquitectura-y-plan.md`](docs/01-arquitectura-y-plan.md) — arquitectura, módulos,
+- [`docs/01-arquitectura-y-plan.md`](docs/01-arquitectura-y-plan.md): arquitectura, módulos,
   enrutado de intenciones, seguridad, diseño y plan por fases.
 - [`docs/parity.md`](docs/parity.md): comparación fila por fila con `omarchy.menu`, protocolo
   dmenu y decisiones sobre lo que Luma todavía no cubre.
@@ -181,6 +198,9 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma
   parts, animaciones, shaders y validación.
 - [`docs/extensions.md`](docs/extensions.md): extensiones con permisos, `commands.jsonc`,
   host Node y ejemplo funcional.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): requisitos, verificación local y estilo.
+- [`SECURITY.md`](SECURITY.md): cómo reportar y qué queda fuera de alcance.
+- [`CHANGELOG.md`](CHANGELOG.md): cambios por versión.
 
 ## Licencia
 

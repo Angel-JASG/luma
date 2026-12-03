@@ -1,4 +1,4 @@
-# Fase 0 — Investigación y requisitos
+# Fase 0: Investigación y requisitos
 
 > Documento de trabajo de Luma (Angel-JASG). Todo lo que aquí se afirma se verificó en esta
 > máquina el 2026-12-01 o se cita con su fuente. Lo que no se midió, se dice que no se midió.
@@ -10,7 +10,7 @@
 ## 0. Resumen ejecutivo
 
 1. El escritorio de Omarchy es **un solo proceso Quickshell de larga vida** (`omarchy-shell`)
-   en el que todo —barra, paneles, overlays, menús, servicios— es un **plugin**. Un plugin
+   en el que todo (barra, paneles, overlays, menús, servicios) es un **plugin**. Un plugin
    de terceros es un repo git con `manifest.json` y QML; se instala con `omarchy plugin add`
    y **nunca ejecuta hooks de instalación**.
 2. Ese modelo da gratis: arranque instantáneo de la UI (no hay proceso que levantar), tema,
@@ -30,12 +30,12 @@
 
 Documentación oficial (vigente para 4.5):
 
-- `https://omarchy.org/manual/shell-plugins/` — modelo de plugins, instalación, publicación.
-- `https://raw.githubusercontent.com/omacom/omarchy/quattro/docs/omarchy-shell.md` — referencia
+- `https://omarchy.org/manual/shell-plugins/`: modelo de plugins, instalación, publicación.
+- `https://raw.githubusercontent.com/omacom/omarchy/quattro/docs/omarchy-shell.md`: referencia
   técnica del shell: manifest, kinds, IPC, `shell.json`, tokens de tema, i18n, movimiento.
   (Las copias locales en `/usr/share/omarchy/shell/README.md` apuntan a `../docs/` y
   `../manual/`, que **no se empaquetan**; por eso se leen de la rama `quattro`.)
-- `https://raw.githubusercontent.com/omacom/omarchy/quattro/docs/theming.md` — tokens, plantillas.
+- `https://raw.githubusercontent.com/omacom/omarchy/quattro/docs/theming.md`: tokens, plantillas.
 - `https://raw.githubusercontent.com/omacom/omarchy/quattro/agents/skills/shell-dev.md`.
 - Código real instalado: `/usr/share/omarchy/shell/{shell.qml,services/PluginRegistry.qml,
   plugins/menu/Menu.qml, Commons/*.qml, Ui/*.qml}` y `$(which omarchy-plugin-validate)`.
@@ -283,10 +283,10 @@ Búsqueda hecha el 2026-12-01. Hallazgos que cambian el diseño:
 
 | Proyecto | Qué hace | Licencia | ¿Aplicable a Luma? |
 |---|---|---|---|
-| `0xdilo/hyprland-liquid-glass` | Material de vidrio **en el compositor** (plugin de Hyprland), con `layer_namespaces` | — | No: exigiría instalar un plugin de compositor |
+| `0xdilo/hyprland-liquid-glass` | Material de vidrio **en el compositor** (plugin de Hyprland), con `layer_namespaces` | - | No: exigiría instalar un plugin de compositor |
 | `0-ss/MacShell` | Shell completo en Quickshell con `liquidglass.frag` + `.qsb` | **MIT** | Técnica sí; shader requiere compilar con `qsb` |
 | `shayann07/liquidglass` (`ports/qt`) | `GlassSurface`, `ShaderEffect` que refracta **el ítem de detrás en la misma escena** | Apache-2.0 | No para el fondo: detrás de un layer-shell no hay escena Qt |
-| `ekremx25/quickshell` | Vidrio construido **desde el wallpaper** (`awww`) | — | No: sobre ventanas se ve mal |
+| `ekremx25/quickshell` | Vidrio construido **desde el wallpaper** (`awww`) | - | No: sobre ventanas se ve mal |
 
 **Restricción dura:** un cliente Wayland no puede leer lo que hay detrás de su superficie. La
 refracción real sólo la puede hacer el compositor (Hyprland) o copiando pantalla por frame
@@ -295,12 +295,12 @@ refracción real sólo la puede hacer el compositor (Hyprland) o copiando pantal
 **Receta adoptada para Luma:**
 
 1. **Fondo**: `blur` de Hyprland por `layer_rule` sobre el namespace `luma`, con
-   `require("default.hypr.glass")()` — el preset de vidrio esmerilado de Omarchy, no valores
+   `require("default.hypr.glass")()`: el preset de vidrio esmerilado de Omarchy, no valores
    inventados.
 2. **Material**: se dibuja, no se refracta. Velo tintado al 30–36 % + especular en el borde
    superior + borde interior de acento + barrido de luz lento (`ui/GlassSurface.qml`).
 3. **Borde animado**: cometa con cabeza blanca, bloom y cola que recorre el perímetro real
-   —incluidas las esquinas redondeadas— con la matemática de `core/BorderPath.js`.
+   (incluidas las esquinas redondeadas) con la matemática de `core/BorderPath.js`.
 4. **Entrada del texto**: revelado carácter a carácter con una sola animación de progreso
    (`ui/RevealText.qml`), que es lo que hace que el saludo "entre" en vez de aparecer.
 
@@ -320,7 +320,7 @@ Si algún día se quiere refracción real, el camino es un plugin de compositor,
   opción y falla con código 2; hay que usar `grep -qF -- "$MARCADOR"`. Sin eso, `remove-blur` y
   `remove-keybind` dicen "no había nada" y no borran.
 - **Borrar por rango de `sed` es peligroso**: si falta el marcador de cierre, `sed '/inicio/,/fin/d'`
-  borra hasta el final del archivo —que es la config del usuario—. Se borra por número de línea
+  borra hasta el final del archivo, que es la config del usuario. Se borra por número de línea
   tras validar que hay exactamente un inicio, un fin y en ese orden.
 - **`XDG_CONFIG_HOME` gana sobre `HOME`** al probar el CLI con un `HOME` temporal: si está
   exportado, las pruebas escriben en la config real. Desexportarlo en los tests.
