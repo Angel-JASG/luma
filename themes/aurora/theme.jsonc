@@ -39,6 +39,7 @@
     "borderWidth": 1,
     "inset": 2,
     "spacing": 9,
+    "previewPadding": 12,
     "fieldRadius": 15,
     "fieldHeight": 52,
     "rowJoin": "separate",

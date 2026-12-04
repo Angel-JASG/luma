@@ -109,12 +109,12 @@ function validate(spec) {
 
   if (spec.geometry !== undefined) {
     if (!isObject(spec.geometry)) return fail("geometry debe ser un objeto")
-    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight", "listRadius", "listPadding", "rowJoin", "rowGap"], "geometry")
+    var geometryUnknown = rejectUnknown(spec.geometry, ["radius", "rowRadius", "borderWidth", "inset", "spacing", "fieldRadius", "fieldHeight", "listRadius", "listPadding", "previewPadding", "rowJoin", "rowGap"], "geometry")
     if (geometryUnknown) return fail(geometryUnknown)
     if (spec.geometry.rowJoin !== undefined
       && ["separate", "joined"].indexOf(spec.geometry.rowJoin) === -1)
       return fail("geometry.rowJoin inválido")
-    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16], rowGap: [0, 12] }
+    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16], previewPadding: [0, 32], rowGap: [0, 12] }
     for (var g in ranges) {
       if (spec.geometry[g] === undefined) continue
       if (!inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))
@@ -488,6 +488,7 @@ function resolveInner(spec, builtIns, Color) {
   theme.listMuted = list.muted || ""
   theme.listRadius = geometry.listRadius !== undefined ? geometry.listRadius : undefined
   theme.listPadding = geometry.listPadding !== undefined ? geometry.listPadding : 0
+  theme.previewPadding = geometry.previewPadding !== undefined ? geometry.previewPadding : 12
   theme.rowBorderWidth = row.border && row.border.width !== undefined ? row.border.width : 1
   theme.selectedBorderWidth = selected.border && selected.border.width !== undefined ? selected.border.width : 1
   theme.fieldBackground = field.background || ""

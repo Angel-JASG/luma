@@ -158,6 +158,11 @@
           "minimum": 0,
           "maximum": 16
         },
+        "previewPadding": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
         "rowJoin": {
           "type": "string",
           "enum": ["separate", "joined"]

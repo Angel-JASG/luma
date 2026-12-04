@@ -14,8 +14,8 @@ function example(id) {
   return Jsonc.parse(fs.readFileSync(file, "utf8")).value
 }
 
-test("los tres ejemplos cumplen el esquema", () => {
-  for (const id of ["nocturne", "neon", "paper"]) {
+test("los ejemplos cumplen el esquema", () => {
+  for (const id of ["nocturne", "neon", "paper", "pixel-art"]) {
     const result = Schema.validate(example(id), schema)
     eq(result.ok, true, id)
   }

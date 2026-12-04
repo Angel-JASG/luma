@@ -22,7 +22,6 @@ import "core/Config.js" as Config
 import "core/OmarchyMenu.js" as OmarchyMenu
 import "core/Units.js" as Units
 import "core/Timezones.js" as Timezones
-import "core/Quicklinks.js" as Quicklinks
 import "core/Dmenu.js" as Dmenu
 import "core/Agents.js" as Agents
 import "core/Browsers.js" as Browsers
@@ -118,23 +117,39 @@ Item {
     String(Qt.resolvedUrl("scripts/extensions-host.js")).replace("file://", ""))
   readonly property string themesListScript: decodeURIComponent(
     String(Qt.resolvedUrl("scripts/themes-list.js")).replace("file://", ""))
-  property var userThemes: []
-  property var userThemeErrors: []
-  readonly property var userThemeMap: {
+  readonly property string pluginThemeRoot: root.themesListScript.replace(/\/scripts\/themes-list\.js$/, "")
+  function ownValue(map, key) {
+    return map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined
+  }
+  // Temas JSONC disponibles: los curados del plugin y los del usuario. El
+  // script resuelve ambos con el mismo validador; el de usuario gana por id.
+  property var availableThemes: []
+  property var themeErrors: []
+  readonly property var availableThemeMap: {
     var map = {}
-    for (var i = 0; i < root.userThemes.length; i++) {
-      var item = root.userThemes[i]
+    for (var i = 0; i < root.availableThemes.length; i++) {
+      var item = root.availableThemes[i]
       if (item && item.id) map[item.id] = item.theme
     }
     return map
   }
-  property var userThemeSpec: null
-  property string userThemeError: ""
+  readonly property var themeFilePaths: {
+    var map = {}
+    for (var i = 0; i < root.availableThemes.length; i++) {
+      var item = root.availableThemes[i]
+      if (item && item.id && item.file) map[item.id] = item.file
+    }
+    return map
+  }
+  property var activeThemeSpec: null
+  property string activeThemeError: ""
   readonly property string requestedTheme: String(root.config.theme || root.themeId)
   readonly property bool validThemeId: /^[a-z0-9][a-z0-9._-]*$/.test(root.requestedTheme)
-  readonly property string userThemePath: !root.validThemeId || !root.homeOk ? ""
-    : root.themeConfigHome() + "/luma/themes/" + root.requestedTheme + "/theme.jsonc"
-  readonly property var theme: Themes.resolve(root.requestedTheme, root.config.themes, root.userThemeSpec)
+  readonly property string activeThemePath: !root.validThemeId || !root.homeOk ? ""
+    : (root.ownValue(root.themeFilePaths, root.requestedTheme)
+      || (root.pluginThemeRoot + "/themes/" + root.requestedTheme + "/theme.jsonc"))
+  readonly property var theme: Themes.resolve(root.requestedTheme, root.config.themes,
+    root.activeThemeSpec || root.ownValue(root.availableThemeMap, root.requestedTheme) || null)
   onThemeChanged: root.refreshPreviewColors()
   readonly property int typeHeading: root.theme.typography && root.theme.typography.size
     ? root.theme.typography.size : Style.font.heading
@@ -225,9 +240,12 @@ Item {
     ? Math.max(0, Math.round(root.theme.spacing)) : Style.space(8)
   readonly property int windowPad: root.theme.inset !== undefined
     ? Math.max(0, Math.round(root.theme.inset)) : Style.space(3)
-  // One width, always. The preview column appears inside it, so opening a file
-  // never resizes or shifts the launcher.
-  readonly property int cardWidth: Math.min(Style.space(980), Math.round(root.screenWidth * 0.64))
+  // `expand` ensancha la tarjeta solo cuando hay preview; `fixed` la mantiene
+  // igual mientras la columna aparece dentro.
+  readonly property bool previewExpanded: root.config.preview === "expand" && root.twoPane
+  readonly property int cardWidth: root.previewExpanded
+    ? Math.min(Style.space(1180), Math.round(root.screenWidth * 0.78))
+    : Math.min(Style.space(980), Math.round(root.screenWidth * 0.64))
   readonly property int listWidth: root.twoPane
     ? Math.max(0, root.cardWidth - root.padding * 2 - root.previewWidth - root.columnGap)
     : root.cardWidth - root.padding * 2
@@ -265,7 +283,13 @@ Item {
   readonly property bool twoPane: root.previewAllowed && root.hasQuery
     && root.intent.kind === "apps" && root.previewData.mode === "file"
   readonly property bool widePreview: root.previewData.kind === "code" || root.previewData.kind === "text"
-  readonly property int previewWidth: Style.space(root.widePreview ? 470 : 320)
+  readonly property int previewWidth: {
+    var desired = Style.space(root.widePreview ? 470 : 320)
+    var room = root.cardWidth - root.padding * 2 - root.columnGap - Style.space(240)
+    return Math.max(Style.space(220), Math.min(desired, room))
+  }
+  readonly property int previewPad: root.theme.previewPadding !== undefined
+    ? Math.max(0, Math.round(Style.space(root.theme.previewPadding))) : Style.space(12)
   readonly property int columnGap: Style.space(12)
   readonly property int actionHeight: root.listIntent ? 0
     : Math.max(root.rowHeight, root.typeRow + root.typeCaption + Style.space(22))
@@ -348,42 +372,42 @@ Item {
   }
 
   // Un tema JSONC inválido se descarta y el built-in sigue funcionando. El
-  // error queda en userThemeError para que Ajustes o el log lo muestren.
-  function loadUserTheme(raw) {
-    if (root.userThemePath.length === 0) {
-      root.userThemeSpec = null
-      root.userThemeError = ""
+  // error queda en activeThemeError para que Ajustes o el log lo muestren.
+  function loadThemeSpec(raw) {
+    if (root.activeThemePath.length === 0) {
+      root.activeThemeSpec = null
+      root.activeThemeError = ""
       return
     }
     var content = String(raw === undefined || raw === null ? "" : raw)
     if (content.length > 65536) {
-      root.userThemeSpec = null
-      root.userThemeError = "tema demasiado grande"
-      console.warn("Luma", root.userThemeError)
+      root.activeThemeSpec = null
+      root.activeThemeError = "tema demasiado grande"
+      console.warn("Luma", root.activeThemeError)
       return
     }
     var parsed = Jsonc.parse(content)
     if (!parsed.ok) {
-      root.userThemeSpec = null
-      root.userThemeError = "tema inválido: " + parsed.error
-      console.warn("Luma", root.userThemeError)
+      root.activeThemeSpec = null
+      root.activeThemeError = "tema inválido: " + parsed.error
+      console.warn("Luma", root.activeThemeError)
       return
     }
     if (String(parsed.value.id) !== root.requestedTheme) {
-      root.userThemeSpec = null
-      root.userThemeError = "el id del archivo no coincide con " + root.requestedTheme
-      console.warn("Luma", root.userThemeError)
+      root.activeThemeSpec = null
+      root.activeThemeError = "el id del archivo no coincide con " + root.requestedTheme
+      console.warn("Luma", root.activeThemeError)
       return
     }
     var resolved = ThemeSpec.resolve(parsed.value, Themes.THEMES, Color)
     if (!resolved.ok) {
-      root.userThemeSpec = null
-      root.userThemeError = "tema inválido: " + resolved.error
-      console.warn("Luma", root.userThemeError)
+      root.activeThemeSpec = null
+      root.activeThemeError = "tema inválido: " + resolved.error
+      console.warn("Luma", root.activeThemeError)
       return
     }
-    root.userThemeSpec = resolved.theme
-    root.userThemeError = ""
+    root.activeThemeSpec = resolved.theme
+    root.activeThemeError = ""
   }
 
   function loadCommands(raw) {
@@ -480,13 +504,13 @@ Item {
     themeCurrentProbe.running = true
     browserBinProbe.running = true
     browserProbe.running = true
-    root.refreshUserThemes()
+    root.refreshThemes()
   }
 
-  function refreshUserThemes() {
-    if (userThemesProbe.running) return
-    userThemesProbe.command = ["timeout", "5s", "node", root.themesListScript]
-    userThemesProbe.running = true
+  function refreshThemes() {
+    if (themesProbe.running) return
+    themesProbe.command = ["timeout", "5s", "node", root.themesListScript]
+    themesProbe.running = true
   }
 
   function open(payloadJson) {
@@ -797,8 +821,7 @@ Item {
           && name.toLowerCase().indexOf(themeMatch[1].toLowerCase()) === -1) continue
         rows.push({ kind: "menu", id: "theme:" + name,
           name: name, subtext: name === root.currentTheme ? strings.t("settings.themeActive") : "",
-          icon: "", glyph: "󰏘", hasChildren: false,
-          action: "omarchy theme set " + name, target: "", provider: "" })
+          icon: "", glyph: "󰏘", hasChildren: false, target: "", provider: "" })
       }
       if (rows.length > 0) return { kind: "menu", query: text, rows: rows }
     }
@@ -1155,28 +1178,44 @@ Item {
       pdfProbe.target = row.path
       pdfProbe.command = ["pdfinfo", row.path]
       pdfProbe.running = true
-    } else if (kind === "video") {
+    } else if (kind === "video" || kind === "audio") {
       mediaProbe.target = row.path
-      mediaProbe.command = ["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries",
-        "stream=width,height:format=duration", "-of", "default=noprint_wrappers=1", row.path]
+      mediaProbe.command = ["timeout", "10s", "ffprobe", "-v", "error", "-protocol_whitelist", "file",
+        "-show_entries", "stream=width,height:format=duration",
+        "-of", "default=noprint_wrappers=1", row.path]
       mediaProbe.running = true
-      root.buildThumb(row.path)
+      if (kind === "video") root.buildThumb(row.path)
     }
   }
 
   // One frame, cached per file. The launcher shows a still and hands playback to
   // the user's own player (Enter), so it never grows a second keymap for
   // seeking and volume.
+  function hashText(text) {
+    var hash = 5381
+    var source = String(text)
+    for (var i = 0; i < source.length; i++)
+      hash = ((hash << 5) + hash + source.charCodeAt(i)) | 0
+    return (hash >>> 0).toString(16)
+  }
+
   function buildThumb(path) {
     if (root.cacheDir.length === 0) return
-    var stamp = path.replace(/[^A-Za-z0-9]/g, "_") + "-" + path.length
+    var stamp = root.hashText(path) + "-" + path.length
     var out = root.cacheDir + "/thumbs/" + stamp + ".jpg"
+    thumbCheckProbe.target = path
+    thumbCheckProbe.output = out
+    thumbCheckProbe.command = ["test", "-f", out]
+    thumbCheckProbe.running = true
+  }
+
+  function startThumb(path, out) {
     thumbProbe.target = path
     thumbProbe.output = out
-    thumbProbe.command = ["ffmpeg", "-y", "-loglevel", "error", "-protocol_whitelist", "file", "-ss", "1", "-i", path,
+    thumbProbe.command = ["timeout", "10s", "ffmpeg", "-y", "-loglevel", "error",
+      "-protocol_whitelist", "file", "-ss", "1", "-i", path,
       "-frames:v", "1", "-vf", "scale=640:-1", out]
     thumbProbe.running = true
-    root.patchPreview({ thumb: "file://" + out })
   }
 
   function codePalette() {
@@ -1233,7 +1272,7 @@ Item {
     for (var b = 0; b < all.length; b++) {
       if (all[b] === "glass" || all[b] === "omarchy") ids.push(all[b])
     }
-    for (var i = 0; i < root.userThemes.length; i++) ids.push(root.userThemes[i].id)
+    for (var i = 0; i < root.availableThemes.length; i++) ids.push(root.availableThemes[i].id)
     return Settings.themeCardIds(ids, root.presetIds)
   }
 
@@ -1247,14 +1286,14 @@ Item {
       background: Commons.Color.background,
       foreground: Commons.Color.foreground,
       accent: Commons.Color.accent
-    }, root.userThemeMap)
+    }, root.availableThemeMap)
   }
 
   function applyTheme(id) {
     // Un press-and-hold puede borrar el preset y soltar con un click sobre el
     // id ya inexistente; no se guarda un tema que no resuelve.
     if (!Themes.THEMES[id] && !(root.config.themes && root.config.themes[id])
-      && !(root.userThemeMap && root.userThemeMap[id])) return
+      && !(root.availableThemeMap && root.availableThemeMap[id])) return
     root.config = Presets.apply(root.config, id, Config.merge)
     root.saveConfig()
   }
@@ -1380,7 +1419,7 @@ Item {
     closeTimer.stop()
     settingsLeaveTimer.stop()
     root.cancelFileSearch()
-    root.refreshUserThemes()
+    root.refreshThemes()
     root.closing = false
     // The settings window is a window of its own: the launcher must not stay
     // behind it. The host keeps the plugin alive either way.
@@ -1803,7 +1842,17 @@ Item {
       if (code !== 0 || imageProbe.target !== root.previewPath) return
       var size = String(imageOut.text).trim()
       if (size.length === 0) return
-      root.patchPreview({ meta: { dimensions: size.replace("x", " × ") } })
+      var parts = size.toLowerCase().split("x")
+      var meta = { dimensions: size.replace("x", " × ") }
+      if (parts.length === 2) {
+        var width = Number(parts[0])
+        var height = Number(parts[1])
+        if (isFinite(width) && isFinite(height)) {
+          meta.width = width
+          meta.height = height
+        }
+      }
+      root.patchPreview({ meta: meta })
     }
   }
 
@@ -1816,6 +1865,20 @@ Item {
       var pages = Preview.parsePdfInfo(pdfOut.text)
       if (isNaN(pages)) return
       root.patchPreview({ meta: { pages: pages } })
+    }
+  }
+
+  Process {
+    id: thumbCheckProbe
+    property string target: ""
+    property string output: ""
+    onExited: function(code) {
+      if (thumbCheckProbe.target !== root.previewPath) return
+      if (code === 0) {
+        root.patchPreview({ thumb: "file://" + thumbCheckProbe.output + "?v=" + Date.now() })
+        return
+      }
+      root.startThumb(thumbCheckProbe.target, thumbCheckProbe.output)
     }
   }
 
@@ -1898,19 +1961,19 @@ Item {
   }
 
   FileView {
-    id: userThemeFile
-    path: root.userThemePath
+    id: themeSpecFile
+    path: root.activeThemePath
     printErrors: false
     watchChanges: true
     onPathChanged: {
-      root.userThemeSpec = null
-      root.userThemeError = ""
+      root.activeThemeSpec = null
+      root.activeThemeError = ""
     }
-    onLoaded: root.loadUserTheme(text())
-    onFileChanged: root.loadUserTheme(text())
+    onLoaded: root.loadThemeSpec(text())
+    onFileChanged: root.loadThemeSpec(text())
     onLoadFailed: {
-      root.userThemeSpec = null
-      root.userThemeError = ""
+      root.activeThemeSpec = null
+      root.activeThemeError = ""
     }
   }
 
@@ -2009,18 +2072,18 @@ Item {
   }
 
   Process {
-    id: userThemesProbe
+    id: themesProbe
     command: []
     running: false
-    stdout: StdioCollector { id: userThemesOut; waitForEnd: true }
+    stdout: StdioCollector { id: themesOut; waitForEnd: true }
     onExited: function(code) {
       if (code !== 0) return
       var parsed = null
-      try { parsed = JSON.parse(String(userThemesOut.text || "")) } catch (error) { return }
-      root.userThemes = parsed && Array.isArray(parsed.themes) ? parsed.themes : []
-      root.userThemeErrors = parsed && Array.isArray(parsed.errors) ? parsed.errors : []
-      if (root.userThemeErrors.length > 0)
-        console.warn("Luma temas de usuario", JSON.stringify(root.userThemeErrors))
+      try { parsed = JSON.parse(String(themesOut.text || "")) } catch (error) { return }
+      root.availableThemes = parsed && Array.isArray(parsed.themes) ? parsed.themes : []
+      root.themeErrors = parsed && Array.isArray(parsed.errors) ? parsed.errors : []
+      if (root.themeErrors.length > 0)
+        console.warn("Luma temas", JSON.stringify(root.themeErrors))
     }
   }
 

@@ -1,0 +1,116 @@
+{
+  // PixelArt: una consola de 16 bits. Esquinas duras, borde doble, tinta con
+  // contorno y una paleta de cuatro luces. Sin brillos ni degradados: la
+  // identidad está en el bloque de color, no en el cristal.
+  "apiVersion": 1,
+  "id": "pixel-art",
+  "name": "PixelArt",
+  "extends": "graphite",
+  "vars": {
+    "void": "#080810",
+    "screen": "#11111c",
+    "well": "#191927",
+    "ink": "#f8f8f2",
+    "muted": "#a3a3bc",
+    "cyan": "#4de2ff",
+    "magenta": "#ff4fd8",
+    "yellow": "#ffd447",
+    "green": "#7cf29a",
+    "danger": "#ff5a6e"
+  },
+  "palette": {
+    "canvas": "var(screen)",
+    "ink": "var(ink)",
+    "accent": "var(cyan)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(magenta), 0.20)",
+    "danger": "var(danger)"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.2,
+    "effect": "outline",
+    "effectColor": "#000000"
+  },
+  "geometry": {
+    "radius": 0,
+    "rowRadius": 0,
+    "rowJoin": "separate",
+    "rowGap": 2,
+    "borderWidth": 2,
+    "inset": 4,
+    "spacing": 10,
+    "previewPadding": 12,
+    "fieldRadius": 0,
+    "fieldHeight": 50,
+    "listRadius": 0,
+    "listPadding": 4
+  },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(screen), 0.98)",
+      "border": {
+        "color": "rgba(var(cyan), 0.90)",
+        "width": 2,
+        "inset": 0,
+        "style": "double"
+      },
+      "specular": 0,
+      "bevel": 0,
+      "volume": 0.18,
+      "sheen": false,
+      "sweep": 0,
+      "stripe": "rgba(var(magenta), 0.55)",
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "list": {
+      "background": "rgba(var(well), 0.90)",
+      "border": { "color": "rgba(var(cyan), 0.35)", "width": 1 },
+      "muted": "var(muted)"
+    },
+    "field": {
+      "background": "rgba(var(void), 0.96)",
+      "border": { "color": "rgba(var(cyan), 0.70)", "width": 2 },
+      "text": "var(cyan)",
+      "muted": "var(muted)"
+    },
+    "row": {
+      "background": "rgba(var(ink), 0.03)",
+      "text": "var(ink)",
+      "muted": "rgba(var(muted), 0.96)",
+      "border": { "color": "rgba(var(cyan), 0.12)", "width": 1 }
+    },
+    "row.selected": {
+      "background": "rgba(var(magenta), 0.20)",
+      "text": "#fff8ff",
+      "muted": "rgba(var(ink), 0.84)",
+      "border": { "color": "rgba(var(magenta), 0.80)", "width": 2 }
+    },
+    "preview": {
+      "background": "rgba(var(well), 0.96)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": { "color": "rgba(var(cyan), 0.30)", "width": 1 }
+    },
+    "settings": {
+      "background": "rgba(var(screen), 0.98)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": { "color": "rgba(var(magenta), 0.35)", "width": 2 }
+    }
+  },
+  "animations": {
+    "entrance": "pop",
+    "exit": "shrink",
+    "duration": 120,
+    "selection": 0,
+    "stagger": 0
+  },
+  "transitions": {
+    "surface": 100,
+    "row": 0
+  }
+}

@@ -388,6 +388,10 @@ PanelWindow {
         readonly property string mode: String(app.previewData.mode || "empty")
         readonly property string kind: String(app.previewData.kind || "other")
         readonly property string filePath: String(app.previewData.path || "")
+        readonly property bool animatedImage: /\.(gif|webp)$/i.test(filePath)
+          && (Number(app.previewData.meta && app.previewData.meta.width) || 0) > 0
+          && (Number(app.previewData.meta && app.previewData.meta.height) || 0) > 0
+          && (Number(app.previewData.meta.width) * Number(app.previewData.meta.height)) <= 4096 * 4096
 
         Rectangle {
           anchors.fill: parent
@@ -415,9 +419,9 @@ PanelWindow {
 
         Row {
           id: previewHeader
-          x: 0
-          y: 0
-          width: previewPane.width
+          x: app.previewPad
+          y: app.previewPad
+          width: Math.max(0, previewPane.width - app.previewPad * 2)
           spacing: Style.space(10)
 
           Text {
@@ -431,7 +435,7 @@ PanelWindow {
           }
 
           Column {
-            width: Math.max(0, previewPane.width - previewGlyph.width - Style.space(10))
+            width: Math.max(0, previewHeader.width - previewGlyph.width - Style.space(10))
             spacing: 1
 
             Text {
@@ -459,31 +463,55 @@ PanelWindow {
 
         Item {
           id: previewBody
-          x: 0
-          y: previewHeader.height + Style.space(8)
-          width: previewPane.width
-          height: Math.max(0, previewPane.height - y)
+          x: app.previewPad
+          y: previewHeader.y + previewHeader.height + Style.space(8)
+          width: Math.max(0, previewPane.width - app.previewPad * 2)
+          height: Math.max(0, previewPane.height - y - app.previewPad)
+          clip: true
 
-          Image {
+          Rectangle {
+            id: imageFrame
             x: 0
             y: 0
             width: previewBody.width
-            height: previewBody.height
-            visible: previewPane.mode === "app" || (previewPane.mode === "file" && previewPane.kind === "image")
-            source: previewPane.mode === "app"
-              ? String(app.previewData.icon || "")
-              : (previewPane.kind === "image" ? "file://" + previewPane.filePath : "")
-            sourceSize.width: Math.round(width * 2)
-            sourceSize.height: Math.round(height * 2)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            cache: false
+            height: Math.max(0, previewBody.height
+              - (imageFooter.visible ? imageFooter.height + Style.space(6) : 0))
+            radius: app.theme.rowRadius
+            color: app.theme.previewBackground || "transparent"
+            clip: true
+            visible: previewPane.mode === "app"
+              || (previewPane.mode === "file" && previewPane.kind === "image")
+
+            Image {
+              anchors.fill: parent
+              visible: !previewPane.animatedImage
+              source: previewPane.mode === "app"
+                ? String(app.previewData.icon || "")
+                : (previewPane.kind === "image" ? "file://" + previewPane.filePath : "")
+              sourceSize.width: Math.round(width * 2)
+              sourceSize.height: Math.round(height * 2)
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              cache: false
+            }
+
+            AnimatedImage {
+              anchors.fill: parent
+              visible: previewPane.animatedImage
+              source: previewPane.animatedImage ? "file://" + previewPane.filePath : ""
+              sourceSize.width: Math.round(width * 2)
+              sourceSize.height: Math.round(height * 2)
+              fillMode: Image.PreserveAspectFit
+              playing: app.config.animations !== false
+              cache: false
+            }
           }
 
           Text {
+            id: imageFooter
             x: 0
             y: previewBody.height - height
-            width: previewBody.width - Style.space(10)
+            width: previewBody.width
             visible: previewPane.mode === "file" && previewPane.kind === "image"
             textFormat: Text.PlainText
             text: {
@@ -494,7 +522,7 @@ PanelWindow {
               return bits.join("  ·  ")
             }
             color: app.foreground
-            opacity: 0.5
+            opacity: 0.65
             font.family: Style.font.menuFamily
             font.pixelSize: Style.font.caption
             elide: Text.ElideRight
@@ -541,7 +569,7 @@ PanelWindow {
               id: previewText
               x: codeView.gutter + Style.space(8)
               y: 0
-              width: Math.max(0, previewBody.width - x - Style.space(4))
+              width: Math.max(0, previewBody.width - x - Style.space(8))
               textFormat: Text.RichText
               text: app.previewData.html ? String(app.previewData.html) : codeView.source
               color: app.foreground
@@ -559,8 +587,8 @@ PanelWindow {
             x: 0
             y: 0
             width: previewBody.width
-            height: previewBody.height - Style.space(42)
-            radius: Style.space(10)
+            height: Math.max(0, previewBody.height - mediaInfo.height - Style.space(8))
+            radius: app.theme.rowRadius
             color: Util.alpha("#000000", 0.25)
             border.width: 1
             border.color: Util.alpha(app.foreground, 0.12)
@@ -593,8 +621,8 @@ PanelWindow {
 
           Text {
             x: 0
-            y: (previewBody.height - Style.space(42)) / 2 - height / 2
-            width: previewBody.width
+            y: videoFrame.height / 2 - height / 2
+            width: videoFrame.width
             visible: previewPane.mode === "file" && previewPane.kind === "video"
               && !app.previewData.thumb
             textFormat: Text.PlainText
@@ -604,6 +632,22 @@ PanelWindow {
             font.family: Style.font.menuFamily
             font.pixelSize: Style.font.display
             horizontalAlignment: Text.AlignHCenter
+          }
+
+          Text {
+            x: 0
+            y: 0
+            width: previewBody.width
+            height: Math.max(0, previewBody.height - mediaInfo.height - Style.space(8))
+            visible: previewPane.mode === "file" && previewPane.kind === "audio"
+            textFormat: Text.PlainText
+            text: "♪"
+            color: app.accent
+            opacity: 0.22
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.display
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
           }
 
           // Size, title and keys shared one y before, so long audio metadata

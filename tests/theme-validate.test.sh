@@ -62,4 +62,22 @@ if [[ "$code" -ne 0 || "$output" != *"ok   nocturne"* ]]; then
 fi
 echo "ok   acepta una ruta relativa"
 
-echo "theme-validate.test.sh: 3 passed, 0 failed"
+# --repo ignora los temas de usuario: el gate del repo no depende de ~/.config.
+set +e
+output="$(XDG_CONFIG_HOME="$TMP/config" XDG_RUNTIME_DIR="$TMP" \
+  node "$ROOT/scripts/theme-validate.js" --repo 2>&1)"
+code=$?
+set -e
+if [[ "$code" -ne 0 || "$output" == *"symlink"* ]]; then
+  echo "FAIL theme-validate.test.sh: --repo no debe mirar los temas de usuario"
+  echo "$output"
+  exit 1
+fi
+if [[ "$output" != *"pixel-art"* || "$output" != *"13 tema(s)"* ]]; then
+  echo "FAIL theme-validate.test.sh: --repo no validó los trece temas del repo"
+  echo "$output"
+  exit 1
+fi
+echo "ok   --repo ignora los temas de usuario y valida los trece"
+
+echo "theme-validate.test.sh: 4 passed, 0 failed"

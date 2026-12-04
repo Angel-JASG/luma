@@ -41,6 +41,7 @@
     "borderWidth": 2,
     "inset": 0,
     "spacing": 8,
+    "previewPadding": 12,
     "fieldRadius": 0,
     "fieldHeight": 58,
     "listRadius": 2,

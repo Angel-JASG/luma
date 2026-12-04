@@ -3,6 +3,7 @@
 // Valida temas JSONC contra theme.schema.json y contra el intérprete real.
 // Uso:
 //   node scripts/theme-validate.js --all
+//   node scripts/theme-validate.js --repo
 //   node scripts/theme-validate.js themes/neon/theme.jsonc
 
 const fs = require("fs")
@@ -36,11 +37,13 @@ function validateFile(file) {
 function main(argv) {
   let files = []
   const userRoot = configHome() ? path.join(configHome(), "luma", "themes") : ""
-  if (argv.indexOf("--all") !== -1) {
+  if (argv.indexOf("--repo") !== -1) {
+    files = themeFiles(path.join(ROOT, "themes"))
+  } else if (argv.indexOf("--all") !== -1) {
     files = themeFiles(path.join(ROOT, "themes"))
       .concat(themeFiles(userRoot))
   } else {
-    files = argv.filter(arg => arg !== "--all")
+    files = argv.filter(arg => arg !== "--all" && arg !== "--repo")
   }
 
   if (files.length === 0) {

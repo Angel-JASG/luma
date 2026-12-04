@@ -58,6 +58,31 @@ test("paper es claro y conserva su tinta", () => {
   eq(t.opaqueAlpha > 0.97, true)
 })
 
+test("previewPadding se resuelve con defecto y rango", () => {
+  const without = example("nocturne")
+  delete without.geometry.previewPadding
+  eq(ThemeSpec.resolve(without, Themes.THEMES, Color).theme.previewPadding, 12)
+
+  const custom = example("paper")
+  custom.geometry.previewPadding = 8
+  eq(ThemeSpec.resolve(custom, Themes.THEMES, Color).theme.previewPadding, 8)
+
+  const bad = example("paper")
+  bad.geometry.previewPadding = 33
+  eq(ThemeSpec.resolve(bad, Themes.THEMES, Color).ok, false)
+})
+
+test("pixel-art es duro, monocromo y sin gradiente", () => {
+  const t = resolve("pixel-art").theme
+  eq(t.radius, 0)
+  eq(t.rowRadius, 0)
+  eq(t.borderStyle, "double")
+  eq(t.borderGradientColors, [])
+  eq(t.previewPadding, 12)
+  eq(t.entranceStyle, "pop")
+  eq(t.exitStyle, "shrink")
+})
+
 test("extends usa el tema base y rechaza desconocidos", () => {
   const spec = example("nocturne")
   spec.extends = "vercel"

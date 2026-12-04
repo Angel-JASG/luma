@@ -60,10 +60,12 @@ else
 fi
 
 step "temas de ejemplo"
-if node scripts/theme-validate.js --all; then
-  ok "theme validate --all"
+# El gate del repo no debe depender de ~/.config/luma/themes: un tema roto del
+# usuario no puede tumbar la verificación del proyecto. --repo mira solo themes/.
+if node scripts/theme-validate.js --repo; then
+  ok "theme validate --repo"
 else
-  bad "theme validate --all"
+  bad "theme validate --repo"
 fi
 
 step "JSON válido"
@@ -108,7 +110,7 @@ if git grep -n '—' -- '*.md' ':!AGENTS.md' ':!docs/parity.md' >/tmp/luma-check
 fi
 
 step "diff"
-if git diff --check; then
+if git diff --check && git diff --cached --check; then
   ok "sin errores de espacio en el diff"
 else
   bad "git diff --check"
