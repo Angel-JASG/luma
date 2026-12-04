@@ -185,6 +185,14 @@ resultados: fondo, borde, `muted` del texto vacío, `geometry.listRadius` y
 `listPadding`. Sin `parts.list` las filas se pintan directamente sobre la
 tarjeta.
 
+`parts.panel.borderGradient` sustituye el borde sólido por un anillo con
+degradado cónico que gira. Acepta `colors` (2 a 4 colores), `speed` (0 a 60000
+ms por vuelta; 0 lo deja quieto) y `glow` (0 a 1, intensidad y ancho de la
+aureola). El anillo se pinta con tres halos concéntricos y un filo nítido;
+`border.color` se conserva como respaldo si el tema se abre con un renderer
+antiguo. Deja `geometry.inset` entre 10 y 16 para que la aureola quepa en la
+ventana. `themes/aurora-edge` lo usa.
+
 `geometry.rowJoin` acepta `separate` (cada fila con su propio fondo redondeado,
 lo de siempre) o `joined` (una sola superficie: las esquinas se redondean solo en
 el borde de la lista y `row.border` pasa a ser la línea entre filas). `rowGap`
@@ -262,6 +270,7 @@ con una línea `nota <id>`.
 | Id | Carácter |
 |---|---|
 | `aurora` | Grafito, menta y violeta; glow tenue, filas sueltas y borde que respira. |
+| `aurora-edge` | Casi negro y cian; borde degradado cónico que gira con aureola. |
 | `blueprint` | Azul marino, campo crema cuadrado, lista unida, borde discontinuo y entrada `pop`. |
 | `liquid-prism` | Vidrio azul noche con cian; specular, bisel y filo animado. |
 | `minimal` | Blanco neutro y tinta negra; campo sin caja, lista fundida y sin glow. |
@@ -283,6 +292,9 @@ con una línea `nota <id>`.
   `glow.color` (filo animado) y `glow.opacity` (su intensidad). Acepta además
   `specular`, `bevel` y `volume` (0 a 1), `sheen`, `sweep` y `stripe` para el
   material de vidrio.
+- `parts.panel.borderGradient` cambia el borde sólido por un degradado cónico
+  (`colors`, `speed`, `glow`) que gira y sangra hacia fuera con halos. Con
+  `reduce-motion` el degradado queda quieto pero visible.
 - `parts.list` define la superficie interior opcional de los resultados:
   fondo, borde y `muted` del texto vacío.
 - `parts.row` y `parts.row.selected` definen fondos, bordes, texto y `muted`

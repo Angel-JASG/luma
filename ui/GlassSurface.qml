@@ -27,6 +27,15 @@ Item {
   property real borderPhase: 0
   property real borderWidth: 1
   property real borderInset: 0
+  // Optional multi-colour border: a conic gradient ring that rotates. The
+  // solid border is hidden while it is active; `borderGradientSpeed` is one
+  // full turn in milliseconds (0 = static).
+  property var borderGradientColors: []
+  property int borderGradientSpeed: 0
+  property real borderGradientGlow: 0
+  property real gradientAngle: 0
+  readonly property bool gradientBorder: root.borderGradientColors
+    && root.borderGradientColors.length >= 2
   // Optional identity: a rim colour of its own and a one-pixel accent stripe
   // along the top edge (the Raycast banner, reduced to a line).
   property color rimColor: accent
@@ -109,6 +118,17 @@ Item {
     easing.type: Easing.Linear
   }
 
+  // The gradient turn is independent of the border keyframes: a theme can
+  // rotate the colours continuously while the rim keeps its own pulse.
+  NumberAnimation on gradientAngle {
+    from: 0
+    to: 360
+    duration: Math.max(1, root.borderGradientSpeed)
+    loops: Animation.Infinite
+    running: root.gradientBorder && root.borderGradientSpeed > 0 && !Style.reduceMotion
+    easing.type: Easing.Linear
+  }
+
   Rectangle {
     anchors.fill: parent
     radius: root.radius
@@ -149,8 +169,8 @@ Item {
     anchors.margins: Math.max(0, root.borderInset)
     radius: root.radius
     color: "transparent"
-    visible: root.borderStyle !== "none" && root.borderStyle !== "dashed"
-      && root.borderStyle !== "dotted"
+    visible: !root.gradientBorder && root.borderStyle !== "none"
+      && root.borderStyle !== "dashed" && root.borderStyle !== "dotted"
     border.width: root.borderStyle === "soft"
       ? Math.max(2, root.borderWidth) : Math.max(1, root.borderWidth)
     border.color: Util.alpha(root.borderColor,
@@ -184,8 +204,9 @@ Item {
     anchors.margins: Math.max(1, Style.space(1))
     radius: Math.max(0, root.radius - Style.space(1))
     color: "transparent"
-    visible: root.borderStyle !== "none" && root.borderStyle !== "soft"
-      && root.borderStyle !== "dashed" && root.borderStyle !== "dotted" && root.bevelAlpha > 0
+    visible: !root.gradientBorder && root.borderStyle !== "none"
+      && root.borderStyle !== "soft" && root.borderStyle !== "dashed"
+      && root.borderStyle !== "dotted" && root.bevelAlpha > 0
     border.width: 1
     border.color: Util.alpha("#000000", root.bevelAlpha)
   }
@@ -196,8 +217,8 @@ Item {
     anchors.margins: Math.max(2, Style.space(2))
     radius: Math.max(0, root.radius - Style.space(2))
     color: "transparent"
-    visible: root.borderStyle !== "none" && root.borderStyle !== "dashed"
-      && root.borderStyle !== "dotted" && root.rimVisible
+    visible: !root.gradientBorder && root.borderStyle !== "none"
+      && root.borderStyle !== "dashed" && root.borderStyle !== "dotted" && root.rimVisible
     border.width: 1
     border.color: Util.alpha(root.rimColor,
       (root.glow ? root.rimAlpha + 0.14 * Math.sin(Math.PI * root.pulse) : root.rimAlpha) * root.frameAlpha)
@@ -208,7 +229,8 @@ Item {
   Shape {
     anchors.fill: parent
     anchors.margins: Math.max(0, root.borderInset)
-    visible: root.borderStyle === "dashed" || root.borderStyle === "dotted"
+    visible: !root.gradientBorder
+      && (root.borderStyle === "dashed" || root.borderStyle === "dotted")
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
@@ -229,7 +251,7 @@ Item {
     anchors.right: parent.right
     height: Math.max(1, Style.space(1))
     radius: root.radius
-    visible: String(root.stripe) !== "#00000000" && root.stripe.a > 0
+    visible: !root.gradientBorder && String(root.stripe) !== "#00000000" && root.stripe.a > 0
     gradient: Gradient {
       orientation: Gradient.Horizontal
       GradientStop { position: 0.0; color: Util.alpha(root.stripe, 0.55) }
@@ -262,5 +284,48 @@ Item {
 
       PathSvg { path: root.roundedPath }
     }
+  }
+
+  // Multi-colour border: three concentric halos plus the sharp ring. The
+  // negative margin splits each halo's width between the inside and the
+  // outside of the card, so the light bleeds over the edge like the reference.
+  GradientBorder {
+    anchors.fill: parent
+    anchors.margins: -15
+    colors: root.borderGradientColors
+    angle: root.gradientAngle
+    radius: root.radius
+    ringWidth: Math.max(1, root.borderWidth) + 26
+    expand: 15
+    ringOpacity: 0.10 * root.borderGradientGlow * root.frameAlpha
+  }
+  GradientBorder {
+    anchors.fill: parent
+    anchors.margins: -9
+    colors: root.borderGradientColors
+    angle: root.gradientAngle
+    radius: root.radius
+    ringWidth: Math.max(1, root.borderWidth) + 15
+    expand: 9
+    ringOpacity: 0.20 * root.borderGradientGlow * root.frameAlpha
+  }
+  GradientBorder {
+    anchors.fill: parent
+    anchors.margins: -4
+    colors: root.borderGradientColors
+    angle: root.gradientAngle
+    radius: root.radius
+    ringWidth: Math.max(1, root.borderWidth) + 6
+    expand: 4
+    ringOpacity: 0.45 * root.borderGradientGlow * root.frameAlpha
+  }
+  GradientBorder {
+    anchors.fill: parent
+    colors: root.borderGradientColors
+    angle: root.gradientAngle
+    radius: root.radius
+    ringWidth: Math.max(1, root.borderWidth)
+    expand: 0
+    ringOpacity: root.frameAlpha
   }
 }

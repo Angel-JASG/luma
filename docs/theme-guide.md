@@ -190,6 +190,7 @@ Rangos:
 - `geometry.fieldRadius`: 0 a 64.
 - `geometry.listRadius`: 0 a 64; `listPadding`: 0 a 16.
 - `parts.panel.specular/bevel/volume`: 0 a 1; `sweep`: 0 a 0.25; `sheen`: booleano.
+- `parts.panel.borderGradient.colors`: 2 a 4 colores; `speed`: 0 a 60000 ms; `glow`: 0 a 1.
 - `geometry.fieldHeight`: 24 a 120.
 - `animations.duration`: 0 a 1000 ms.
 - `animations.selection`: 0 a 600 ms.
@@ -288,6 +289,35 @@ borde punteado y entrada `slide-left`.
 Valores: `none`, `outline`, `raised` y `sunken`. El campo de texto no usa este
 efecto; su color va en `parts.field.text`.
 
+## 7.6 Borde degradado animado
+
+`parts.panel.borderGradient` sustituye el borde sólido por un anillo con
+degradado cónico que gira. Los colores se reparten alrededor del canto y tres
+halos concéntricos hacen la aureola; `border.color` queda como respaldo para
+un renderer antiguo.
+
+```jsonc
+"parts": {
+  "panel": {
+    "border": { "color": "rgba(var(cyan), 0.90)", "width": 2 },
+    "borderGradient": {
+      "colors": ["var(cyan)", "var(blue)", "var(violet)", "var(pink)"],
+      "speed": 5200,
+      "glow": 0.85
+    }
+  }
+},
+"geometry": { "inset": 16 }
+```
+
+- `colors`: 2 a 4 colores; con 4 el degradado recorre el anillo completo.
+- `speed`: milisegundos por vuelta; `0` lo deja estático.
+- `glow`: 0 a 1; sube el ancho y la opacidad de la aureola.
+- `geometry.inset` debe dejar aire para la aureola (10 a 16). La aureola se
+  pinta fuera de la tarjeta y la ventana la recorta si no hay margen.
+- Con `reduce-motion` el anillo queda fijo pero visible.
+- `themes/aurora-edge` es el ejemplo completo.
+
 ## 8. Animaciones
 
 `entrance` y `exit` aceptan `fade`, `rise`, `scale`, `fall`, `shrink`, `pop`, `slide-left`, `slide-right` y `none`.
@@ -369,6 +399,25 @@ No existe la palabra `transparent` en el formato: usa un color con alfa 0.
 }
 ```
 
+**Borde de neón que gira**
+
+```jsonc
+"extends": "graphite",
+"palette": { "canvas": "#05060a", "ink": "#eafcff", "accent": "#2ee6ff" },
+"geometry": { "radius": 20, "borderWidth": 2, "inset": 16, "spacing": 8 },
+"parts": {
+  "panel": {
+    "background": "rgba(#080a12, 0.80)",
+    "border": { "color": "rgba(#2ee6ff, 0.90)", "width": 2, "style": "hairline" },
+    "borderGradient": {
+      "colors": ["#2ee6ff", "#4d7cff", "#a855f7", "#ff5ccf"],
+      "speed": 5200,
+      "glow": 0.85
+    }
+  }
+}
+```
+
 ## 11. Errores frecuentes
 
 | Error | Causa | Arreglo |
@@ -377,6 +426,7 @@ No existe la palabra `transparent` en el formato: usa un color con alfa 0.
 | `esquema: ...` | Campo desconocido, tipo incorrecto o fuera de rango. | Revisa la tabla de rangos y no inventes campos. |
 | `intérprete: ...` | Color irresoluble o `var` inexistente. | Define la variable o usa un hex válido. |
 | `shaders... no existe` | El `.frag` no está en `shaders/`. | Copia el archivo o quita el bloque `shaders`. |
+| El degradado no se ve | `borderGradient` va en `panel`, no en `border`; faltan colores o `geometry.inset` no deja aire. | Usa `parts.panel.borderGradient` y sube `inset` a 10-16. |
 | La tarjeta no aparece | El tema no pasó la validación o no reabriste Ajustes. | Ejecuta `luma theme validate --all` y vuelve a abrir Ajustes. |
 
 ## 12. Prompt para GPT
@@ -406,6 +456,8 @@ Contrato obligatorio:
 - border: color, width 0..8, inset 0..16, style hairline|soft|double|dashed|dotted|none
 - glow solo en panel: color, radius 0..32 (metadato), opacity 0..1 (intensidad del filo)
 - panel acepta specular/bevel/volume 0..1, sheen booleano, sweep 0..0.25 y stripe color
+- borderGradient solo en panel: colors 2..4 colores, speed 0..60000, glow 0..1;
+  sustituye el borde sólido por un degradado cónico animado; deja inset 10..16
 - animations: entrance/exit fade|rise|scale|fall|shrink|pop|slide-left|slide-right|none; duration 0..1000;
   selection 0..600; stagger 0..200; border.keyframes 2..16 pasos {at 0..100, opacity 0..1};
   loop once|pulse|infinite; duration 0..60000; fallback none|static
@@ -436,4 +488,5 @@ luma theme import ~/Descargas/mi-tema
 - [ ] `radius`, `borderWidth` y `spacing` forman un sistema coherente.
 - [ ] `animations.duration` y `selection` no marean.
 - [ ] Si hay `shaders`, sabes que hoy se validan pero no se renderizan.
+- [ ] Si usas `borderGradient`, `border.color` sigue siendo un respaldo válido y `geometry.inset` deja aire para la aureola.
 - [ ] Probado en Ajustes › Apariencia y en el launcher real.

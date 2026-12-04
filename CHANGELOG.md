@@ -3,6 +3,14 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
+## [Unreleased]
+
+### Añadido
+
+- `parts.panel.borderGradient`: borde degradado cónico animado con `colors`,
+  `speed` y `glow`; tres halos concéntricos hacen la aureola sin depender de blur.
+- Tema `aurora-edge`: casi negro, cian, azul, violeta y rosa, con el filo en movimiento.
+
 ## [0.1.0] - 2026-12-03
 
 ### Añadido

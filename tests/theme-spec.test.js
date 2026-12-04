@@ -183,6 +183,50 @@ test("parts.list es opcional y no altera el layout por defecto", () => {
   eq(t.listRadius, undefined)
 })
 
+test("aurora-edge resuelve el borde degradado", () => {
+  const t = resolve("aurora-edge").theme
+  eq(t.borderGradientColors.length, 4)
+  eq(t.borderGradientColors[0], "#2ee6ff")
+  eq(t.borderGradientSpeed, 5200)
+  eq(t.borderGradientGlow, 0.85)
+  eq(t.borderStyle, "hairline")
+  eq(t.borderWidth, 2)
+  eq(t.radius, 20)
+})
+
+test("borderGradient valida colores y rangos", () => {
+  const few = example("aurora-edge")
+  few.parts.panel.borderGradient.colors = ["#ffffff"]
+  eq(ThemeSpec.resolve(few, Themes.THEMES, Color).ok, false)
+
+  const many = example("aurora-edge")
+  many.parts.panel.borderGradient.colors = ["#ffffff", "#000000", "#111111", "#222222", "#333333"]
+  eq(ThemeSpec.resolve(many, Themes.THEMES, Color).ok, false)
+
+  const badColor = example("aurora-edge")
+  badColor.parts.panel.borderGradient.colors[1] = "var(no-existe)"
+  eq(ThemeSpec.resolve(badColor, Themes.THEMES, Color).ok, false)
+
+  const badSpeed = example("aurora-edge")
+  badSpeed.parts.panel.borderGradient.speed = 60001
+  eq(ThemeSpec.resolve(badSpeed, Themes.THEMES, Color).ok, false)
+
+  const decimalSpeed = example("aurora-edge")
+  decimalSpeed.parts.panel.borderGradient.speed = 10.5
+  eq(ThemeSpec.resolve(decimalSpeed, Themes.THEMES, Color).ok, false)
+
+  const badGlow = example("aurora-edge")
+  badGlow.parts.panel.borderGradient.glow = 1.1
+  eq(ThemeSpec.resolve(badGlow, Themes.THEMES, Color).ok, false)
+})
+
+test("borderGradient es opcional y no altera temas sin él", () => {
+  const t = resolve("nocturne").theme
+  eq(t.borderGradientColors, [])
+  eq(t.borderGradientSpeed, 0)
+  eq(t.borderGradientGlow, 0)
+})
+
 test("resuelve los efectos de panel", () => {
   const spec = example("paper")
   spec.parts.panel.specular = 0.3

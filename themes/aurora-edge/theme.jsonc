@@ -1,0 +1,118 @@
+{
+  // Aurora Edge: una losa casi negra con un filo de luz que recorre el borde.
+  // El degradado cónico vive en parts.panel.borderGradient; el color sólido
+  // de border es solo el respaldo para el renderer antiguo.
+  "apiVersion": 1,
+  "id": "aurora-edge",
+  "name": "Aurora Edge",
+  "extends": "graphite",
+  "vars": {
+    "bg": "#05060a",
+    "panel": "#080a12",
+    "deep": "#03040a",
+    "ink": "#eafcff",
+    "muted": "#8aa0b4",
+    "cyan": "#2ee6ff",
+    "blue": "#4d7cff",
+    "violet": "#a855f7",
+    "pink": "#ff5ccf",
+    "danger": "#ff5c8a"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(ink)",
+    "accent": "var(cyan)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(cyan), 0.20)",
+    "danger": "var(danger)"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.32,
+    "effect": "none"
+  },
+  "geometry": {
+    "radius": 20,
+    "rowRadius": 10,
+    "rowJoin": "joined",
+    "rowGap": 2,
+    "borderWidth": 2,
+    "inset": 16,
+    "spacing": 8,
+    "fieldRadius": 14,
+    "fieldHeight": 58,
+    "listRadius": 14,
+    "listPadding": 4
+  },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(panel), 0.80)",
+      "border": {
+        "color": "rgba(var(cyan), 0.90)",
+        "width": 2,
+        "inset": 0,
+        "style": "hairline"
+      },
+      "borderGradient": {
+        "colors": ["var(cyan)", "var(blue)", "var(violet)", "var(pink)"],
+        "speed": 5200,
+        "glow": 0.85
+      },
+      "specular": 0.16,
+      "bevel": 0.0,
+      "volume": 0.28,
+      "sheen": true,
+      "sweep": 0.10,
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "list": {
+      "background": "rgba(#0a0e1a, 0.58)",
+      "border": { "color": "rgba(var(cyan), 0.16)", "width": 1 },
+      "muted": "rgba(var(muted), 0.92)"
+    },
+    "field": {
+      "background": "rgba(#000000, 0)",
+      "border": { "color": "rgba(#000000, 0)", "width": 0 },
+      "text": "var(ink)",
+      "muted": "rgba(var(muted), 0.90)"
+    },
+    "row": {
+      "background": "rgba(var(ink), 0.035)",
+      "text": "var(ink)",
+      "muted": "rgba(var(muted), 0.96)",
+      "border": { "color": "rgba(var(cyan), 0.10)", "width": 1 }
+    },
+    "row.selected": {
+      "background": "rgba(var(cyan), 0.20)",
+      "text": "#f4feff",
+      "muted": "rgba(var(ink), 0.82)",
+      "border": { "color": "rgba(var(cyan), 0.75)", "width": 1 }
+    },
+    "preview": {
+      "background": "rgba(#070a12, 0.96)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": { "color": "rgba(var(violet), 0.50)", "width": 1 }
+    },
+    "settings": {
+      "background": "rgba(var(bg), 0.985)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": { "color": "rgba(var(cyan), 0.24)", "width": 1 }
+    }
+  },
+  "animations": {
+    "entrance": "scale",
+    "exit": "fade",
+    "duration": 200,
+    "selection": 150,
+    "stagger": 14
+  },
+  "transitions": {
+    "surface": 200,
+    "row": 140
+  }
+}

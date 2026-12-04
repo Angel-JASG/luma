@@ -14,9 +14,10 @@ var FALLBACKS = ["none", "static"]
 var ROOT_KEYS = ["apiVersion", "id", "name", "extends", "vars", "palette",
   "typography", "geometry", "parts", "animations", "transitions", "shaders"]
 var PART_KEYS = ["background", "border", "text", "muted"]
-var PANEL_KEYS = PART_KEYS.concat(["specular", "bevel", "volume", "sheen", "sweep", "stripe"])
+var PANEL_KEYS = PART_KEYS.concat(["specular", "bevel", "volume", "sheen", "sweep", "stripe", "borderGradient"])
 var BORDER_KEYS = ["color", "width", "inset", "style", "glow"]
 var GLOW_KEYS = ["color", "radius", "opacity"]
+var BORDER_GRADIENT_KEYS = ["colors", "speed", "glow"]
 var ANIMATION_KEYS = ["entrance", "exit", "duration", "selection", "stagger", "border"]
 var ANIMATION_BORDER_KEYS = ["keyframes", "loop", "duration", "fallback"]
 var TYPOGRAPHY_KEYS = ["family", "size", "rowSize", "lineHeight", "effect", "effectColor"]
@@ -155,6 +156,28 @@ function validate(spec) {
           return fail("parts.panel.sheen debe ser booleano")
         if (part.stripe !== undefined && !validColor(part.stripe))
           return fail("parts.panel.stripe no es un color")
+        if (part.borderGradient !== undefined) {
+          if (!isObject(part.borderGradient))
+            return fail("parts.panel.borderGradient debe ser un objeto")
+          var gradientUnknown = rejectUnknown(part.borderGradient, BORDER_GRADIENT_KEYS, "parts.panel.borderGradient")
+          if (gradientUnknown) return fail(gradientUnknown)
+          var gradientColors = part.borderGradient.colors
+          if (!Array.isArray(gradientColors) || gradientColors.length < 2 || gradientColors.length > 4)
+            return fail("parts.panel.borderGradient.colors debe tener entre 2 y 4 colores")
+          for (var gci = 0; gci < gradientColors.length; gci++) {
+            if (!validColor(gradientColors[gci]))
+              return fail("parts.panel.borderGradient.colors[" + gci + "] no es un color")
+          }
+          if (part.borderGradient.speed !== undefined) {
+            if (!inRange(part.borderGradient.speed, 0, 60000))
+              return fail("parts.panel.borderGradient.speed fuera de rango")
+            if (Math.floor(Number(part.borderGradient.speed)) !== Number(part.borderGradient.speed))
+              return fail("parts.panel.borderGradient.speed debe ser entero")
+          }
+          if (part.borderGradient.glow !== undefined
+            && !inRange(part.borderGradient.glow, 0, 1))
+            return fail("parts.panel.borderGradient.glow fuera de rango")
+        }
       }
       if (part.border !== undefined) {
         if (!isObject(part.border)) return fail("parts." + partName + ".border debe ser un objeto")
@@ -318,6 +341,18 @@ function resolveInner(spec, builtIns, Color) {
         if (source.sheen !== undefined) part.sheen = source.sheen
         if (source.sweep !== undefined) part.sweep = source.sweep
         if (source.stripe !== undefined) part.stripe = colorOf(source.stripe, "parts.panel.stripe")
+        if (source.borderGradient !== undefined) {
+          part.borderGradient = { colors: [] }
+          for (var bgi = 0; bgi < source.borderGradient.colors.length; bgi++) {
+            part.borderGradient.colors.push(colorOf(
+              source.borderGradient.colors[bgi],
+              "parts.panel.borderGradient.colors[" + bgi + "]"))
+          }
+          if (source.borderGradient.speed !== undefined)
+            part.borderGradient.speed = source.borderGradient.speed
+          if (source.borderGradient.glow !== undefined)
+            part.borderGradient.glow = source.borderGradient.glow
+        }
       }
       if (source.border !== undefined) {
         part.border = { color: colorOf(source.border.color, "parts." + partName + ".border.color") }
@@ -350,6 +385,7 @@ function resolveInner(spec, builtIns, Color) {
   var transitions = spec.transitions || {}
   var panelBg = panel.background || palette.canvas
   var panelBorder = panel.border || { color: palette.ink, width: base.borderWidth, style: base.borderStyle }
+  var borderGradient = panel.borderGradient || null
   var rowBg = row.background || ""
   var rowBorder = row.border || {}
   var selectedBg = selected.background || ""
@@ -394,6 +430,11 @@ function resolveInner(spec, builtIns, Color) {
   theme.sheen = panel.sheen !== undefined ? panel.sheen : base.sheen
   theme.sweepGain = panel.sweep !== undefined ? panel.sweep : 0.07
   theme.stripeTint = panel.stripe || base.stripeTint
+  theme.borderGradientColors = borderGradient ? borderGradient.colors : []
+  theme.borderGradientSpeed = borderGradient
+    ? (borderGradient.speed !== undefined ? borderGradient.speed : 6000) : 0
+  theme.borderGradientGlow = borderGradient
+    ? (borderGradient.glow !== undefined ? borderGradient.glow : 0.6) : 0
 
   if (animations.entrance) theme.entranceStyle = animations.entrance
   if (animations.exit) theme.exitStyle = animations.exit

@@ -110,6 +110,9 @@ PanelWindow {
       ? Math.max(1, app.borderWidth(app.theme.settingsBorderWidth))
       : Math.max(1, Style.space(app.theme.borderWidth))
     borderInset: app.theme.borderInset || 0
+    borderGradientColors: app.theme.borderGradientColors || []
+    borderGradientSpeed: app.theme.borderGradientSpeed || 0
+    borderGradientGlow: app.theme.borderGradientGlow || 0
     glow: app.theme.glow && app.settingsOpen
     glowMs: app.theme.glowMs
     borderKeyframes: app.theme.borderKeyframes || []

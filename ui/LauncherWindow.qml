@@ -117,6 +117,9 @@ PanelWindow {
       borderLoop: app.theme.borderLoop || "none"
       borderWidth: Math.max(1, Style.space(app.theme.borderWidth))
       borderInset: app.theme.borderInset || 0
+      borderGradientColors: app.theme.borderGradientColors || []
+      borderGradientSpeed: app.theme.borderGradientSpeed || 0
+      borderGradientGlow: app.theme.borderGradientGlow || 0
       sheen: app.theme.sheen && app.opened && !app.closing && !app.hasQuery
     }
 
