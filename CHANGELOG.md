@@ -12,6 +12,11 @@ semántico.
 - Tema `aurora-edge`: casi negro, cian, azul, violeta y rosa, con el filo en movimiento.
 - Tema `aurum`: laca cálida y oro fundido, con el borde en ámbar y brasa.
 
+### Corregido
+
+- La aureola de los temas con degradado ya no se recorta contra la ventana: Ajustes y el launcher reservan margen y el halo va detrás del tinte.
+- `scripts/check.sh` usa el `qmllint` de Qt6 aunque haya uno de Qt5 en el PATH.
+
 ## [0.1.0] - 2026-12-03
 
 ### Añadido

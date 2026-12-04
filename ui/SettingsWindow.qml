@@ -84,236 +84,240 @@ PanelWindow {
     easing.type: Easing.InCubic
   }
 
-  GlassSurface {
+  Item {
+    id: frame
     anchors.fill: parent
-    // A little air so the gradient halo is not clipped by the window edge.
-    anchors.margins: Style.space(8)
-    radius: app.cornerRadius
-    // A settings window has to be readable: the palette tint stays, but at
-    // 98.5% it never lets the desktop through and under the text.
-    tint: app.theme.settingsBackground
-      ? Util.alpha(app.theme.settingsBackground, 0.985)
-      : Util.alpha(app.theme.surfaceAlpha > 0.9 ? app.surfaceColor
-        : app.mix(app.canvas, app.foreground, 0.18), 0.985)
-    highlight: app.foreground
-    accent: app.accent
-    borderColor: app.theme.settingsBorder || app.theme.panelBorder || app.foreground
-    rimColor: (typeof app.theme.rimTint === "string" && app.theme.rimTint.length > 0) ? app.theme.rimTint : app.accent
-    stripe: (typeof app.theme.stripeTint === "string" && app.theme.stripeTint.length > 0) ? app.theme.stripeTint : "transparent"
-    rimVisible: app.theme.glow || app.theme.sheen || (typeof app.theme.rimTint === "string" && app.theme.rimTint.length > 0)
-    volumeAlpha: app.theme.volumeAlpha
-    sweepGain: app.theme.sweepGain !== undefined ? app.theme.sweepGain : 0.07
-    rimAlpha: app.theme.rimAlpha !== undefined ? app.theme.rimAlpha : 0.10
-    borderAlpha: app.theme.borderAlpha
-    borderStyle: String(app.theme.borderStyle || "hairline")
-    specularAlpha: app.theme.specularAlpha
-    bevelAlpha: app.theme.innerBevelAlpha
-    borderWidth: String(app.theme.settingsBorder || "").length > 0
-      ? Math.max(1, app.borderWidth(app.theme.settingsBorderWidth))
-      : Math.max(1, Style.space(app.theme.borderWidth))
-    borderInset: app.theme.borderInset || 0
-    borderGradientColors: app.theme.borderGradientColors || []
-    borderGradientSpeed: app.theme.borderGradientSpeed || 0
-    borderGradientGlow: app.theme.borderGradientGlow || 0
-    gradientRunning: app.settingsOpen && !settingsWindow.leaving
-    glow: app.theme.glow && app.settingsOpen
-    glowMs: app.theme.glowMs
-    borderKeyframes: app.theme.borderKeyframes || []
-    borderLoop: app.theme.borderLoop || "none"
-    sheen: app.theme.sheen && app.settingsOpen
-  }
+    anchors.margins: Style.space(34)
 
-  Text {
-    x: Style.space(28)
-    y: Style.space(22)
-    textFormat: Text.PlainText
-    text: app.i18n.t("settings.title")
-    color: app.foreground
-    font.family: Style.font.menuFamily
-    font.pixelSize: app.typeHeading
-  }
-
-  Rectangle {
-    id: closeButton
-    x: settingsWindow.implicitWidth - width - Style.space(18)
-    y: Style.space(16)
-    width: Style.space(30)
-    height: width
-    radius: width / 2
-    color: closeHover.containsMouse ? Util.alpha(app.foreground, 0.14) : "transparent"
-    border.width: 1
-    border.color: Util.alpha(app.foreground, 0.16)
+    GlassSurface {
+      anchors.fill: parent
+      radius: app.cornerRadius
+      // A settings window has to be readable: the palette tint stays, but at
+      // 98.5% it never lets the desktop through and under the text.
+      tint: app.theme.settingsBackground
+        ? Util.alpha(app.theme.settingsBackground, 0.985)
+        : Util.alpha(app.theme.surfaceAlpha > 0.9 ? app.surfaceColor
+          : app.mix(app.canvas, app.foreground, 0.18), 0.985)
+      highlight: app.foreground
+      accent: app.accent
+      borderColor: app.theme.settingsBorder || app.theme.panelBorder || app.foreground
+      rimColor: (typeof app.theme.rimTint === "string" && app.theme.rimTint.length > 0) ? app.theme.rimTint : app.accent
+      stripe: (typeof app.theme.stripeTint === "string" && app.theme.stripeTint.length > 0) ? app.theme.stripeTint : "transparent"
+      rimVisible: app.theme.glow || app.theme.sheen || (typeof app.theme.rimTint === "string" && app.theme.rimTint.length > 0)
+      volumeAlpha: app.theme.volumeAlpha
+      sweepGain: app.theme.sweepGain !== undefined ? app.theme.sweepGain : 0.07
+      rimAlpha: app.theme.rimAlpha !== undefined ? app.theme.rimAlpha : 0.10
+      borderAlpha: app.theme.borderAlpha
+      borderStyle: String(app.theme.borderStyle || "hairline")
+      specularAlpha: app.theme.specularAlpha
+      bevelAlpha: app.theme.innerBevelAlpha
+      borderWidth: String(app.theme.settingsBorder || "").length > 0
+        ? Math.max(1, app.borderWidth(app.theme.settingsBorderWidth))
+        : Math.max(1, Style.space(app.theme.borderWidth))
+      borderInset: app.theme.borderInset || 0
+      borderGradientColors: app.theme.borderGradientColors || []
+      borderGradientSpeed: app.theme.borderGradientSpeed || 0
+      borderGradientGlow: app.theme.borderGradientGlow || 0
+      gradientRunning: app.settingsOpen && !settingsWindow.leaving
+      glow: app.theme.glow && app.settingsOpen
+      glowMs: app.theme.glowMs
+      borderKeyframes: app.theme.borderKeyframes || []
+      borderLoop: app.theme.borderLoop || "none"
+      sheen: app.theme.sheen && app.settingsOpen
+    }
 
     Text {
-      anchors.centerIn: parent
+      x: Style.space(28)
+      y: Style.space(22)
       textFormat: Text.PlainText
-      text: "✕"
+      text: app.i18n.t("settings.title")
       color: app.foreground
-      opacity: 0.8
       font.family: Style.font.menuFamily
-      font.pixelSize: Style.font.body
+      font.pixelSize: app.typeHeading
     }
 
-    MouseArea {
-      id: closeHover
+    Rectangle {
+      id: closeButton
+      x: frame.width - width - Style.space(18)
+      y: Style.space(16)
+      width: Style.space(30)
+      height: width
+      radius: width / 2
+      color: closeHover.containsMouse ? Util.alpha(app.foreground, 0.14) : "transparent"
+      border.width: 1
+      border.color: Util.alpha(app.foreground, 0.16)
+
+      Text {
+        anchors.centerIn: parent
+        textFormat: Text.PlainText
+        text: "✕"
+        color: app.foreground
+        opacity: 0.8
+        font.family: Style.font.menuFamily
+        font.pixelSize: Style.font.body
+      }
+
+      MouseArea {
+        id: closeHover
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: app.closeSettings()
+      }
+    }
+
+    Text {
+      x: Style.space(28)
+      y: frame.height - Style.space(30)
+      textFormat: Text.PlainText
+      text: app.i18n.t("settings.closeHint")
+      color: app.settingsMuted
+      opacity: 1
+      font.family: Style.font.menuFamily
+      font.pixelSize: Style.font.caption
+    }
+
+    // The settings window owns the keyboard while it is up, so Esc closes it
+    // here instead of reaching the launcher behind.
+    Item {
       anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: app.closeSettings()
-    }
-  }
-
-  Text {
-    x: Style.space(28)
-    y: settingsWindow.implicitHeight - Style.space(30)
-    textFormat: Text.PlainText
-    text: app.i18n.t("settings.closeHint")
-    color: app.settingsMuted
-    opacity: 1
-    font.family: Style.font.menuFamily
-    font.pixelSize: Style.font.caption
-  }
-
-  // The settings window owns the keyboard while it is up, so Esc closes it
-  // here instead of reaching the launcher behind.
-  Item {
-    anchors.fill: parent
-    focus: true
-    Keys.onPressed: function(event) {
-      if (event.key === Qt.Key_Escape) {
-        app.closeSettings()
-        event.accepted = true
-        return
-      }
-      if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
-        app.settingsSection = Math.min(app.settingsSections.length - 1,
-          app.settingsSection + 1)
-        event.accepted = true
-        return
-      }
-      if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
-        app.settingsSection = Math.max(0, app.settingsSection - 1)
-        event.accepted = true
+      focus: true
+      Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Escape) {
+          app.closeSettings()
+          event.accepted = true
+          return
+        }
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
+          app.settingsSection = Math.min(app.settingsSections.length - 1,
+            app.settingsSection + 1)
+          event.accepted = true
+          return
+        }
+        if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
+          app.settingsSection = Math.max(0, app.settingsSection - 1)
+          event.accepted = true
+        }
       }
     }
-  }
 
-  // Sidebar
-  SettingsSections {
-    x: Style.space(24)
-    y: Style.space(64)
-    enabled: !settingsWindow.leaving
-    sections: app.settingsSections
-    current: app.settingsSection
-    glyphFor: function(key) { return app.settingsGlyph(key) }
-    labelFor: function(key) { return app.i18n.t("settings.section." + key) }
-    foreground: app.foreground
-    accent: app.accent
-    cornerRadius: app.cornerRadius
-    hoverable: settingsWindow.visible
-    motionDuration: app.motion(120)
-    railDuration: app.motion(140)
-    onSelect: function(index) {
-      if (app.settingsSection === index) return
-      app.settingsSection = index
-    }
-  }
-
-  // Content
-  Flickable {
-    id: settingsContent
-    enabled: !settingsWindow.leaving
-    x: Style.space(230)
-    y: Style.space(64)
-    width: settingsWindow.implicitWidth - x - Style.space(28)
-    height: settingsWindow.implicitHeight - y - Style.space(28)
-    clip: true
-    interactive: contentHeight > height
-    boundsBehavior: Flickable.StopAtBounds
-    contentWidth: width
-    contentHeight: Math.max(appearancePane.height, featuresPane.height,
-      providersPane.height, aboutPane.height)
-
-    Connections {
-      target: app
-      function onSettingsSectionChanged() { settingsContent.contentY = 0 }
-    }
-
-    // -------------------------------------------------- appearance
-    SettingsAppearance {
-      id: appearancePane
-      rowWidth: settingsContent.width
-      active: app.settingsSection === 0
-      cards: app.appearanceCards()
-      previewMode: app.config.preview
-      focusLine: app.focusLine
-      galleryLabel: app.i18n.t("settings.gallery")
-      duplicateLabel: app.i18n.t("settings.duplicate")
-      deleteHint: app.i18n.t("settings.deleteHint")
-      previewLabel: app.i18n.t("settings.previewMode")
-      focusLabel: app.i18n.t("settings.focusLine")
-      activeLabel: app.i18n.t("settings.themeActive")
-      onLabel: app.i18n.t("settings.on")
-      offLabel: app.i18n.t("settings.off")
-      canvas: app.canvas
+    // Sidebar
+    SettingsSections {
+      x: Style.space(24)
+      y: Style.space(64)
+      enabled: !settingsWindow.leaving
+      sections: app.settingsSections
+      current: app.settingsSection
+      glyphFor: function(key) { return app.settingsGlyph(key) }
+      labelFor: function(key) { return app.i18n.t("settings.section." + key) }
       foreground: app.foreground
       accent: app.accent
-      muted: app.settingsMuted
-      sectionDuration: app.motion(140)
-      cardMotion: app.motion(120)
-      onApplyTheme: function(id) { app.applyTheme(id) }
-      onRemoveTheme: function(id) { app.deleteTheme(id) }
-      onDuplicateTheme: app.duplicateTheme()
-      onChoosePreview: function(value) { app.setPreview(value) }
-      onChooseFocus: function(value) { app.setFocusLine(value) }
+      cornerRadius: app.cornerRadius
+      hoverable: settingsWindow.visible
+      motionDuration: app.motion(120)
+      railDuration: app.motion(140)
+      onSelect: function(index) {
+        if (app.settingsSection === index) return
+        app.settingsSection = index
+      }
     }
 
-    // -------------------------------------------------- features
-    SettingsFeatures {
-      id: featuresPane
-      rowWidth: settingsContent.width
-      active: app.settingsSection === 1
-      features: app.featureList
-      config: app.config
-      isEnabled: function(config, feature) { return app.isFeatureEnabled(config, feature) }
-      labelFor: function(feature) { return app.i18n.t("settings.feature." + feature) }
-      foreground: app.foreground
-      accent: app.accent
-      sectionDuration: app.motion(140)
-      switchDuration: app.motion(120)
-      onToggle: function(feature) { app.toggleFeature(feature) }
-    }
+    // Content
+    Flickable {
+      id: settingsContent
+      enabled: !settingsWindow.leaving
+      x: Style.space(230)
+      y: Style.space(64)
+      width: frame.width - x - Style.space(28)
+      height: frame.height - y - Style.space(28)
+      clip: true
+      interactive: contentHeight > height
+      boundsBehavior: Flickable.StopAtBounds
+      contentWidth: width
+      contentHeight: Math.max(appearancePane.height, featuresPane.height,
+        providersPane.height, aboutPane.height)
 
-    // -------------------------------------------------- providers
-    SettingsProviders {
-      id: providersPane
-      rowWidth: settingsContent.width
-      active: app.settingsSection === 2
-      browser: String(app.config.browser || "")
-      agent: String(app.config.agent || "")
-      browserTitle: app.i18n.t("settings.browser")
-      agentTitle: app.i18n.t("settings.agent")
-      autoLabel: app.i18n.t("settings.auto")
-      foreground: app.foreground
-      accent: app.accent
-      muted: app.settingsMuted
-      sectionDuration: app.motion(140)
-      onChooseBrowser: function(value) { app.setBrowser(value) }
-      onChooseAgent: function(value) { app.setAgent(value) }
-    }
+      Connections {
+        target: app
+        function onSettingsSectionChanged() { settingsContent.contentY = 0 }
+      }
 
-    // -------------------------------------------------- about
-    SettingsAbout {
-      id: aboutPane
-      rowWidth: settingsContent.width
-      active: app.settingsSection === 3
-      title: "Luma 0.1.0"
-      subtitle: "MIT · Angel-JASG · plugin de Omarchy"
-      configPath: "~/.config/luma/config.json"
-      foreground: app.foreground
-      accent: app.accent
-      muted: app.settingsMuted
-      sectionDuration: app.motion(140)
+      // -------------------------------------------------- appearance
+      SettingsAppearance {
+        id: appearancePane
+        rowWidth: settingsContent.width
+        active: app.settingsSection === 0
+        cards: app.appearanceCards()
+        previewMode: app.config.preview
+        focusLine: app.focusLine
+        galleryLabel: app.i18n.t("settings.gallery")
+        duplicateLabel: app.i18n.t("settings.duplicate")
+        deleteHint: app.i18n.t("settings.deleteHint")
+        previewLabel: app.i18n.t("settings.previewMode")
+        focusLabel: app.i18n.t("settings.focusLine")
+        activeLabel: app.i18n.t("settings.themeActive")
+        onLabel: app.i18n.t("settings.on")
+        offLabel: app.i18n.t("settings.off")
+        canvas: app.canvas
+        foreground: app.foreground
+        accent: app.accent
+        muted: app.settingsMuted
+        sectionDuration: app.motion(140)
+        cardMotion: app.motion(120)
+        onApplyTheme: function(id) { app.applyTheme(id) }
+        onRemoveTheme: function(id) { app.deleteTheme(id) }
+        onDuplicateTheme: app.duplicateTheme()
+        onChoosePreview: function(value) { app.setPreview(value) }
+        onChooseFocus: function(value) { app.setFocusLine(value) }
+      }
+
+      // -------------------------------------------------- features
+      SettingsFeatures {
+        id: featuresPane
+        rowWidth: settingsContent.width
+        active: app.settingsSection === 1
+        features: app.featureList
+        config: app.config
+        isEnabled: function(config, feature) { return app.isFeatureEnabled(config, feature) }
+        labelFor: function(feature) { return app.i18n.t("settings.feature." + feature) }
+        foreground: app.foreground
+        accent: app.accent
+        sectionDuration: app.motion(140)
+        switchDuration: app.motion(120)
+        onToggle: function(feature) { app.toggleFeature(feature) }
+      }
+
+      // -------------------------------------------------- providers
+      SettingsProviders {
+        id: providersPane
+        rowWidth: settingsContent.width
+        active: app.settingsSection === 2
+        browser: String(app.config.browser || "")
+        agent: String(app.config.agent || "")
+        browserTitle: app.i18n.t("settings.browser")
+        agentTitle: app.i18n.t("settings.agent")
+        autoLabel: app.i18n.t("settings.auto")
+        foreground: app.foreground
+        accent: app.accent
+        muted: app.settingsMuted
+        sectionDuration: app.motion(140)
+        onChooseBrowser: function(value) { app.setBrowser(value) }
+        onChooseAgent: function(value) { app.setAgent(value) }
+      }
+
+      // -------------------------------------------------- about
+      SettingsAbout {
+        id: aboutPane
+        rowWidth: settingsContent.width
+        active: app.settingsSection === 3
+        title: "Luma 0.1.0"
+        subtitle: "MIT · Angel-JASG · plugin de Omarchy"
+        configPath: "~/.config/luma/config.json"
+        foreground: app.foreground
+        accent: app.accent
+        muted: app.settingsMuted
+        sectionDuration: app.motion(140)
+      }
     }
   }
 }

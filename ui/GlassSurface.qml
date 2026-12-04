@@ -122,11 +122,11 @@ Item {
     easing.type: Easing.Linear
   }
 
-  // 25 fps is enough for the sharp ring and is much lighter on an iGPU than a
-  // 60 fps NumberAnimation. The soft halos update at 5 fps: the lag is a few
-  // degrees and they are wide and translucent, so it cannot be seen.
+  // 20 fps for the sharp ring is enough for a slow glow and is much lighter on
+  // an iGPU than 60 fps. The blurred aura only drifts 6 degrees per second: it
+  // is ambient light, not the moving highlight, and at 1 fps the blur is cheap.
   Timer {
-    interval: 40
+    interval: 50
     repeat: true
     running: root.gradientBorder && root.borderGradientSpeed > 0
       && root.gradientRunning && !Style.reduceMotion
@@ -136,14 +136,25 @@ Item {
     }
   }
   Timer {
-    interval: 200
+    interval: 1000
     repeat: true
     running: root.gradientBorder && root.borderGradientSpeed > 0
       && root.gradientRunning && !Style.reduceMotion
-    onTriggered: {
-      root.gradientGlowAngle = (root.gradientGlowAngle
-        + 360 * interval / Math.max(1, root.borderGradientSpeed)) % 360
-    }
+    onTriggered: root.gradientGlowAngle = (root.gradientGlowAngle + 6) % 360
+  }
+
+  // The wide halo lives *behind* the tint: only its outer half is visible, so
+  // the glow reads as an aura around the card instead of tinting the inside.
+  GradientBorder {
+    anchors.fill: parent
+    anchors.margins: -10
+    colors: root.borderGradientColors
+    angle: root.gradientGlowAngle
+    radius: root.radius
+    ringWidth: Math.max(1, root.borderWidth) + 18
+    expand: 10
+    ringOpacity: root.borderGradientGlow * root.frameAlpha
+    blur: 0.90
   }
 
   Rectangle {
@@ -303,20 +314,7 @@ Item {
     }
   }
 
-  // Multi-colour border: one wide, blurred halo plus the sharp ring. The
-  // negative margin lets the halo bleed a few pixels outside the card; the
-  // blur melts both edges instead of leaving the old concentric steps.
-  GradientBorder {
-    anchors.fill: parent
-    anchors.margins: -6
-    colors: root.borderGradientColors
-    angle: root.gradientGlowAngle
-    radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 20
-    expand: 6
-    ringOpacity: 0.55 * root.borderGradientGlow * root.frameAlpha
-    blur: 0.85
-  }
+  // Sharp, fully saturated edge on top of the glass.
   GradientBorder {
     anchors.fill: parent
     colors: root.borderGradientColors

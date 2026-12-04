@@ -35,15 +35,18 @@ PanelWindow {
   // sides or the card is clipped by its own surface.
   readonly property int slidePad: (String(app.theme.entranceStyle || "").indexOf("slide-") === 0
     || String(app.theme.exitStyle || "").indexOf("slide-") === 0) ? Style.space(40) : 0
-  implicitWidth: Math.round(app.cardWidth + app.windowPad * 2 + slidePad * 2)
-  implicitHeight: Math.round(app.cardHeight + app.windowPad * 2)
+  // Extra transparent margin so the blurred gradient halo fades out before the
+  // layer-shell surface ends instead of being cut by it.
+  readonly property int glowPad: Style.space(18)
+  implicitWidth: Math.round(app.cardWidth + (app.windowPad + glowPad) * 2 + slidePad * 2)
+  implicitHeight: Math.round(app.cardHeight + (app.windowPad + glowPad) * 2)
   screen: app.targetScreen
   visible: app.opened && !app.launcherHidden && !!app.targetScreen
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   anchors { top: true; left: true }
   margins {
-    top: Math.max(0, app.cardTop - app.windowPad)
+    top: Math.max(0, app.cardTop - app.windowPad - glowPad)
     left: Math.max(0, Math.round((app.screenWidth - panel.implicitWidth) / 2))
   }
 
@@ -71,7 +74,7 @@ PanelWindow {
     readonly property bool framed: app.motionStyle === "rise" || app.motionStyle === "fall"
     readonly property bool sliding: app.motionStyle === "slide-left" || app.motionStyle === "slide-right"
     readonly property bool popping: app.motionStyle === "pop"
-    y: app.windowPad + (shown || !framed ? 0 : Style.space(10))
+    y: app.windowPad + glowPad + (shown || !framed ? 0 : Style.space(10))
     x: centeredX + (shown || !sliding ? 0 : (app.motionStyle === "slide-left" ? -Style.space(36) : Style.space(36)))
     opacity: shown ? 1 : 0
     scale: shown ? 1 : (popping ? 0.86 : (app.motionStyle === "scale" || app.motionStyle === "shrink" ? 0.96 : 1))

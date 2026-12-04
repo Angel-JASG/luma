@@ -31,9 +31,12 @@ while IFS= read -r file; do
 done < <(find core tests scripts -name '*.js' -type f 2>/dev/null | sort)
 
 step "sintaxis de QML"
-qml_lint="$(command -v qmllint 2>/dev/null || true)"
-if [ -z "$qml_lint" ] && [ -x /usr/lib/qt6/bin/qmllint ]; then
+# Qt5 y Qt6 instalan binarios con el mismo nombre. El de Qt5 no entiende los
+# imports ni el pragma de Qt6, asi que se prefiere siempre el binario de Qt6.
+if [ -x /usr/lib/qt6/bin/qmllint ]; then
   qml_lint=/usr/lib/qt6/bin/qmllint
+else
+  qml_lint="$(command -v qmllint 2>/dev/null || true)"
 fi
 if [ -n "$qml_lint" ]; then
   omarchy_shell="${OMARCHY_PATH:-/usr/share/omarchy}/shell"
