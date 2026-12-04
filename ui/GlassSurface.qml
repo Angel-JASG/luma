@@ -10,6 +10,9 @@ Item {
   id: root
 
   property color tint: "transparent"
+  property var background: null
+  property url backgroundSource: ""
+  property bool backgroundAnimations: true
   property color highlight: "white"
   property color borderColor: "white"
   property color accent: "white"
@@ -27,6 +30,14 @@ Item {
   property real borderPhase: 0
   property real borderWidth: 1
   property real borderInset: 0
+  // Pulso de una acción (teclear, resolver, ejecutar). Es un latido corto que
+  // se suma al borde; no reemplaza el glow lento del tema.
+  property real actionPulse: 0
+  property real actionIntensity: 0
+  property color actionColor: accent
+  property int actionDuration: 160
+  readonly property real actionAlpha:
+    root.actionIntensity * Math.sin(Math.PI * Math.max(0, Math.min(1, root.actionPulse)))
   // Optional multi-colour border: a conic gradient ring that rotates. The
   // solid border is hidden while it is active; `borderGradientSpeed` is one
   // full turn in milliseconds (0 = static).
@@ -107,6 +118,17 @@ Item {
     if (root.sheen && !Style.reduceMotion) lightSweep.restart()
   }
 
+  function triggerAction(intensity, duration, tint) {
+    if (Style.reduceMotion) return
+    var amount = Number(intensity)
+    if (!isFinite(amount)) amount = 0.15
+    root.actionIntensity = Math.max(0, Math.min(1, amount))
+    root.actionColor = tint ? tint : root.accent
+    root.actionDuration = Math.max(1, Math.round(Number(duration) || 160))
+    root.actionPulse = 0
+    actionPulseAnimation.restart()
+  }
+
   // Progress-driven, not from/to: from/to bindings are captured when the
   // animation starts, and on the first open the card has no width yet, which
   // made the first lap start slow, stall and vanish.
@@ -120,6 +142,25 @@ Item {
     loops: Animation.Infinite
     running: false
     easing.type: Easing.Linear
+  }
+
+  SequentialAnimation {
+    id: actionPulseAnimation
+    NumberAnimation {
+      target: root
+      property: "actionPulse"
+      from: 0
+      to: 1
+      duration: Math.max(1, Math.round(root.actionDuration / 2))
+      easing.type: Easing.OutCubic
+    }
+    NumberAnimation {
+      target: root
+      property: "actionPulse"
+      to: 0
+      duration: Math.max(1, Math.round(root.actionDuration / 2))
+      easing.type: Easing.InCubic
+    }
   }
 
   // 20 fps for the sharp ring is enough for a slow glow and is much lighter on
@@ -153,7 +194,7 @@ Item {
     radius: root.radius
     ringWidth: Math.max(1, root.borderWidth) + 18
     expand: 10
-    ringOpacity: root.borderGradientGlow * root.frameAlpha
+    ringOpacity: Math.min(1, root.borderGradientGlow * root.frameAlpha + root.actionAlpha)
     blur: 0.90
   }
 
@@ -161,6 +202,18 @@ Item {
     anchors.fill: parent
     radius: root.radius
     color: root.tint
+  }
+
+  ThemeBackground {
+    anchors.fill: parent
+    radius: root.radius
+    active: root.background !== null
+    background: root.background
+    source: root.backgroundSource
+    tint: root.background && String(root.background.tint || "").length > 0
+      ? root.background.tint : "transparent"
+    effectColor: root.accent
+    animationsEnabled: root.backgroundAnimations
   }
 
   // Specular: light pooling under the top edge, the way glass catches a lamp.
@@ -202,7 +255,8 @@ Item {
     border.width: root.borderStyle === "soft"
       ? Math.max(2, root.borderWidth) : Math.max(1, root.borderWidth)
     border.color: Util.alpha(root.borderColor,
-      (root.borderStyle === "soft" ? root.borderAlpha * 0.8 : root.borderAlpha) * root.frameAlpha)
+      Math.min(1, (root.borderStyle === "soft" ? root.borderAlpha * 0.8 : root.borderAlpha)
+        * root.frameAlpha + root.actionAlpha))
   }
 
   // Breath: one slow, undirected swell of the accent rim. No travelling light,
@@ -249,7 +303,8 @@ Item {
       && root.borderStyle !== "dashed" && root.borderStyle !== "dotted" && root.rimVisible
     border.width: 1
     border.color: Util.alpha(root.rimColor,
-      (root.glow ? root.rimAlpha + 0.14 * Math.sin(Math.PI * root.pulse) : root.rimAlpha) * root.frameAlpha)
+      Math.min(1, (root.glow ? root.rimAlpha + 0.14 * Math.sin(Math.PI * root.pulse) : root.rimAlpha)
+        * root.frameAlpha + root.actionAlpha))
   }
 
   // Bent border: dashed or dotted. It uses the same rounded silhouette as the
@@ -314,6 +369,17 @@ Item {
     }
   }
 
+  // Latido de acción: un anillo corto con el color que declaró el tema.
+  Rectangle {
+    anchors.fill: parent
+    anchors.margins: Math.max(0, root.borderInset)
+    radius: root.radius
+    color: "transparent"
+    visible: root.actionAlpha > 0
+    border.width: Math.max(1, root.borderWidth)
+    border.color: Util.alpha(root.actionColor, root.actionAlpha)
+  }
+
   // Sharp, fully saturated edge on top of the glass.
   GradientBorder {
     anchors.fill: parent
@@ -322,6 +388,6 @@ Item {
     radius: root.radius
     ringWidth: Math.max(1, root.borderWidth)
     expand: 0
-    ringOpacity: root.frameAlpha
+    ringOpacity: Math.min(1, root.frameAlpha + root.actionAlpha)
   }
 }

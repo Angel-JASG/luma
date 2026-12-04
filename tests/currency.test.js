@@ -39,6 +39,44 @@ test("frescura de caché", () => {
   eq(Currency.isFresh(now + 1, now), false)
 })
 
+test("parsea open.er-api y normaliza la fecha", () => {
+  const raw = '{"result":"success","base_code":"MXN","time_last_update_utc":"Fri, 04 Dec 2026 00:02:31 +0000","rates":{"USD":0.05,"ARS":4.94}}'
+  const r = Currency.parseErApi(raw)
+  eq(r.ok, true)
+  eq(r.base, "MXN")
+  eq(r.date, "2026-12-04")
+  eq(r.source, "open.er-api")
+  eq(r.rates.USD, 0.05)
+})
+
+test("elige proveedor según la canasta", () => {
+  eq(Currency.providerFor(["USD", "MXN", "EUR"]), "frankfurter")
+  eq(Currency.providerFor(["USD", "ARS"]), "erapi")
+  eq(Currency.urlFor("frankfurter", "MXN", ["USD", "MXN"]),
+    "https://api.frankfurter.dev/v1/latest?base=MXN&symbols=USD")
+  eq(Currency.urlFor("erapi", "MXN", ["USD", "ARS"]),
+    "https://open.er-api.com/v6/latest/MXN")
+  eq(Currency.sourceName("frankfurter"), "BCE")
+  eq(Currency.sourceName("erapi"), "open.er-api")
+})
+
+test("hasRates exige todos los códigos", () => {
+  const parsed = { ok: true, base: "MXN", rates: { USD: 0.05 } }
+  eq(Currency.hasRates(parsed, ["USD", "MXN"]), true)
+  eq(Currency.hasRates(parsed, ["USD", "ARS"]), false)
+})
+
+test("parseAny acepta ambos formatos", () => {
+  eq(Currency.parseAny('{"base":"MXN","date":"2026-12-04","rates":{"USD":0.05}}').source, "frankfurter")
+  eq(Currency.parseAny('{"base_code":"MXN","time_last_update_utc":"Fri, 04 Dec 2026 00:02:31 +0000","rates":{"USD":0.05}}').source, "open.er-api")
+  eq(Currency.parseAny("basura").ok, false)
+})
+
+test("formato con negativos", () => {
+  eq(Currency.formatAmount(-1234.5), "-1234.5")
+  eq(Currency.formatAmount(-20), "-20")
+})
+
 test("wrapper de caché va y vuelve", () => {
   const raw = Currency.wrap('{"base":"MXN"}', 123)
   const back = Currency.unwrap(raw)

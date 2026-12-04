@@ -120,4 +120,37 @@ test("acepta los efectos de panel y rechaza el resto de parts", () => {
   eq(Schema.validate(row, schema).ok, false, "specular en row")
 })
 
+test("acepta acciones animadas y valida sus rangos", () => {
+  const spec = JSON.parse(JSON.stringify(example("paper")))
+  spec.animations.actions = {
+    type: { effect: "pulse", duration: 90, intensity: 0.12, color: "#ffffff" }
+  }
+  eq(Schema.validate(spec, schema).ok, true, "acción válida")
+
+  spec.animations.actions.type.effect = "zoom"
+  eq(Schema.validate(spec, schema).ok, false, "efecto inválido")
+
+  spec.animations.actions.type.effect = "pulse"
+  spec.animations.actions.type.duration = 1001
+  eq(Schema.validate(spec, schema).ok, false, "duración fuera de rango")
+})
+
+test("acepta fondos y rechaza rutas o efectos inválidos", () => {
+  const spec = JSON.parse(JSON.stringify(example("paper")))
+  spec.background = {
+    image: "assets/bg.webp",
+    fit: "cover",
+    motion: "kenburns",
+    effect: { type: "matrix", color: "#ffffff", density: 26 }
+  }
+  eq(Schema.validate(spec, schema).ok, true, "fondo válido")
+
+  spec.background.image = "../bg.png"
+  eq(Schema.validate(spec, schema).ok, false, "ruta fuera de assets")
+
+  spec.background.image = "assets/bg.webp"
+  spec.background.effect.type = "rain"
+  eq(Schema.validate(spec, schema).ok, false, "efecto inválido")
+})
+
 summary("theme-schema.test.js")

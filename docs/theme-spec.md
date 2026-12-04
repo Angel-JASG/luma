@@ -92,7 +92,15 @@ solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
       "loop": "infinite",
       "duration": 4200,
       "fallback": "static"
+    },
+    "actions": {
+      "type":    { "effect": "pulse", "duration": 90,  "intensity": 0.12, "color": "var(accent)" },
+      "execute": { "effect": "flash", "duration": 140, "intensity": 0.12 }
     }
+  },
+  "background": {
+    "dim": 0.15,
+    "effect": { "type": "matrix", "color": "var(accent)", "opacity": 0.16, "density": 26 }
   },
   "transitions": { "surface": 150, "row": 110 },
   "shaders": {
@@ -114,7 +122,8 @@ solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
 | `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`, `previewPadding`. |
 | `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
-| `animations` | No | Entrada, salida, selección, escalonado y borde. |
+| `animations` | No | Entrada, salida, selección, escalonado, borde y `actions`. |
+| `background` | No | Imagen o efecto opcional: `image`, `fit`, `position`, `opacity`, `blur`, `dim`, `tint`, `motion`, `speed`, `animated`, `effect`. |
 | `transitions` | No | Duraciones de superficie y fila. |
 | `shaders` | No | Archivos `.frag` y sus uniforms declarados. |
 
@@ -262,7 +271,7 @@ ok   omarchy-ember themes/omarchy-ember/theme.jsonc
 ok   paper themes/paper/theme.jsonc
 ok   pixel-art themes/pixel-art/theme.jsonc
 ok   startwave-xp themes/startwave-xp/theme.jsonc
-ok   terminal themes/terminal/theme.jsonc
+ok   hacker themes/hacker/theme.jsonc
 theme validate: 13 tema(s) válido(s)
 ```
 
@@ -290,7 +299,7 @@ con una línea `nota <id>`.
 | `paper` | Crema y ciruela; campo sin caja, lista fundida y fade corto. |
 | `pixel-art` | Consola de 16 bits; esquinas duras, borde doble, paleta de cuatro luces y texto con contorno. |
 | `startwave-xp` | Plata y azul Luna; campo blanco, lista Explorer y verde de Inicio. |
-| `terminal` | Negro y fósforo; campo oscuro, borde punteado, entrada lateral y texto raised. |
+| `hacker` | Negro y fósforo; lluvia matrix, campo oscuro, borde punteado, entrada lateral y texto raised. |
 
 ## Lo que aplica el renderer
 
@@ -307,6 +316,16 @@ con una línea `nota <id>`.
 - `parts.panel.borderGradient` cambia el borde sólido por un degradado cónico
   (`colors`, `speed`, `glow`) que gira y sangra hacia fuera con halos. Con
   `reduce-motion` el degradado queda quieto pero visible.
+- `animations.actions` declara efectos cortos por evento: `type`, `select`,
+  `resolve`, `execute`, `copy`, `error`, `open` y `close`. Cada acción acepta
+  `effect` (`none`, `pulse`, `glow`, `flash`, `shake`), `duration` (0 a 1000),
+  `intensity` (0 a 1) y `color` opcional. Un tema sin `actions` no cambia nada.
+- `background` es opcional. `image` debe vivir en `assets/` del tema y ser raster
+  (png, jpg, webp, avif o gif); `fit` es `cover`, `contain`, `tile` o `stretch`;
+  `position` es `center`, `top`, `bottom`, `left` o `right`; `motion` es `none`,
+  `fixed`, `parallax` o `kenburns`; `dim`, `tint` y `blur` controlan el velo.
+  `effect.type` permite `matrix` o `scanlines` sin imagen. `speed` va de 4000 a
+  120000 ms y `effect.density` de 4 a 64 columnas.
 - `parts.list` define la superficie interior opcional de los resultados:
   fondo, borde y `muted` del texto vacío.
 - `parts.row` y `parts.row.selected` definen fondos, bordes, texto y `muted`
@@ -316,9 +335,9 @@ con una línea `nota <id>`.
   texto: fondo, borde, texto y alto.
 - `parts.preview` y `parts.settings` definen sus fondos, bordes y `muted`
   (el texto secundario).
-- `animations` define entrada, salida, duración, selección, escalonado y el
-  pulso del borde. `transitions.surface` ajusta la salida y `transitions.row`
-  actúa como respaldo de `animations.selection`.
+- `animations` define entrada, salida, duración, selección, escalonado, el
+  pulso del borde y las acciones cortas. `transitions.surface` ajusta la salida
+  y `transitions.row` actúa como respaldo de `animations.selection`.
 - `typography.size` y `typography.rowSize` ajustan campo y filas.
 - `typography.effect` (`outline`, `raised`, `sunken`) y `effectColor` se aplican
   a filas y preview.
@@ -333,4 +352,6 @@ con una línea `nota <id>`.
 - Un `id` que no coincide con el directorio no se carga; el validador lo
   rechaza.
 - Los shaders no pueden ser symlinks ni salir de `shaders/`.
+- `background.image` tampoco puede ser symlink, salir de `assets/` ni superar
+  8 MB; el validador lo rechaza antes de cargar el tema.
 - No hay herencia entre archivos de usuario en esta versión.

@@ -165,7 +165,10 @@
         },
         "rowJoin": {
           "type": "string",
-          "enum": ["separate", "joined"]
+          "enum": [
+            "separate",
+            "joined"
+          ]
         },
         "rowGap": {
           "type": "integer",
@@ -707,6 +710,41 @@
               ]
             }
           }
+        },
+        "actions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "effect": {
+                "enum": [
+                  "none",
+                  "pulse",
+                  "glow",
+                  "flash",
+                  "shake"
+                ]
+              },
+              "duration": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+              }
+            }
+          }
         }
       }
     },
@@ -747,6 +785,102 @@
                 "number",
                 "boolean"
               ]
+            }
+          }
+        }
+      }
+    },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "type": "string",
+          "pattern": "^assets/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.(png|jpe?g|webp|avif|gif)$"
+        },
+        "fit": {
+          "enum": [
+            "cover",
+            "contain",
+            "tile",
+            "stretch"
+          ]
+        },
+        "position": {
+          "enum": [
+            "center",
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ]
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "dim": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tint": {
+          "type": "string",
+          "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+        },
+        "motion": {
+          "enum": [
+            "none",
+            "fixed",
+            "parallax",
+            "kenburns"
+          ]
+        },
+        "speed": {
+          "type": "integer",
+          "minimum": 4000,
+          "maximum": 120000
+        },
+        "animated": {
+          "type": "boolean"
+        },
+        "effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "matrix",
+                "scanlines"
+              ]
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|lighten|darken|mix|var)\\(.+\\))$"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "speed": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 60000
+            },
+            "density": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 64
             }
           }
         }

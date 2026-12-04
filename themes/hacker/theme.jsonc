@@ -1,9 +1,9 @@
 {
-  // Terminal: pantalla de fósforo. Negro verdoso, verde brillante, mono,
-  // borde punteado, entrada lateral y texto con sombra.
+  // Hacker: pantalla de fósforo con lluvia matrix. Negro verdoso, verde
+  // brillante, mono, borde punteado y acciones que responden al teclado.
   "apiVersion": 1,
-  "id": "terminal",
-  "name": "Terminal",
+  "id": "hacker",
+  "name": "Hacker",
   "extends": "graphite",
   "vars": {
     "void": "#030805",     // fondo exterior, casi negro
@@ -104,12 +104,29 @@
       "muted": "var(faint)"
     }
   },
+  "background": {
+    "dim": 0.14,
+    "effect": {
+      "type": "matrix",
+      "color": "var(green)",
+      "opacity": 0.16,
+      "speed": 9000,
+      "density": 26
+    }
+  },
   "animations": {
     "entrance": "slide-left",
     "exit": "slide-right",
     "duration": 140,
     "selection": 0,
     "stagger": 0,
+    "actions": {
+      "type":    { "effect": "glow",  "duration": 90,  "intensity": 0.12, "color": "var(green)" },
+      "resolve": { "effect": "pulse", "duration": 180, "intensity": 0.20, "color": "var(green)" },
+      "execute": { "effect": "flash", "duration": 140, "intensity": 0.12, "color": "var(green)" },
+      "error":   { "effect": "shake", "duration": 220, "intensity": 0.30 },
+      "copy":    { "effect": "pulse", "duration": 140, "intensity": 0.14, "color": "var(green)" }
+    },
     "border": {
       "keyframes": [
         { "at": 0, "opacity": 0.55 },

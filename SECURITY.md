@@ -50,7 +50,11 @@ que ves. Si el fallo afecta a datos del usuario, no adjuntes esos datos: describ
 - Preview de solo lectura, tope de 64 KB y sin ejecutar el archivo.
 - Extensiones con `node --permission` y `bwrap --unshare-net --unshare-pid`; sin `bwrap` no se
   ejecuta ninguna.
-- Quicklinks solo `http(s)`. Divisas solo por HTTPS fijo.
+- Quicklinks solo `http(s)`. Divisas solo por HTTPS fijo: Frankfurter/BCE cuando toda la
+  canasta está en el BCE y open.er-api cuando falta una moneda. La consulta envía solo los
+  códigos elegidos, se cachea con hash en `~/.cache/luma` y se muestra la fuente en la preview.
+- Los fondos de tema solo cargan imágenes raster dentro de `assets/`, sin symlinks, sin `..`
+  y con tope de 8 MB; el intérprete las limita además a 1920×1080 al decodificar.
 - Instalación con backup y hash; `uninstall`/`rollback` restauran el estado exacto.
 
 No hay recompensa económica. Se responde en lo posible y se acredita el reporte si el autor lo

@@ -257,6 +257,8 @@ PanelWindow {
         deleteHint: app.i18n.t("settings.deleteHint")
         previewLabel: app.i18n.t("settings.previewMode")
         focusLabel: app.i18n.t("settings.focusLine")
+        animations: app.config.animations !== false
+        animationsLabel: app.i18n.t("settings.animations")
         activeLabel: app.i18n.t("settings.themeActive")
         onLabel: app.i18n.t("settings.on")
         offLabel: app.i18n.t("settings.off")
@@ -271,6 +273,7 @@ PanelWindow {
         onDuplicateTheme: app.duplicateTheme()
         onChoosePreview: function(value) { app.setPreview(value) }
         onChooseFocus: function(value) { app.setFocusLine(value) }
+        onChooseAnimations: function(value) { app.setAnimations(value) }
       }
 
       // -------------------------------------------------- features

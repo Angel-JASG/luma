@@ -15,6 +15,7 @@ const STR = {
   "intent.screenshotHint": "Pista captura",
   "intent.calculator": "Calculadora",
   "intent.rate": "Tasa %1",
+  "intent.rateUnavailable": "Sin tasa para %1",
   "intent.defaultBrowser": "Navegador",
   "intent.privateWindow": "Ventana privada %1",
   "intent.newSession": "Nueva sesión",
@@ -83,6 +84,7 @@ test("nombre de agente con fallback traducido", () => {
   eq(P.agentLabel("claude", strings), "Claude Code")
   eq(P.agentLabel("codex", strings), "Codex")
   eq(P.agentLabel("pi", strings), "Pi")
+  eq(P.agentLabel("gemini", strings), "Gemini")
   eq(P.agentLabel("otro", strings), "Agente")
 })
 
@@ -105,6 +107,23 @@ test("título según intención", () => {
   eq(P.previewTitle({ kind: "screenshot" }, ctx), "Captura")
   eq(P.previewTitle({ kind: "calc", expression: "2+2" }, ctx), "2+2")
   eq(P.previewTitle({ kind: "currency", amount: 10, from: "MXN" }, ctx), "10 MXN")
+  eq(P.previewTitle({
+    kind: "currency",
+    terms: [
+      { amount: 10, code: "USD", sign: 1 },
+      { amount: 20, code: "EUR", sign: 1 },
+      { amount: 5, code: "USD", sign: -1 }
+    ],
+    to: "MXN"
+  }, ctx), "10 USD + 20 EUR - 5 USD")
+  eq(P.previewTitle({
+    kind: "currency",
+    terms: [
+      { amount: 5, code: "USD", sign: -1 },
+      { amount: 10, code: "EUR", sign: 1 }
+    ],
+    to: "MXN"
+  }, ctx), "- 5 USD + 10 EUR")
   eq(P.previewTitle({ kind: "web", query: "rust" }, ctx), "rust")
   eq(P.previewTitle({ kind: "ai", prompt: "hola" }, ctx), "hola")
   eq(P.previewTitle({ kind: "otro" }, ctx), "")
@@ -122,6 +141,9 @@ test("subtítulo según intención", () => {
   eq(P.previewSubtitle({ kind: "currency", to: "USD" }, context()), "→ USD")
   eq(P.previewSubtitle({ kind: "currency", to: "USD" }, context({ ratesDate: "2026-12-02" })),
     "→ USD · Tasa 2026-12-02")
+  eq(P.previewSubtitle({ kind: "currency", to: "MXN" },
+    context({ ratesDate: "2026-12-02", ratesSource: "BCE" })),
+    "→ MXN · BCE · Tasa 2026-12-02")
   eq(P.previewSubtitle({ kind: "web", providerName: "Brave" }, context()), "Brave · Firefox")
   eq(P.previewSubtitle({ kind: "web", providerName: "Brave" }, context({ browserName: "" })),
     "Brave · Navegador")
@@ -143,6 +165,10 @@ test("valor según intención", () => {
   eq(P.previewValue({ kind: "quicklink", url: "nada" }, context()), "")
   eq(P.previewValue({ kind: "calc", text: "4" }, context()), "= 4")
   eq(P.previewValue({ kind: "currency", to: "USD" }, context()), "100 USD")
+  eq(P.previewValue({ kind: "currency", to: "MXN" },
+    context({ conversion: { ok: true, total: 42 } })), "42 MXN")
+  eq(P.previewValue({ kind: "currency", to: "MXN" },
+    context({ conversion: { ok: false, error: "rate", code: "ARS" } })), "Sin tasa para ARS")
   eq(P.previewValue({ kind: "currency", to: "USD" }, context({ converted: NaN })), "…")
   eq(P.previewValue({ kind: "currency", to: "USD" },
     context({ converted: NaN, ratesError: "sin red" })), "sin red")
@@ -158,6 +184,8 @@ test("estado de la preview", () => {
   eq(P.previewState({ kind: "currency" }, context({ converted: NaN })), "loading")
   eq(P.previewState({ kind: "currency" }, context({ converted: NaN, ratesError: "sin red" })), "error")
   eq(P.previewState({ kind: "currency" }, context()), "ok")
+  eq(P.previewState({ kind: "currency" }, context({ conversion: { ok: true } })), "ok")
+  eq(P.previewState({ kind: "currency" }, context({ conversion: { ok: false, error: "rate" } })), "error")
   eq(P.previewState({ kind: "calc" }, context()), "ok")
 })
 

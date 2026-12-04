@@ -10,8 +10,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `ui/SettingsWindow.qml`. Las hojas nuevas van a `ui/` y la lógica pura a `core/`, pero no lo
   dividas de golpe.
 - `Widget.qml`: referencia de un widget de barra que el manifiesto ya no expone; Luma no ocupa la barra.
-- `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512) y la fuente pixel
-  `fonts/Silkscreen-Regular.ttf` con su licencia OFL.
+- `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512), la fuente pixel
+  `fonts/Silkscreen-Regular.ttf` con su licencia OFL y los logos de agentes en
+  `agents/` con su `NOTICE.md`.
 - `ui/`: presentación pura (`GlassSurface`, `GradientBorder`, `ResultList`, `ActionPreview`,
   `RevealText`, `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`,
   `SettingsFeatures`, `SettingsProviders`, `SettingsAbout`, `SettingsAppearance`,
@@ -79,6 +80,8 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carg
   (`specular`, `bevel`, `volume`, `sheen`, `sweep`, `stripe`, `glow.opacity`,
   `borderGradient.colors`/`speed`/`glow`) son parte del contrato JSONC. `typography.family:
   "pixel"` carga la Silkscreen de `assets/fonts/`; el resto de familias conserva la del shell.
+  `animations.actions` declara `pulse`/`glow`/`flash`/`shake` por evento y `background`
+  permite imagen en `assets/` o efecto `matrix`/`scanlines`; sin bloque, nada cambia.
   La galería de Ajustes
   muestra `glass`, `omarchy`, los trece curados y los temas de usuario; el resto de built-ins
   sigue disponible como `extends`.

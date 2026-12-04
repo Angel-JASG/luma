@@ -12,14 +12,25 @@ var BORDER_STYLES = ["hairline", "soft", "double", "dashed", "dotted", "none"]
 var LOOPS = ["once", "pulse", "infinite"]
 var FALLBACKS = ["none", "static"]
 var ROOT_KEYS = ["apiVersion", "id", "name", "extends", "vars", "palette",
-  "typography", "geometry", "parts", "animations", "transitions", "shaders"]
+  "typography", "geometry", "parts", "animations", "transitions", "shaders", "background"]
+var BACKGROUND_KEYS = ["image", "fit", "position", "opacity", "blur", "dim", "tint",
+  "motion", "speed", "animated", "effect"]
+var BACKGROUND_EFFECT_KEYS = ["type", "color", "opacity", "speed", "density"]
+var BACKGROUND_IMAGE = /^assets\/(?!.*\.\.)[A-Za-z0-9._/-]+\.(png|jpe?g|webp|avif|gif)$/
+var BACKGROUND_FITS = ["cover", "contain", "tile", "stretch"]
+var BACKGROUND_POSITIONS = ["center", "top", "bottom", "left", "right"]
+var BACKGROUND_MOTIONS = ["none", "fixed", "parallax", "kenburns"]
+var BACKGROUND_EFFECTS = ["matrix", "scanlines"]
 var PART_KEYS = ["background", "border", "text", "muted"]
 var PANEL_KEYS = PART_KEYS.concat(["specular", "bevel", "volume", "sheen", "sweep", "stripe", "borderGradient"])
 var BORDER_KEYS = ["color", "width", "inset", "style", "glow"]
 var GLOW_KEYS = ["color", "radius", "opacity"]
 var BORDER_GRADIENT_KEYS = ["colors", "speed", "glow"]
-var ANIMATION_KEYS = ["entrance", "exit", "duration", "selection", "stagger", "border"]
+var ANIMATION_KEYS = ["entrance", "exit", "duration", "selection", "stagger", "border", "actions"]
 var ANIMATION_BORDER_KEYS = ["keyframes", "loop", "duration", "fallback"]
+var FX_EFFECTS = ["none", "pulse", "glow", "flash", "shake"]
+var FX_EVENT = /^[a-z][a-z0-9-]{0,24}$/
+var ACTION_KEYS = ["effect", "duration", "intensity", "color"]
 var TYPOGRAPHY_KEYS = ["family", "size", "rowSize", "lineHeight", "effect", "effectColor"]
 
 function own(object, key) {
@@ -241,6 +252,83 @@ function validate(spec) {
       if (borderAnim.fallback !== undefined && FALLBACKS.indexOf(borderAnim.fallback) === -1)
         return fail("animations.border.fallback inválido")
     }
+    if (spec.animations.actions !== undefined) {
+      if (!isObject(spec.animations.actions)) return fail("animations.actions debe ser un objeto")
+      for (var event in spec.animations.actions) {
+        if (reserved(event) || !FX_EVENT.test(event))
+          return fail("animations.actions: nombre inválido " + event)
+        var action = spec.animations.actions[event]
+        if (!isObject(action)) return fail("animations.actions." + event + " debe ser un objeto")
+        var actionUnknown = rejectUnknown(action, ACTION_KEYS, "animations.actions." + event)
+        if (actionUnknown) return fail(actionUnknown)
+        if (FX_EFFECTS.indexOf(action.effect) === -1)
+          return fail("animations.actions." + event + ".effect inválido")
+        if (action.duration !== undefined && !inRange(action.duration, 0, 1000))
+          return fail("animations.actions." + event + ".duration fuera de rango")
+        if (action.intensity !== undefined && !inRange(action.intensity, 0, 1))
+          return fail("animations.actions." + event + ".intensity fuera de rango")
+        if (action.color !== undefined && !validColor(action.color))
+          return fail("animations.actions." + event + ".color no es un color")
+      }
+    }
+  }
+
+  if (spec.background !== undefined) {
+    if (!isObject(spec.background)) return fail("background debe ser un objeto")
+    var backgroundUnknown = rejectUnknown(spec.background, BACKGROUND_KEYS, "background")
+    if (backgroundUnknown) return fail(backgroundUnknown)
+    if (spec.background.image !== undefined) {
+      if (typeof spec.background.image !== "string" || !BACKGROUND_IMAGE.test(spec.background.image))
+        return fail("background.image debe ser assets/<archivo> raster")
+    }
+    if (spec.background.fit !== undefined && BACKGROUND_FITS.indexOf(spec.background.fit) === -1)
+      return fail("background.fit inválido")
+    if (spec.background.position !== undefined
+      && BACKGROUND_POSITIONS.indexOf(spec.background.position) === -1)
+      return fail("background.position inválido")
+    if (spec.background.motion !== undefined
+      && BACKGROUND_MOTIONS.indexOf(spec.background.motion) === -1)
+      return fail("background.motion inválido")
+    if (spec.background.opacity !== undefined && !inRange(spec.background.opacity, 0, 1))
+      return fail("background.opacity fuera de rango")
+    if (spec.background.blur !== undefined && !inRange(spec.background.blur, 0, 32))
+      return fail("background.blur fuera de rango")
+    if (spec.background.dim !== undefined && !inRange(spec.background.dim, 0, 1))
+      return fail("background.dim fuera de rango")
+    if (spec.background.tint !== undefined && !validColor(spec.background.tint))
+      return fail("background.tint no es un color")
+    if (spec.background.speed !== undefined) {
+      if (!inRange(spec.background.speed, 4000, 120000))
+        return fail("background.speed fuera de rango")
+      if (Math.floor(Number(spec.background.speed)) !== Number(spec.background.speed))
+        return fail("background.speed debe ser entero")
+    }
+    if (spec.background.animated !== undefined && typeof spec.background.animated !== "boolean")
+      return fail("background.animated debe ser booleano")
+    if (spec.background.effect !== undefined) {
+      var effect = spec.background.effect
+      if (!isObject(effect)) return fail("background.effect debe ser un objeto")
+      var effectUnknown = rejectUnknown(effect, BACKGROUND_EFFECT_KEYS, "background.effect")
+      if (effectUnknown) return fail(effectUnknown)
+      if (BACKGROUND_EFFECTS.indexOf(effect.type) === -1)
+        return fail("background.effect.type inválido")
+      if (effect.color !== undefined && !validColor(effect.color))
+        return fail("background.effect.color no es un color")
+      if (effect.opacity !== undefined && !inRange(effect.opacity, 0, 1))
+        return fail("background.effect.opacity fuera de rango")
+      if (effect.speed !== undefined) {
+        if (!inRange(effect.speed, 1000, 60000))
+          return fail("background.effect.speed fuera de rango")
+        if (Math.floor(Number(effect.speed)) !== Number(effect.speed))
+          return fail("background.effect.speed debe ser entero")
+      }
+      if (effect.density !== undefined) {
+        if (!inRange(effect.density, 4, 64))
+          return fail("background.effect.density fuera de rango")
+        if (Math.floor(Number(effect.density)) !== Number(effect.density))
+          return fail("background.effect.density debe ser entero")
+      }
+    }
   }
 
   if (spec.transitions !== undefined) {
@@ -448,6 +536,46 @@ function resolveInner(spec, builtIns, Color) {
     theme.borderKeyframes = animations.border.keyframes
     theme.borderFallback = animations.border.fallback || "none"
   }
+  theme.background = null
+  if (spec.background) {
+    var bg = spec.background
+    theme.background = {
+      image: bg.image !== undefined ? bg.image : "",
+      fit: bg.fit || "cover",
+      position: bg.position || "center",
+      opacity: bg.opacity !== undefined ? bg.opacity : 1,
+      blur: bg.blur !== undefined ? bg.blur : 0,
+      dim: bg.dim !== undefined ? bg.dim : 0,
+      tint: bg.tint ? colorOf(bg.tint, "background.tint") : "",
+      motion: bg.motion || "none",
+      speed: bg.speed !== undefined ? bg.speed : 18000,
+      animated: bg.animated === true,
+      effect: null
+    }
+    if (bg.effect) {
+      theme.background.effect = {
+        type: bg.effect.type,
+        color: bg.effect.color ? colorOf(bg.effect.color, "background.effect.color") : "",
+        opacity: bg.effect.opacity !== undefined ? bg.effect.opacity : 0.18,
+        speed: bg.effect.speed !== undefined ? bg.effect.speed : 9000,
+        density: bg.effect.density !== undefined ? bg.effect.density : 26
+      }
+    }
+  }
+
+  theme.actions = {}
+  if (animations.actions) {
+    for (var actionName in animations.actions) {
+      var actionSpec = animations.actions[actionName]
+      theme.actions[actionName] = {
+        effect: actionSpec.effect,
+        duration: actionSpec.duration !== undefined ? actionSpec.duration : 160,
+        intensity: actionSpec.intensity !== undefined ? actionSpec.intensity : 0.15,
+        color: actionSpec.color
+          ? colorOf(actionSpec.color, "animations.actions." + actionName + ".color") : ""
+      }
+    }
+  }
   if (transitions.surface !== undefined) theme.exitMs = transitions.surface
   else if (animations.duration !== undefined) theme.exitMs = animations.duration
   if (transitions.row !== undefined && animations.selection === undefined) theme.selectionMs = transitions.row
@@ -525,6 +653,7 @@ if (typeof module !== "undefined" && module.exports) {
     ENTRANCE: ENTRANCE,
     BORDER_STYLES: BORDER_STYLES,
     LOOPS: LOOPS,
-    FALLBACKS: FALLBACKS
+    FALLBACKS: FALLBACKS,
+    FX_EFFECTS: FX_EFFECTS
   }
 }

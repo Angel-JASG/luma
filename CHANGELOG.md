@@ -17,6 +17,17 @@ semántico.
 - `parts.panel.borderGradient`: borde degradado cónico animado con `colors`,
   `speed` y `glow`; un halo difuminado hacen la aureola sin depender de blur.
 - Temas `aurora-edge` y `aurum` con el filo en movimiento.
+- Divisas de varios términos (`10 USD + 20 EUR + 10 ARS to MXN`), con desglose por término,
+  total, fuente y fecha. `ARG` se normaliza a `ARS`.
+- Proveedor híbrido: Frankfurter/BCE cuando toda la canasta está en el BCE y
+  open.er-api cuando falta una moneda como ARS.
+- `animations.actions`: efectos cortos por evento (`type`, `select`, `resolve`, `execute`,
+  `copy`, `error`, `open`, `close`) con `pulse`, `glow`, `flash` o `shake`.
+- `background` opcional por tema: imagen raster en `assets/`, `cover`/`contain`/`tile`/
+  `stretch`, `dim`, `tint`, `blur`, `parallax`, `kenburns` y efectos `matrix`/`scanlines`.
+- Iconos de agentes en `assets/agents/` con aviso de marcas, alias `%g` para Gemini y
+  respaldo al glifo si el SVG no carga.
+- Tema `hacker` con lluvia matrix, acciones verdes y el mismo contrato JSONC.
 
 ### Cambiado
 
@@ -35,6 +46,8 @@ semántico.
   sin la línea blanca del borde superior.
 - `Aurora Edge` y `Aurum` suben el borde a 5 px y bajan el halo para que el degradado y su giro
   se lean mejor.
+- `terminal` se reemplaza por `hacker`: mismo fósforo, más fondo matrix y acciones de teclado.
+  Los temas curados siguen siendo trece.
 
 ### Corregido
 
@@ -47,6 +60,8 @@ semántico.
 
 - `process` en extensiones puede leer todo `$HOME` en solo lectura; queda documentado como parte
   del permiso, no como un escape del aislamiento.
+- `background.image` solo puede vivir en `assets/` del tema, sin symlinks, sin `..`, con extensión
+  raster y máximo 8 MB. El validador lo comprueba antes de cargar el tema.
 
 ## [0.1.0] - 2026-12-03
 

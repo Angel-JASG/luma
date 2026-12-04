@@ -71,6 +71,18 @@ if run_luma theme import "$TMP/linkshaders" >/dev/null 2>&1; then rc=0; else rc=
 check "rechaza shaders symlink" "1" "$rc"
 check "no copia shaders symlink" "0" "$([ -e "$CONFIG_DIR/luma/themes/linkshaders" ] && echo 1 || echo 0)"
 
+mkdir -p "$TMP/linkbg/assets"
+: >"$TMP/bg.png"
+ln -s "$TMP/bg.png" "$TMP/linkbg/assets/bg.png"
+sed 's/"id": "paper"/"id": "linkbg"/; s/"name": "Paper"/"name": "Link BG"/' \
+  "$ROOT/themes/paper/theme.jsonc" >"$TMP/linkbg/theme.jsonc"
+# inserta el background antes del cierre del objeto
+sed -i '$d' "$TMP/linkbg/theme.jsonc"
+printf ',\n  "background": { "image": "assets/bg.png" }\n}\n' >>"$TMP/linkbg/theme.jsonc"
+if run_luma theme import "$TMP/linkbg" >/dev/null 2>&1; then rc=0; else rc=$?; fi
+check "rechaza background symlink" "1" "$rc"
+check "no copia background symlink" "0" "$([ -e "$CONFIG_DIR/luma/themes/linkbg" ] && echo 1 || echo 0)"
+
 mkdir -p "$TMP/linkfile"
 ln -s "$ROOT/themes/paper/theme.jsonc" "$TMP/linkfile/theme.jsonc"
 if run_luma theme import "$TMP/linkfile" >/dev/null 2>&1; then rc=0; else rc=$?; fi

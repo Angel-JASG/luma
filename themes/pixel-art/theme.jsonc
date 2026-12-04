@@ -107,7 +107,11 @@
     "exit": "shrink",
     "duration": 120,
     "selection": 0,
-    "stagger": 0
+    "stagger": 0,
+    "actions": {
+      "resolve": { "effect": "pulse", "duration": 100, "intensity": 0.18, "color": "var(magenta)" },
+      "execute": { "effect": "flash", "duration": 120, "intensity": 0.14, "color": "var(cyan)" }
+    }
   },
   "transitions": {
     "surface": 100,

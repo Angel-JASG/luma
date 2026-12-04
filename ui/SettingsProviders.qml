@@ -19,7 +19,7 @@ Column {
   property int sectionDuration: 140
   property real rowWidth: 0
   readonly property var browserOptions: ["", "brave", "chromium", "google-chrome", "firefox"]
-  readonly property var agentOptions: ["default", "opencode", "claude", "codex", "pi"]
+  readonly property var agentOptions: ["default", "opencode", "claude", "codex", "gemini", "pi"]
 
   signal chooseBrowser(string value)
   signal chooseAgent(string value)

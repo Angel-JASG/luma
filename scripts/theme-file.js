@@ -44,6 +44,41 @@ function checkShaders(spec, file) {
   return ""
 }
 
+function checkBackground(spec, file) {
+  const image = spec.background && spec.background.image
+  if (!image) return ""
+  if (!String(image).startsWith("assets/")) return "background.image debe vivir en assets/"
+
+  const directory = path.dirname(file)
+  let base
+  try {
+    base = fs.realpathSync(directory)
+  } catch (error) {
+    return "no se pudo resolver el directorio del tema"
+  }
+
+  const original = path.resolve(directory, image)
+  if (!fs.existsSync(original)) return "background.image no existe: " + image
+  if (fs.lstatSync(original).isSymbolicLink()) return "background.image es un symlink"
+
+  let target
+  try {
+    target = fs.realpathSync(original)
+  } catch (error) {
+    return "background.image no se pudo resolver"
+  }
+  const relative = path.relative(base, target)
+  if (relative.startsWith("..") || path.isAbsolute(relative))
+    return "background.image sale del tema"
+  if (!fs.lstatSync(target).isFile()) return "background.image no es un archivo"
+  if (fs.statSync(target).size > 8 * 1024 * 1024) return "background.image supera 8 MB"
+
+  const extension = path.extname(target)
+  if ([".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"].indexOf(extension) === -1)
+    return "background.image no es una imagen permitida"
+  return ""
+}
+
 function readTheme(file, options) {
   // requireDir (por defecto true) exige que la carpeta se llame como el id.
   // Devuelve {ok, id, theme, raw} o {ok:false, error}.
@@ -85,7 +120,10 @@ function readTheme(file, options) {
   const shader = checkShaders(parsed.value, file)
   if (shader) return { ok: false, error: shader }
 
+  const background = checkBackground(parsed.value, file)
+  if (background) return { ok: false, error: background }
+
   return { ok: true, id: id, theme: resolved.theme, raw: raw }
 }
 
-module.exports = { readTheme: readTheme, checkShaders: checkShaders }
+module.exports = { readTheme: readTheme, checkShaders: checkShaders, checkBackground: checkBackground }

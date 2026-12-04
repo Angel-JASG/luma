@@ -45,6 +45,7 @@ function agentLabel(agent, strings) {
   if (agent === "opencode") return "OpenCode"
   if (agent === "claude") return "Claude Code"
   if (agent === "codex") return "Codex"
+  if (agent === "gemini") return "Gemini"
   if (agent === "pi") return "Pi"
   return strings.t("intent.defaultAgent")
 }
@@ -72,7 +73,20 @@ function previewTitle(intent, ctx) {
   if (it.kind === "color") return ctx.strings.t("intent.colorPicker")
   if (it.kind === "screenshot") return ctx.strings.t("intent.screenshot")
   if (it.kind === "calc") return it.expression
-  if (it.kind === "currency") return ctx.formatAmount(it.amount) + " " + it.from
+  if (it.kind === "currency") {
+    if (it.terms && it.terms.length > 0) {
+      var parts = []
+      for (var i = 0; i < it.terms.length; i++) {
+        var term = it.terms[i]
+        var prefix = i === 0
+          ? (term.sign < 0 ? "- " : "")
+          : (term.sign < 0 ? "- " : "+ ")
+        parts.push(prefix + ctx.formatAmount(term.amount) + " " + term.code)
+      }
+      return parts.join(" ")
+    }
+    return ctx.formatAmount(it.amount) + " " + it.from
+  }
   if (it.kind === "web") return it.query
   if (it.kind === "ai") return it.prompt
   return ""
@@ -90,6 +104,10 @@ function previewSubtitle(intent, ctx) {
   if (it.kind === "calc") return ctx.strings.t("intent.calculator") + " · " + ctx.strings.t("intent.enterCopies")
   if (it.kind === "currency") {
     var rate = ctx.ratesDate.length > 0 ? ctx.strings.t("intent.rate").replace("%1", ctx.ratesDate) : ""
+    var source = String(ctx.ratesSource || "")
+    if (source.length > 0) {
+      return "→ " + it.to + " · " + source + (rate.length > 0 ? " · " + rate : "")
+    }
     return "→ " + it.to + (rate.length > 0 ? " · " + rate : "")
   }
   if (it.kind === "web") {
@@ -120,7 +138,17 @@ function previewValue(intent, ctx) {
   }
   if (it.kind === "calc") return "= " + it.text
   if (it.kind === "currency") {
-    if (isNaN(ctx.converted)) return ctx.ratesError.length > 0 ? ctx.ratesError : "…"
+    var conversion = ctx.conversion
+    if (conversion && typeof conversion === "object") {
+      if (conversion.ok) return ctx.formatAmount(conversion.total) + " " + it.to
+      if (conversion.error === "rate") {
+        return ctx.strings.t("intent.rateUnavailable").replace("%1", String(conversion.code || ""))
+      }
+      if (ctx.ratesError && ctx.ratesError.length > 0) return ctx.ratesError
+      return "…"
+    }
+    if (ctx.ratesError && ctx.ratesError.length > 0) return ctx.ratesError
+    if (isNaN(ctx.converted)) return "…"
     return ctx.formatAmount(ctx.converted) + " " + it.to
   }
   if (it.kind === "web") {
@@ -135,7 +163,16 @@ function previewState(intent, ctx) {
   var it = intent
   if (it.kind === "ai") return ctx.agentAvailable(it.agent) ? "ok" : "error"
   if (it.kind === "currency") {
-    if (isNaN(ctx.converted)) return ctx.ratesError.length > 0 ? "error" : "loading"
+    var conversion = ctx.conversion
+    if (conversion && typeof conversion === "object") {
+      if (conversion.ok) return "ok"
+      if (conversion.error === "loading") return "loading"
+      if (conversion.error) return "error"
+      if (ctx.ratesError && ctx.ratesError.length > 0) return "error"
+      return "loading"
+    }
+    if (ctx.ratesError && ctx.ratesError.length > 0) return "error"
+    if (isNaN(ctx.converted)) return "loading"
   }
   return "ok"
 }

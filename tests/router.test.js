@@ -11,6 +11,7 @@ test("prefijos de agente ganan a todo", () => {
   eq(kind("%o analiza este repositorio"), "ai")
   eq(Router.classify("%c revisa este código", Calc).agent, "claude")
   eq(Router.classify("%ai explica esto", Calc).agent, "default")
+  eq(Router.classify("%g explica esto", Calc).agent, "gemini")
   eq(kind("%z no existe"), "apps")
 })
 
@@ -31,6 +32,19 @@ test("divisas: cantidad, origen y destino", () => {
   eq(Router.classify("50,5 EUR en MXN", Calc).amount, 50.5)
   eq(Router.classify("10 XXX a USD", Calc).kind, "apps")
   eq(Router.classify("10 MXN a MXN", Calc).kind, "apps")
+})
+
+test("divisas: varios términos y alias ARG", () => {
+  const E = loadLibrary("core/CurrencyExpression.js")
+  const opts = { currency: E }
+  const a = Router.classify("10 USD + 20 EUR + 10 ARG to MXN", Calc, opts)
+  eq(a.kind, "currency")
+  eq(a.to, "MXN")
+  eq(a.terms.length, 3)
+  eq(a.terms[2].code, "ARS")
+  eq(a.amount, undefined)
+  eq(Router.classify("10 USD + 20 EUR - 5 USD a MXN", Calc, opts).terms[2].sign, -1)
+  eq(Router.classify("10 USD + 20 XXX a MXN", Calc, opts).kind, "apps")
 })
 
 test("calculadora sólo con gramática matemática", () => {

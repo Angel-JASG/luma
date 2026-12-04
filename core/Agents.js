@@ -4,6 +4,36 @@
 
 var BINARY = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/
 
+var ICONS = {
+  opencode: "opencode.svg",
+  claude: "claude.svg",
+  "claude-code": "claude.svg",
+  codex: "codex.svg",
+  openai: "codex.svg",
+  gemini: "gemini.svg",
+  pi: "pi.svg"
+}
+
+var LABELS = {
+  opencode: "OpenCode",
+  claude: "Claude Code",
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  openai: "Codex",
+  gemini: "Gemini",
+  pi: "Pi"
+}
+
+function icon(agent) {
+  var name = binary(agent)
+  return Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : ""
+}
+
+function label(agent) {
+  var name = binary(agent)
+  return Object.prototype.hasOwnProperty.call(LABELS, name) ? LABELS[name] : ""
+}
+
 function binary(value) {
   var text = String(value === undefined || value === null ? "" : value).trim()
   if (text === "." || text === "..") return ""
@@ -33,5 +63,15 @@ function available(agent, defaultAgent, installed) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { binary: binary, argv: argv, resolve: resolve, available: available, BINARY: BINARY }
+  module.exports = {
+    binary: binary,
+    argv: argv,
+    resolve: resolve,
+    available: available,
+    icon: icon,
+    label: label,
+    ICONS: ICONS,
+    LABELS: LABELS,
+    BINARY: BINARY
+  }
 }

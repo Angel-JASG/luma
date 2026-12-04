@@ -83,5 +83,6 @@
   "settings.off": "off",
   "settings.auto": "auto",
   "intent.screenshot": "Screenshot",
-  "intent.screenshotHint": "Enter takes it and copies it"
+  "intent.screenshotHint": "Enter takes it and copies it",
+  "intent.rateUnavailable": "No rate for %1"
 }

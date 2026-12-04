@@ -293,6 +293,74 @@ test("resuelve los efectos de panel", () => {
   eq(t.rimAlpha, 0.10)
 })
 
+test("resuelve acciones animadas con color", () => {
+  const spec = example("aurora-edge")
+  const t = ThemeSpec.resolve(spec, Themes.THEMES, Color).theme
+  eq(t.actions.type.effect, "pulse")
+  eq(t.actions.type.duration, 90)
+  eq(t.actions.type.color, "#2ee6ff")
+  eq(t.actions.resolve.effect, "glow")
+})
+
+test("un tema sin acciones deja el mapa vacío", () => {
+  const t = resolve("nocturne").theme
+  eq(t.actions, {})
+})
+
+test("rechaza acciones fuera de contrato", () => {
+  const spec = example("nocturne")
+  spec.animations = { actions: { type: { effect: "zoom" } } }
+  eq(ThemeSpec.resolve(spec, Themes.THEMES, Color).ok, false)
+
+  const slow = example("nocturne")
+  slow.animations = { actions: { type: { effect: "pulse", duration: 1001 } } }
+  eq(ThemeSpec.resolve(slow, Themes.THEMES, Color).ok, false)
+
+  const loud = example("nocturne")
+  loud.animations = { actions: { "Bad Name": { effect: "pulse" } } }
+  eq(ThemeSpec.resolve(loud, Themes.THEMES, Color).ok, false)
+})
+
+test("resuelve el fondo matrix de hacker", () => {
+  const t = resolve("hacker").theme
+  eq(t.background.effect.type, "matrix")
+  eq(t.background.effect.color, "#39ff4a")
+  eq(t.background.dim, 0.14)
+  eq(t.background.motion, "none")
+})
+
+test("acepta fondos con imagen y rechaza rutas fuera de assets", () => {
+  const spec = example("paper")
+  spec.background = {
+    image: "assets/bg.webp",
+    fit: "cover",
+    position: "top",
+    opacity: 0.8,
+    blur: 12,
+    dim: 0.2,
+    tint: "#000000",
+    motion: "kenburns",
+    speed: 18000,
+    animated: true
+  }
+  const result = ThemeSpec.resolve(spec, Themes.THEMES, Color)
+  eq(result.ok, true)
+  eq(result.theme.background.fit, "cover")
+  eq(result.theme.background.tint, "#000000")
+
+  const bad = example("paper")
+  bad.background = { image: "assets/../secret.png" }
+  eq(ThemeSpec.resolve(bad, Themes.THEMES, Color).ok, false)
+
+  const effect = example("paper")
+  effect.background = { effect: { type: "rain" } }
+  eq(ThemeSpec.resolve(effect, Themes.THEMES, Color).ok, false)
+})
+
+test("un tema sin fondo resuelve null", () => {
+  eq(resolve("nocturne").theme.background, null)
+})
+
 test("una spec inválida no lanza", () => {
   eq(ThemeSpec.resolve(null, Themes.THEMES, Color).ok, false)
   eq(ThemeSpec.resolve({ apiVersion: 1, id: "x" }, Themes.THEMES, Color).ok, false)

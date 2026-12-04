@@ -83,5 +83,6 @@
   "settings.off": "no",
   "settings.auto": "auto",
   "intent.screenshot": "Captura de pantalla",
-  "intent.screenshotHint": "Enter la toma y la copia"
+  "intent.screenshotHint": "Enter la toma y la copia",
+  "intent.rateUnavailable": "Sin tasa para %1"
 }

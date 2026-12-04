@@ -147,7 +147,15 @@ conviene copiar:
       "loop": "infinite",
       "duration": 4200,
       "fallback": "static"
+    },
+    "actions": {
+      "resolve": { "effect": "pulse", "duration": 180, "intensity": 0.18, "color": "var(accent)" },
+      "execute": { "effect": "flash", "duration": 140, "intensity": 0.12 }
     }
+  },
+  "background": {
+    "dim": 0.15,
+    "effect": { "type": "matrix", "color": "var(accent)", "opacity": 0.14, "density": 26 }
   },
   "transitions": { "surface": 150, "row": 110 }
 }
@@ -166,7 +174,8 @@ conviene copiar:
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
 | `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`, `previewPadding`. |
 | `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
-| `animations` | No | Entrada, salida, selección, escalonado y borde. |
+| `animations` | No | Entrada, salida, selección, escalonado, borde y `actions`. |
+| `background` | No | Imagen o efecto opcional para el fondo de la tarjeta. |
 | `transitions` | No | `surface` y `row`, en milisegundos. |
 | `shaders` | No | Archivos `.frag` dentro de `shaders/`. |
 
@@ -193,6 +202,13 @@ Rangos:
 - `animations.stagger`: 0 a 200 ms.
 - `animations.border.duration`: 0 a 60000 ms.
 - `animations.border.keyframes`: 2 a 16 pasos `{ at, opacity }`; sin `loop`/`duration` se usa `pulse`/4200 ms.
+- `animations.actions.<evento>.effect`: `none`, `pulse`, `glow`, `flash` o `shake`; `duration` 0..1000;
+  `intensity` 0..1; `color` opcional.
+- `background.image`: `assets/<archivo>` png/jpg/webp/avif/gif; sin symlinks, sin `..`, máximo 8 MB.
+- `background.fit`: `cover`, `contain`, `tile` o `stretch`; `motion`: `none`, `fixed`, `parallax` o
+  `kenburns`; `opacity` y `dim` 0..1; `tint` es un color; `blur` 0..32; `speed` 4000..120000.
+- `background.effect.type`: `matrix` o `scanlines`; `density` 4..64. Un fondo puede ser solo
+  efecto, sin imagen.
 
 ## 6. Vars y funciones de color
 
@@ -268,8 +284,8 @@ Para bordear el bloque de resultados sin tocar la tarjeta:
 
 `themes/blueprint/theme.jsonc` es el ejemplo completo: campo crema cuadrado,
 tarjeta azul marino, borde discontinuo, entrada `pop` y selección naranja.
-`themes/terminal/theme.jsonc` es el otro extremo: negro y fósforo, campo oscuro,
-borde punteado y entrada `slide-left`.
+`themes/hacker/theme.jsonc` es el otro extremo: negro y fósforo, lluvia matrix,
+campo oscuro, borde punteado y entrada `slide-left`.
 
 ## 7.5 Efectos de texto
 
@@ -458,6 +474,7 @@ Contrato obligatorio:
 - borderGradient solo en panel: colors 2..4 colores, speed 0..60000, glow 0..1;
   sustituye el borde sólido por un degradado cónico animado; deja inset 10..16
 - animations: entrance/exit fade|rise|scale|fall|shrink|pop|slide-left|slide-right|none; duration 0..1000;
+  actions permiten pulse|glow|flash|shake; background permite image assets/... y effect matrix|scanlines;
   selection 0..600; stagger 0..200; border.keyframes 2..16 pasos {at 0..100, opacity 0..1};
   loop once|pulse|infinite; duration 0..60000; fallback none|static
 - transitions: surface y row 0..1000

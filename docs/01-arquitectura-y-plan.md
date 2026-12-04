@@ -66,7 +66,7 @@ Prioridad estricta (gana la primera que casa). Sin ambigüedad no hay ejecución
 
 | # | Disparador | Intent | Notas |
 |---:|---|---|---|
-| 1 | `%o` `%c` `%x` `%p` `%ai` | AI | Sólo con alias explícito. Nunca por heurística de texto |
+| 1 | `%o` `%c` `%x` `%g` `%p` `%ai` | AI | Sólo con alias explícito. Nunca por heurística de texto |
 | 2 | `!b` `!g` `!bi` `!ddg` `!n` | Web | Prefijo obligatorio; sin prefijo no hay navegación |
 | 3 | `<num> <ISO> (a\|to) <ISO>` | Currency | Exige dos códigos ISO válidos |
 | 4 | Expresión matemática pura | Calc | Sólo si **todo** el texto es gramática matemática |
@@ -267,7 +267,7 @@ errores; divisas con caché, fecha visible, sin red muestra última tasa con su 
 Pruebas: `./tests/run-all.sh`.
 
 **Fase 3: Web + Command Preview.** *Hecho:* `!b !g !bi !ddg !n`, preview con proveedor,
-consulta y navegador predeterminado real (`xdg-settings`); el agente reconoce `%o %c %x %p %ai`
+consulta y navegador predeterminado real (`xdg-settings`); el agente reconoce `%o %c %x %g %p %ai`
 y muestra sesión, directorio y si el binario existe (`which`). *Pendiente:* ventana privada real,
 que es cosa de cada navegador.
 Aceptación: `!b`, `!g`, `!bi`, `!ddg`, `!n`; preview completa; buscador y navegador configurables;

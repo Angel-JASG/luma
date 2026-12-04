@@ -23,6 +23,7 @@ node tests/theme-spec.test.js
 node tests/router.test.js
 node tests/dmenu.test.js
 node tests/currency.test.js
+node tests/currency-expression.test.js
 node tests/files.test.js
 node tests/presentation.test.js
 node tests/appearance.test.js

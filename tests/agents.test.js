@@ -36,6 +36,16 @@ test("resuelve el agente default y valida el binario", () => {
   eq(Agents.resolve(false, "claude"), "")
 })
 
+test("iconos y etiquetas de agentes", () => {
+  eq(Agents.icon("opencode"), "opencode.svg")
+  eq(Agents.icon("claude-code"), "claude.svg")
+  eq(Agents.icon("codex"), "codex.svg")
+  eq(Agents.icon("gemini"), "gemini.svg")
+  eq(Agents.icon("desconocido"), "")
+  eq(Agents.label("gemini"), "Gemini")
+  eq(Agents.label("default"), "")
+})
+
 test("disponibilidad según el sondeo", () => {
   eq(Agents.available("claude", "", {}), true)
   eq(Agents.available("claude", "", null), true)

@@ -29,6 +29,9 @@ PanelWindow {
   function stopGlass() {
     if (glass) glass.stop()
   }
+  function playFx(name) {
+    if (fx) fx.play(name)
+  }
 
   // Card-sized surface: Hyprland blurs what is behind this window and nothing
   // else, so the desktop keeps its own focus. Slide animations need air on both
@@ -100,6 +103,9 @@ PanelWindow {
       anchors.fill: parent
       radius: app.cornerRadius
       tint: app.surfaceColor
+      background: app.theme.background || null
+      backgroundSource: app.themeBackgroundSource
+      backgroundAnimations: app.config.animations !== false
       highlight: app.foreground
       accent: app.accent
       borderColor: app.theme.panelBorder || app.foreground
@@ -127,10 +133,23 @@ PanelWindow {
       sheen: app.theme.sheen && app.opened && !app.closing && !app.hasQuery
     }
 
+    ActionFx {
+      id: fx
+      anchors.fill: parent
+      radius: app.cornerRadius
+      effects: app.theme.actions || ({})
+      accent: app.accent
+      enabled: app.config.animations !== false && !Style.reduceMotion
+      onPulseRequested: function(intensity, duration, color) {
+        glass.triggerAction(intensity, duration, color)
+      }
+    }
+
     Item {
       id: body
       anchors.fill: parent
       anchors.margins: app.padding
+      transform: Translate { x: fx.shakeOffset }
 
       readonly property int leftWidth: app.listWidth
 
@@ -419,12 +438,32 @@ PanelWindow {
           return rows
         }
 
+        CurrencyBreakdown {
+          anchors.fill: parent
+          visible: app.currencyPane
+          conversion: app.conversion
+          intent: app.intent
+          source: app.ratesSource
+          date: app.ratesDate
+          errorText: app.currencyErrorText
+          loading: !app.conversion.ok && app.conversion.error === "loading"
+          foreground: app.foreground
+          muted: app.hasPreviewMuted ? app.previewMuted : app.rowMuted
+          accent: app.accent
+          fontFamily: app.menuFontFamily
+          bodySize: app.typeRow
+          captionSize: app.typeCaption
+          pad: app.previewPad
+          formatAmount: app.formatAmount
+        }
+
         Row {
           id: previewHeader
           x: app.previewPad
           y: app.previewPad
           width: Math.max(0, previewPane.width - app.previewPad * 2)
           spacing: Style.space(10)
+          visible: !app.currencyPane
 
           Text {
             id: previewGlyph
@@ -470,6 +509,7 @@ PanelWindow {
           width: Math.max(0, previewPane.width - app.previewPad * 2)
           height: Math.max(0, previewPane.height - y - app.previewPad)
           clip: true
+          visible: !app.currencyPane
 
           Rectangle {
             id: imageFrame

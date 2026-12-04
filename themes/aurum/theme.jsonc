@@ -103,7 +103,11 @@
     "exit": "fade",
     "duration": 180,
     "selection": 140,
-    "stagger": 14
+    "stagger": 14,
+    "actions": {
+      "type":    { "effect": "glow",  "duration": 120, "intensity": 0.14, "color": "var(gold)" },
+      "execute": { "effect": "flash", "duration": 140, "intensity": 0.12, "color": "var(hot)" }
+    }
   },
   "transitions": {
     "surface": 180,

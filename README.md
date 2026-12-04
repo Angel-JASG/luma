@@ -28,10 +28,10 @@ verificación es local y está descrita en [Contribuir](#contribuir).
 |---|---|
 | `firefox` | Busca y lanza aplicaciones |
 | `10 + 10`, `sqrt(144)`, `200 * 10%` | Calculadora (`%` es porcentaje; módulo es `mod(a, b)`); Enter copia |
-| `10 MXN a USD`, `100 usd to mxn` | Divisas con la tasa del BCE y su fecha; Enter copia |
+| `10 MXN a USD`, `10 USD + 20 EUR + 10 ARS to MXN` | Divisas con tasa BCE u open.er-api, desglose por término y fecha; Enter copia el total |
 | `!b youtube`, `!g rust`, `!ddg arch` | Búsqueda web (Brave, Google, Bing, DuckDuckGo) |
 | `main.py`, `docs/investig` | Busca archivos; el panel derecho previsualiza sólo archivos (nunca apps) |
-| `%o analiza esto` | Lanza OpenCode en una terminal con el prompt (antes comprueba que el binario exista) |
+| `%o analiza esto` | Lanza OpenCode en una terminal con el prompt (antes comprueba que el binario exista). `%c`, `%x`, `%g` y `%p` para Claude, Codex, Gemini y Pi |
 | `5 km to miles`, `100 F to C` | Unidades; Enter copia |
 | `time Tokyo`, `hora cdmx` | Hora de otra zona, leída con `date` y `TZ` |
 | `@gh`, `@luma` | Quicklinks de `config.quicklinks` |
@@ -163,7 +163,7 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
 
   El repo incluye trece temas con identidad propia: `minimal`, `paper`, `blueprint`,
-  `terminal`, `aurora`, `aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`,
+  `hacker`, `aurora`, `aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`,
   `pixel-art`, `startwave-xp` y `omarchy-ember`. Al instalar el plugin aparecen
   automáticamente en la galería, sin importarlos a mano; se leen del plugin y se
   actualizan con él. La galería muestra `glass`, `omarchy`, esos trece y los temas de
@@ -181,7 +181,10 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   **Omarchy** lo sigue.
 - **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (el ancho no cambia
   y la preview aparece dentro) u `off` (sin previews).
-- **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.
+- **animations**: `false` apaga transiciones, fondos animados y acciones de tema sin tocar las
+  de Omarchy. Un tema puede declarar `animations.actions` (`pulse`, `glow`, `flash`, `shake`)
+  para teclear, resolver, ejecutar, copiar o fallar, y un `background` opcional con imagen o
+  efecto `matrix`/`scanlines`.
 - **features**: desactiva un proveedor entero (no se clasifica, no aparece).
 
 El `theme` también puede vivir en la entrada del plugin dentro de `shell.json`; el archivo de

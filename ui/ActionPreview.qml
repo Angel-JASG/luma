@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // What Enter will do, in one line: provider, what it is about to act on and the
 // value that matters (result, converted amount, destination). It never executes
@@ -68,6 +69,7 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
 
     Image {
+      id: icon
       anchors.fill: parent
       anchors.margins: Style.space(1)
       source: root.iconSource
@@ -75,7 +77,7 @@ Item {
       sourceSize.height: 44
       fillMode: Image.PreserveAspectFit
       asynchronous: true
-      visible: source != ""
+      visible: root.iconSource.length > 0 && status !== Image.Error
     }
 
     Text {
@@ -86,7 +88,7 @@ Item {
       opacity: root.dim ? 0.6 : 1
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.title
-      visible: root.iconSource.length === 0
+      visible: root.iconSource.length === 0 || icon.status === Image.Error
     }
   }
 

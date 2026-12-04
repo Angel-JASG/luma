@@ -103,7 +103,12 @@
     "exit": "fade",
     "duration": 200,
     "selection": 150,
-    "stagger": 14
+    "stagger": 14,
+    "actions": {
+      "type":    { "effect": "pulse", "duration": 90,  "intensity": 0.12, "color": "var(cyan)" },
+      "resolve": { "effect": "glow",  "duration": 180, "intensity": 0.20, "color": "var(violet)" },
+      "execute": { "effect": "flash", "duration": 140, "intensity": 0.12, "color": "var(cyan)" }
+    }
   },
   "transitions": {
     "surface": 200,

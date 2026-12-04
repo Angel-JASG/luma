@@ -18,6 +18,7 @@ var AGENT_ALIASES = {
   "%c": "claude",
   "%x": "codex",
   "%p": "pi",
+  "%g": "gemini",
   "%ai": "default"
 }
 
@@ -42,20 +43,54 @@ function normalizeAmount(raw) {
   return isFinite(number) && number >= 0 ? number : NaN
 }
 
-function currencyIntent(text) {
-  var match = String(text).trim().match(
+function validCurrency(code) {
+  return CURRENCY_SET[String(code || "").toUpperCase()] === true
+}
+
+// Acepta frases de varios términos si el parser puro está disponible. Sin
+// parser conserva la gramática de una sola cantidad, para no romper llamadas
+// antiguas ni tests que clasifican sin dependencias.
+function currencyIntent(text, parser) {
+  var source = String(text).trim()
+
+  if (parser && typeof parser.parse === "function") {
+    var parsed = parser.parse(source)
+    if (parsed.ok) {
+      var to = String(parsed.to || "").toUpperCase()
+      if (!validCurrency(to)) return null
+
+      var terms = []
+      for (var i = 0; i < parsed.terms.length; i++) {
+        var term = parsed.terms[i]
+        var code = String(term.code || "").toUpperCase()
+        if (!validCurrency(code)) return null
+        terms.push({ amount: term.amount, code: code, sign: term.sign })
+      }
+      if (terms.length === 0) return null
+      if (terms.length === 1 && terms[0].code === to) return null
+
+      var intent = { kind: "currency", terms: terms, to: to }
+      if (terms.length === 1) {
+        intent.amount = terms[0].amount
+        intent.from = terms[0].code
+      }
+      return intent
+    }
+  }
+
+  var match = source.match(
     new RegExp("^([0-9]+(?:[.,][0-9]+)?)\\s*([A-Za-z]{3})\\s*" + CUR_PREPOSITIONS + "\\s*([A-Za-z]{3})$", "i"))
   if (!match) return null
 
   var from = match[2].toUpperCase()
   var to = match[3].toUpperCase()
-  if (!CURRENCY_SET[from] || !CURRENCY_SET[to]) return null
+  if (!validCurrency(from) || !validCurrency(to)) return null
   if (from === to) return null
 
   var amount = normalizeAmount(match[1])
   if (!isFinite(amount)) return null
 
-  return { kind: "currency", amount: amount, from: from, to: to }
+  return { kind: "currency", amount: amount, terms: [{ amount: amount, code: from, sign: 1 }], from: from, to: to }
 }
 
 function webIntent(text) {
@@ -158,7 +193,7 @@ function classify(text, calc, options) {
   var time = options && options.time ? options.time.parse(source) : null
   if (time) return time
 
-  var currency = currencyIntent(source)
+  var currency = currencyIntent(source, options && options.currency)
   if (currency) return currency
 
   if (calc && calc.looksLikeExpression(source)) {

@@ -14,6 +14,7 @@ import "core/Locale.js" as Locale
 import "core/Calc.js" as Calc
 import "core/IntentRouter.js" as Router
 import "core/Currency.js" as Currency
+import "core/CurrencyExpression.js" as CurrencyExpression
 import "core/Files.js" as Files
 import "core/Preview.js" as Preview
 import "core/Highlight.js" as Highlight
@@ -65,9 +66,11 @@ Item {
   property string omarchyLanguageCode: ""
   property real greetProgress: 0
   property var intent: ({ kind: "apps" })
+  property string lastIntentKind: "apps"
   property var rates: ({})
-  property string ratesPair: ""
+  property string ratesKey: ""
   property string ratesDate: ""
+  property string ratesSource: ""
   property bool ratesLoading: false
   property string ratesError: ""
   property var appRows: []
@@ -143,13 +146,30 @@ Item {
   }
   property var activeThemeSpec: null
   property string activeThemeError: ""
-  readonly property string requestedTheme: String(root.config.theme || root.themeId)
+  readonly property string requestedTheme: {
+    var id = String(root.config.theme || root.themeId)
+    // `terminal` se retiró del plugin: si no hay copia de usuario, migra a
+    // `hacker` en lugar de caer a glass en silencio.
+    if (id === "terminal"
+      && !root.ownValue(root.availableThemeMap, "terminal")
+      && !root.ownValue(root.themeFilePaths, "terminal")) return "hacker"
+    return id
+  }
   readonly property bool validThemeId: /^[a-z0-9][a-z0-9._-]*$/.test(root.requestedTheme)
   readonly property string activeThemePath: !root.validThemeId || !root.homeOk ? ""
     : (root.ownValue(root.themeFilePaths, root.requestedTheme)
       || (root.pluginThemeRoot + "/themes/" + root.requestedTheme + "/theme.jsonc"))
   readonly property var theme: Themes.resolve(root.requestedTheme, root.config.themes,
     root.activeThemeSpec || root.ownValue(root.availableThemeMap, root.requestedTheme) || null)
+  readonly property string themeBackgroundSource: {
+    var background = root.theme.background
+    if (!background || !background.image) return ""
+    if (root.activeThemePath.length === 0) return ""
+    var relative = String(background.image)
+    if (relative.indexOf("assets/") !== 0 || relative.indexOf("..") !== -1) return ""
+    var directory = root.activeThemePath.replace(/\/theme\.jsonc$/, "")
+    return "file://" + encodeURI(directory + "/" + relative)
+  }
   onThemeChanged: root.refreshPreviewColors()
   readonly property int typeHeading: root.theme.typography && root.theme.typography.size
     ? root.theme.typography.size : Style.font.heading
@@ -285,8 +305,10 @@ Item {
   readonly property int listRadius: root.theme.listRadius !== undefined
     ? Math.max(0, Style.space(root.theme.listRadius))
     : Math.max(0, Math.round(Style.space(root.theme.rowRadius || 0)))
+  readonly property bool currencyPane: root.previewAllowed && root.hasQuery
+    && root.intent.kind === "currency" && root.intent.terms && root.intent.terms.length > 1
   readonly property bool twoPane: root.previewAllowed && root.hasQuery
-    && root.intent.kind === "apps" && root.previewData.mode === "file"
+    && ((root.intent.kind === "apps" && root.previewData.mode === "file") || root.currencyPane)
   readonly property bool widePreview: root.previewData.kind === "code" || root.previewData.kind === "text"
   readonly property int previewWidth: {
     var desired = Style.space(root.widePreview ? 470 : 320)
@@ -298,7 +320,11 @@ Item {
   readonly property int columnGap: Style.space(12)
   readonly property int actionHeight: root.listIntent ? 0
     : Math.max(root.rowHeight, root.typeRow + root.typeCaption + Style.space(22))
-  readonly property int previewHeight: root.twoPane ? Style.space(236) : 0
+  readonly property int previewHeight: root.twoPane
+    ? (root.currencyPane
+      ? Math.max(Style.space(236), Style.space(90 + root.intent.terms.length * 22))
+      : Style.space(236))
+    : 0
   readonly property bool listIntent: root.intent.kind === "apps"
     || root.intent.kind === "system" || root.intent.kind === "settings"
     || root.intent.kind === "menu"
@@ -350,11 +376,25 @@ Item {
   }
   readonly property string menuDirPrefix: root.runtimeRoot + "/luma-menu-"
 
-  readonly property real converted: {
-    if (root.intent.kind !== "currency") return NaN
-    var rate = Number(root.rates[root.intent.to])
-    if (!isFinite(rate) || rate <= 0) return NaN
-    return Currency.convert(root.intent.amount, rate)
+  readonly property var conversion: {
+    if (root.intent.kind !== "currency" || !root.intent.terms) return { ok: false, error: "loading" }
+    var terms = root.intent.terms
+    var needsRate = false
+    for (var i = 0; i < terms.length; i++) {
+      if (String(terms[i].code) !== String(root.intent.to)) needsRate = true
+    }
+    if (needsRate && Object.keys(root.rates).length === 0)
+      return { ok: false, error: "loading" }
+    return CurrencyExpression.convert(terms, root.rates, root.intent.to)
+  }
+  readonly property real converted: root.conversion.ok ? root.conversion.total : NaN
+  readonly property string convertedText: root.conversion.ok
+    ? Currency.formatAmount(root.conversion.total) + " " + root.intent.to : ""
+  readonly property string currencyErrorText: {
+    if (root.ratesError.length > 0) return root.ratesError
+    if (!root.conversion.ok && root.conversion.error === "rate")
+      return strings.t("intent.rateUnavailable").replace("%1", String(root.conversion.code || ""))
+    return strings.t("intent.offline")
   }
 
   readonly property string greetingText: {
@@ -512,6 +552,10 @@ Item {
     root.refreshThemes()
   }
 
+  function playFx(name) {
+    if (panel) panel.playFx(name)
+  }
+
   function refreshThemes() {
     if (themesProbe.running) return
     themesProbe.command = ["timeout", "5s", "node", root.themesListScript]
@@ -586,6 +630,7 @@ Item {
     Qt.callLater(function() {
       panel.focusInput()
       panel.replayGlass()
+      root.playFx("open")
     })
   }
 
@@ -611,6 +656,7 @@ Item {
     var leave = Number(root.theme.exitMs)
     root.cardMs = root.motion(isFinite(leave) ? leave : 120)
     root.closing = true
+    root.playFx("close")
     closeTimer.interval = Math.max(0, root.cardMs)
     closeTimer.restart()
   }
@@ -657,6 +703,7 @@ Item {
     root.query = value
     panel.setInputText(value)
     root.selectedIndex = 0
+    root.playFx("type")
     root.refreshRows()
   }
 
@@ -809,7 +856,8 @@ Item {
     var next = Router.classify(text, Calc, {
       quicklinks: root.config.quicklinks || ({}),
       units: Units,
-      time: Timezones
+      time: Timezones,
+      currency: CurrencyExpression
     })
     if (next.kind !== "apps" && Config.enabled(root.config, Router.featureKey(next.kind)))
       return next
@@ -859,6 +907,11 @@ Item {
     var appRows = root.libraryReady ? root.queryApps(root.query) : []
     var next = root.classify(root.query, appRows)
     root.intent = next
+    if (next.kind !== root.lastIntentKind) {
+      root.lastIntentKind = next.kind
+      if (next.kind !== "apps" && next.kind !== "menu" && next.kind !== "system" && next.kind !== "settings")
+        root.playFx("resolve")
+    }
     root.previewIconSource = root.providerIconSource()
     if (next.kind === "ai") root.probeAgent(next.agent)
 
@@ -1023,6 +1076,7 @@ Item {
     var next = Apps.clampIndex(index, root.rows.length)
     if (next === root.selectedIndex) return
     root.selectedIndex = next
+    root.playFx("select")
     root.updatePreview()
   }
 
@@ -1120,6 +1174,7 @@ Item {
   function copySelectedPath() {
     var row = root.rows[Apps.clampIndex(root.selectedIndex, root.rows.length)]
     if (!row || row.kind !== "file") return
+    root.playFx("copy")
     Quickshell.execDetached(["wl-copy", row.path])
     root.finishClose()
   }
@@ -1327,6 +1382,10 @@ Item {
     root.setSetting("focusLine", value)
   }
 
+  function setAnimations(value) {
+    root.setSetting("animations", value)
+  }
+
   function setBrowser(value) {
     root.setSetting("browser", value)
   }
@@ -1455,6 +1514,7 @@ Item {
 
   function execute() {
     if (root.closing) return
+    root.playFx("execute")
     if (root.dmenuActive) {
       root.dmenuActivate()
       return
@@ -1467,7 +1527,10 @@ Item {
     }
 
     if (it.kind === "ai") {
-      if (!root.agentAvailable(it.agent)) return
+      if (!root.agentAvailable(it.agent)) {
+        root.playFx("error")
+        return
+      }
       var agentCommand = root.agentArgv(it.agent, it.prompt)
       if (agentCommand.length === 0) return
       root.finishClose()
@@ -1476,24 +1539,32 @@ Item {
     }
 
     if (it.kind === "calc" && it.text) {
+      root.playFx("copy")
       Quickshell.execDetached(["wl-copy", String(it.text)])
       root.finishClose()
       return
     }
 
-    if (it.kind === "currency" && !isNaN(root.converted)) {
-      Quickshell.execDetached(["wl-copy", Currency.formatAmount(root.converted) + " " + it.to])
+    if (it.kind === "currency" && root.conversion.ok) {
+      root.playFx("copy")
+      Quickshell.execDetached(["wl-copy", root.convertedText])
       root.finishClose()
+      return
+    }
+    if (it.kind === "currency") {
+      root.playFx("error")
       return
     }
 
     if (it.kind === "units") {
+      root.playFx("copy")
       Quickshell.execDetached(["wl-copy", Units.format(it.value) + " " + it.to])
       root.finishClose()
       return
     }
 
     if (it.kind === "time" && root.timeNow.length > 0) {
+      root.playFx("copy")
       Quickshell.execDetached(["wl-copy", it.city + " " + root.timeNow + " (" + it.zone + ")"])
       root.finishClose()
       return
@@ -1556,37 +1627,59 @@ Item {
     timeProbe.running = true
   }
 
+  function rateCodes() {
+    if (root.intent.kind !== "currency" || !root.intent.terms) return []
+    return CurrencyExpression.codes(root.intent.terms, root.intent.to)
+  }
+
   function ensureRates() {
     var it = root.intent
-    if (it.kind !== "currency") return
-    var pair = it.from + it.to
-    if (root.ratesPair === pair) return
+    if (it.kind !== "currency" || !it.terms || !it.to) return
+    var codes = CurrencyExpression.codes(it.terms, it.to)
+    var provider = Currency.providerFor(codes)
+    var key = provider + ":" + it.to + ":" + codes.join(",")
+    if (root.ratesKey === key) return
     root.rates = ({})
     root.ratesDate = ""
+    root.ratesSource = ""
     root.ratesError = ""
-    root.ratesPair = pair
+    root.ratesLoading = false
+    root.ratesKey = key
   }
 
   function ingestCache(raw) {
-    if (root.intent.kind !== "currency" || root.ratesPair.length === 0) return
+    if (root.intent.kind !== "currency" || root.ratesKey.length === 0) return
+    var it = root.intent
+    var codes = CurrencyExpression.codes(it.terms, it.to)
     var cache = Currency.unwrap(raw)
-    var parsed = Currency.parsePayload(cache.payload)
+    var parsed = Currency.parseAny(cache.payload)
+    var valid = parsed.ok && parsed.base === it.to && Currency.hasRates(parsed, codes)
 
-    if (parsed.ok && parsed.rates[root.intent.to]) {
+    if (valid) {
       root.rates = parsed.rates
       root.ratesDate = parsed.date
+      root.ratesSource = parsed.source === "open.er-api"
+        ? Currency.sourceName("erapi") : Currency.sourceName("frankfurter")
     }
 
-    if (!parsed.ok || !Currency.isFresh(cache.savedAt, Date.now())) root.fetchRates()
+    if (!valid || !Currency.isFresh(cache.savedAt, Date.now())) root.fetchRates()
   }
 
   function fetchRates() {
-    if (root.ratesLoading || root.intent.kind !== "currency") return
+    if (root.ratesLoading || root.intent.kind !== "currency" || !root.intent.terms) return
     var it = root.intent
+    var codes = CurrencyExpression.codes(it.terms, it.to)
+    var provider = Currency.providerFor(codes)
     root.ratesLoading = true
-    fetchProc.url = "https://api.frankfurter.dev/v1/latest?base=" + encodeURIComponent(it.from)
-      + "&symbols=" + encodeURIComponent(it.to)
+    fetchProc.key = root.ratesKey
+    fetchProc.provider = provider
+    fetchProc.fallback = false
+    fetchProc.url = Currency.urlFor(provider, it.to, codes)
     fetchProc.running = true
+  }
+
+  function formatAmount(value) {
+    return Currency.formatAmount(value)
   }
 
   function previewGlyph() {
@@ -1603,8 +1696,10 @@ Item {
       formatAmount: Currency.formatAmount,
       formatUnits: Units.format,
       ratesDate: root.ratesDate,
+      ratesSource: root.ratesSource,
       timeNow: root.timeNow,
       converted: root.converted,
+      conversion: root.conversion,
       ratesError: root.ratesError,
       browserName: root.browserName,
       privateCommand: root.privateCommand,
@@ -1629,6 +1724,13 @@ Item {
     return Agents.available(agent, root.defaultAgent, root.agentInstalled)
   }
 
+  function agentIconSource(agent) {
+    var binary = root.agentBinary(agent)
+    var name = Agents.icon(binary)
+    if (name.length > 0) return Qt.resolvedUrl("assets/agents/" + name)
+    return binary.length > 0 ? Quickshell.iconPath(binary, true) : ""
+  }
+
   function providerIconSource() {
     var it = root.intent
     if (it.kind === "web") {
@@ -1637,7 +1739,7 @@ Item {
       if (it.provider === "bing") return Quickshell.iconPath("msedge", true)
       return ""
     }
-    if (it.kind === "ai" && it.agent === "opencode") return Quickshell.iconPath("opencode", true)
+    if (it.kind === "ai") return root.agentIconSource(it.agent)
     return ""
   }
 
@@ -1683,34 +1785,59 @@ Item {
 
   FileView {
     id: ratesFile
-    path: root.ratesPair.length > 0 ? root.cacheDir + "/rates-" + root.ratesPair + ".json" : ""
+    path: root.ratesKey.length > 0
+      ? root.cacheDir + "/rates-" + root.hashText(root.ratesKey) + ".json" : ""
     printErrors: false
     onLoaded: root.ingestCache(text())
-    onLoadFailed: if (root.ratesPair.length > 0) root.fetchRates()
+    onLoadFailed: if (root.ratesKey.length > 0) root.fetchRates()
   }
 
   Process {
     id: fetchProc
     property string url: ""
+    property string key: ""
+    property string provider: "frankfurter"
+    property bool fallback: false
     command: url.length > 0
-      ? ["curl", "-fsS", "--max-time", "6", "--max-filesize", "65536", url] : []
+      ? ["curl", "-q", "-fsS", "--max-time", "6", "--max-filesize", "65536", url] : []
     running: false
     stdout: StdioCollector { id: fetchOut; waitForEnd: true }
 
     onExited: function(code) {
-      root.ratesLoading = false
-      if (code !== 0) {
-        if (root.ratesDate.length === 0) root.ratesError = strings.t("intent.offline")
+      if (fetchProc.key !== root.ratesKey) {
+        root.ratesLoading = false
         return
       }
+      var it = root.intent
+      if (it.kind !== "currency" || !it.terms) {
+        root.ratesLoading = false
+        return
+      }
+
+      var codes = CurrencyExpression.codes(it.terms, it.to)
       var payload = fetchOut.text
-      var parsed = Currency.parsePayload(payload)
-      if (!parsed.ok || !parsed.rates[root.intent.to]) {
+      var parsed = Currency.parseAny(payload)
+      var valid = parsed.ok && parsed.base === it.to && Currency.hasRates(parsed, codes)
+
+      // Frankfurter no conoce ARS ni buena parte de Latinoamérica: si falta una
+      // moneda se reintenta una vez con open.er-api, y la UI muestra la fuente.
+      if (!valid && fetchProc.provider === "frankfurter" && !fetchProc.fallback) {
+        fetchProc.fallback = true
+        fetchProc.provider = "erapi"
+        fetchProc.url = Currency.urlFor("erapi", it.to, codes)
+        fetchProc.running = true
+        return
+      }
+
+      root.ratesLoading = false
+      if (!valid) {
         if (root.ratesDate.length === 0) root.ratesError = strings.t("intent.offline")
         return
       }
       root.rates = parsed.rates
       root.ratesDate = parsed.date
+      root.ratesSource = parsed.source === "open.er-api"
+        ? Currency.sourceName("erapi") : Currency.sourceName("frankfurter")
       root.ratesError = ""
       ratesFile.setText(Currency.wrap(payload, Date.now()))
     }

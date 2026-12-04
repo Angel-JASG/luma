@@ -9,6 +9,8 @@ Column {
 
   property string fontFamily: Style.font.menuFamily
   property bool active: false
+  property bool animations: true
+  property string animationsLabel: ""
   property real rowWidth: 0
   property var cards: []
   property string previewMode: ""
@@ -33,6 +35,7 @@ Column {
   signal duplicateTheme()
   signal choosePreview(string value)
   signal chooseFocus(bool value)
+  signal chooseAnimations(bool value)
 
   width: rowWidth
   spacing: Style.space(10)
@@ -157,5 +160,26 @@ Column {
     foreground: pane.foreground
     accent: pane.accent
     onChoose: function(value) { pane.chooseFocus(value) }
+  }
+
+  Text {
+    textFormat: Text.PlainText
+    text: pane.animationsLabel
+    color: pane.muted
+    opacity: 1
+    font.family: pane.fontFamily
+    font.pixelSize: Style.font.caption
+  }
+
+  SegmentedChoice {
+    options: [true, false]
+    fontFamily: pane.fontFamily
+    current: pane.animations
+    labelFor: function(value) {
+      return value ? pane.onLabel : pane.offLabel
+    }
+    foreground: pane.foreground
+    accent: pane.accent
+    onChoose: function(value) { pane.chooseAnimations(value) }
   }
 }
