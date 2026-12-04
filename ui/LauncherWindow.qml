@@ -120,6 +120,7 @@ PanelWindow {
       borderGradientColors: app.theme.borderGradientColors || []
       borderGradientSpeed: app.theme.borderGradientSpeed || 0
       borderGradientGlow: app.theme.borderGradientGlow || 0
+      gradientRunning: app.opened && !app.launcherHidden && !app.closing
       sheen: app.theme.sheen && app.opened && !app.closing && !app.hasQuery
     }
 

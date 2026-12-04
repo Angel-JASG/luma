@@ -23,7 +23,7 @@
     "ink": "var(ink)",
     "accent": "var(cyan)",
     "muted": "var(muted)",
-    "selection": "rgba(var(cyan), 0.20)",
+    "selection": "rgba(var(cyan), 0.16)",
     "danger": "var(danger)"
   },
   "typography": {
@@ -35,20 +35,18 @@
   },
   "geometry": {
     "radius": 20,
-    "rowRadius": 10,
-    "rowJoin": "joined",
+    "rowRadius": 8,
+    "rowJoin": "separate",
     "rowGap": 2,
     "borderWidth": 2,
     "inset": 16,
     "spacing": 8,
     "fieldRadius": 14,
-    "fieldHeight": 58,
-    "listRadius": 14,
-    "listPadding": 4
+    "fieldHeight": 58
   },
   "parts": {
     "panel": {
-      "background": "rgba(var(panel), 0.80)",
+      "background": "rgba(var(panel), 0.95)",
       "border": {
         "color": "rgba(var(cyan), 0.90)",
         "width": 2,
@@ -68,11 +66,6 @@
       "text": "var(ink)",
       "muted": "var(muted)"
     },
-    "list": {
-      "background": "rgba(#0a0e1a, 0.58)",
-      "border": { "color": "rgba(var(cyan), 0.16)", "width": 1 },
-      "muted": "rgba(var(muted), 0.92)"
-    },
     "field": {
       "background": "rgba(#000000, 0)",
       "border": { "color": "rgba(#000000, 0)", "width": 0 },
@@ -80,16 +73,16 @@
       "muted": "rgba(var(muted), 0.90)"
     },
     "row": {
-      "background": "rgba(var(ink), 0.035)",
+      "background": "rgba(var(ink), 0.03)",
       "text": "var(ink)",
       "muted": "rgba(var(muted), 0.96)",
-      "border": { "color": "rgba(var(cyan), 0.10)", "width": 1 }
+      "border": { "color": "rgba(var(cyan), 0.08)", "width": 1 }
     },
     "row.selected": {
-      "background": "rgba(var(cyan), 0.20)",
+      "background": "rgba(var(cyan), 0.14)",
       "text": "#f4feff",
       "muted": "rgba(var(ink), 0.82)",
-      "border": { "color": "rgba(var(cyan), 0.75)", "width": 1 }
+      "border": { "color": "rgba(var(cyan), 0.55)", "width": 1 }
     },
     "preview": {
       "background": "rgba(#070a12, 0.96)",
@@ -98,10 +91,10 @@
       "border": { "color": "rgba(var(violet), 0.50)", "width": 1 }
     },
     "settings": {
-      "background": "rgba(var(bg), 0.985)",
+      "background": "rgba(#070a14, 0.985)",
       "text": "var(ink)",
       "muted": "var(muted)",
-      "border": { "color": "rgba(var(cyan), 0.24)", "width": 1 }
+      "border": { "color": "rgba(var(cyan), 0.30)", "width": 2 }
     }
   },
   "animations": {

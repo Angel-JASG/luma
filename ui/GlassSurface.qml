@@ -34,6 +34,10 @@ Item {
   property int borderGradientSpeed: 0
   property real borderGradientGlow: 0
   property real gradientAngle: 0
+  property real gradientGlowAngle: 0
+  // The windows stop the turn while they are hidden: a rotating conic gradient
+  // is expensive on modest iGPUs and must not tick behind a closed launcher.
+  property bool gradientRunning: true
   readonly property bool gradientBorder: root.borderGradientColors
     && root.borderGradientColors.length >= 2
   // Optional identity: a rim colour of its own and a one-pixel accent stripe
@@ -118,15 +122,28 @@ Item {
     easing.type: Easing.Linear
   }
 
-  // The gradient turn is independent of the border keyframes: a theme can
-  // rotate the colours continuously while the rim keeps its own pulse.
-  NumberAnimation on gradientAngle {
-    from: 0
-    to: 360
-    duration: Math.max(1, root.borderGradientSpeed)
-    loops: Animation.Infinite
-    running: root.gradientBorder && root.borderGradientSpeed > 0 && !Style.reduceMotion
-    easing.type: Easing.Linear
+  // 25 fps is enough for the sharp ring and is much lighter on an iGPU than a
+  // 60 fps NumberAnimation. The soft halos update at 5 fps: the lag is a few
+  // degrees and they are wide and translucent, so it cannot be seen.
+  Timer {
+    interval: 40
+    repeat: true
+    running: root.gradientBorder && root.borderGradientSpeed > 0
+      && root.gradientRunning && !Style.reduceMotion
+    onTriggered: {
+      root.gradientAngle = (root.gradientAngle
+        + 360 * interval / Math.max(1, root.borderGradientSpeed)) % 360
+    }
+  }
+  Timer {
+    interval: 200
+    repeat: true
+    running: root.gradientBorder && root.borderGradientSpeed > 0
+      && root.gradientRunning && !Style.reduceMotion
+    onTriggered: {
+      root.gradientGlowAngle = (root.gradientGlowAngle
+        + 360 * interval / Math.max(1, root.borderGradientSpeed)) % 360
+    }
   }
 
   Rectangle {
@@ -286,38 +303,28 @@ Item {
     }
   }
 
-  // Multi-colour border: three concentric halos plus the sharp ring. The
+  // Multi-colour border: two concentric halos plus the sharp ring. The
   // negative margin splits each halo's width between the inside and the
   // outside of the card, so the light bleeds over the edge like the reference.
   GradientBorder {
     anchors.fill: parent
-    anchors.margins: -15
+    anchors.margins: -12
     colors: root.borderGradientColors
-    angle: root.gradientAngle
+    angle: root.gradientGlowAngle
     radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 26
-    expand: 15
-    ringOpacity: 0.10 * root.borderGradientGlow * root.frameAlpha
+    ringWidth: Math.max(1, root.borderWidth) + 22
+    expand: 12
+    ringOpacity: 0.14 * root.borderGradientGlow * root.frameAlpha
   }
   GradientBorder {
     anchors.fill: parent
-    anchors.margins: -9
+    anchors.margins: -7
     colors: root.borderGradientColors
-    angle: root.gradientAngle
+    angle: root.gradientGlowAngle
     radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 15
-    expand: 9
-    ringOpacity: 0.20 * root.borderGradientGlow * root.frameAlpha
-  }
-  GradientBorder {
-    anchors.fill: parent
-    anchors.margins: -4
-    colors: root.borderGradientColors
-    angle: root.gradientAngle
-    radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 6
-    expand: 4
-    ringOpacity: 0.45 * root.borderGradientGlow * root.frameAlpha
+    ringWidth: Math.max(1, root.borderWidth) + 12
+    expand: 7
+    ringOpacity: 0.30 * root.borderGradientGlow * root.frameAlpha
   }
   GradientBorder {
     anchors.fill: parent

@@ -86,6 +86,8 @@ PanelWindow {
 
   GlassSurface {
     anchors.fill: parent
+    // A little air so the gradient halo is not clipped by the window edge.
+    anchors.margins: Style.space(8)
     radius: app.cornerRadius
     // A settings window has to be readable: the palette tint stays, but at
     // 98.5% it never lets the desktop through and under the text.
@@ -113,6 +115,7 @@ PanelWindow {
     borderGradientColors: app.theme.borderGradientColors || []
     borderGradientSpeed: app.theme.borderGradientSpeed || 0
     borderGradientGlow: app.theme.borderGradientGlow || 0
+    gradientRunning: app.settingsOpen && !settingsWindow.leaving
     glow: app.theme.glow && app.settingsOpen
     glowMs: app.theme.glowMs
     borderKeyframes: app.theme.borderKeyframes || []

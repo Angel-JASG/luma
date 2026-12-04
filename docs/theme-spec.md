@@ -188,7 +188,7 @@ tarjeta.
 `parts.panel.borderGradient` sustituye el borde sólido por un anillo con
 degradado cónico que gira. Acepta `colors` (2 a 4 colores), `speed` (0 a 60000
 ms por vuelta; 0 lo deja quieto) y `glow` (0 a 1, intensidad y ancho de la
-aureola). El anillo se pinta con tres halos concéntricos y un filo nítido;
+aureola). El anillo se pinta con dos halos concéntricos y un filo nítido;
 `border.color` se conserva como respaldo si el tema se abre con un renderer
 antiguo. Deja `geometry.inset` entre 10 y 16 para que la aureola quepa en la
 ventana. `themes/aurora-edge` lo usa.
