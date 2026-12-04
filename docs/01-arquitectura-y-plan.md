@@ -1,7 +1,8 @@
 # Fase 0: Arquitectura y plan de Luma
 
-> Este documento **propone**; no se ha escrito código de producción todavía.
-> Complementa a [`00-investigacion.md`](00-investigacion.md), que contiene los hechos y fuentes.
+> Documento **histórico** de la fase 0. La implementación real vive en `Luma.qml`, `core/` y
+> `ui/`; los nombres de módulos de abajo no son un mapa actual. Complementa a
+> [`00-investigacion.md`](00-investigacion.md), que contiene los hechos y fuentes.
 
 ## 1. Forma del proyecto: plugin de shell, no aplicación
 
@@ -263,7 +264,7 @@ Frankfurter (BCE), caché wrapper en `~/.cache/luma`, fecha de tasa visible, deg
 calculadora y moneda predeterminada.
 Aceptación: los invariantes de §3 pasan como tests node; `mod`, `%`, `^`, `sqrt`, trigonometría,
 errores; divisas con caché, fecha visible, sin red muestra última tasa con su fecha.
-Pruebas: `node tests/run-all.sh`.
+Pruebas: `./tests/run-all.sh`.
 
 **Fase 3: Web + Command Preview.** *Hecho:* `!b !g !bi !ddg !n`, preview con proveedor,
 consulta y navegador predeterminado real (`xdg-settings`); el agente reconoce `%o %c %x %p %ai`
@@ -303,7 +304,7 @@ Cada fase termina con: tests en verde, `plugin validate`, uso real, y una nota e
 ## 13. Verificación local (sin CI, por diseño)
 
 ```bash
-node tests/run-all.sh              # lógica pura
+./tests/run-all.sh              # lógica pura
 omarchy plugin validate .          # contrato del manifest
 omarchy plugin list | grep luma    # descubierto y habilitado
 omarchy-shell shell ping           # shell viva

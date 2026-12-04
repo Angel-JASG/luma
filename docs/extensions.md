@@ -141,9 +141,12 @@ JSON de stdout.
   La API limita a 64 KB y 256 entradas; `fs` crudo dentro de las carpetas
   montadas no pasa por esos topes, pero tampoco sale de ellas.
 - `process` usa argv separado, `shell: false`, `cwd: $HOME`, timeout de 5 s y
-  salida máxima de 64 KB. Monta `$HOME` en solo lectura, sin bus de sesión,
-  portal, Wayland ni ssh-agent: puede ejecutar CLI, no abrir ventanas ni
-  escribir en tu configuración. Para acciones gráficas usa `commands.jsonc`.
+  salida máxima de 64 KB. Monta `$HOME` completo en solo lectura, sin bus de
+  sesión, portal, Wayland ni ssh-agent: puede ejecutar CLI, no abrir ventanas ni
+  escribir en tu configuración. Ojo: `process` también puede leer con
+  `api.run(["cat", ...])` cualquier archivo de `$HOME`, incluido `~/.ssh` o
+  `~/.config`; si no confías en ese nivel de acceso, no concedas `process`.
+  Para acciones gráficas usa `commands.jsonc`.
 - `extension.json` e `index.js` no pueden ser symlinks, y el directorio debe
   estar bajo `~/.config/luma/extensions/`.
 - Un manifiesto inválido, un `index.js` roto o una consulta lenta no impiden

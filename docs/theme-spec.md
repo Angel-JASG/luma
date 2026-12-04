@@ -17,15 +17,15 @@ descarta y arranca con el tema built-in que corresponda.
 El `id` del archivo debe coincidir con el nombre del directorio. Es el valor
 que se pone en `theme` de `~/.config/luma/config.json` solo cuando el tema está
 activo. Los temas de usuario aparecen como tarjetas en Ajustes › Apariencia.
-Los ejemplos del repositorio viven en `themes/`; para usarlos, impórtalos con
-`luma theme import themes/neon` y selecciona la tarjeta.
+Los temas curados del plugin viven en `themes/` y aparecen automáticamente en la
+galería; `luma theme import` se reserva para temas de terceros.
 
 ## Importar un tema
 
 ```bash
 luma theme import ~/Descargas/mi-tema          # carpeta con theme.jsonc
 luma theme import ~/Descargas/mi-tema/theme.jsonc
-luma theme import themes/neon --force          # reemplaza y deja backup
+luma theme import ~/Descargas/mi-tema --force  # reemplaza y deja backup
 ```
 
 La importación valida el JSONC contra `theme.schema.json`, comprueba el id y
@@ -112,7 +112,7 @@ solo rutas locales. El tema aparece como tarjeta al volver a abrir Ajustes.
 | `vars` | No | Valores reutilizables: textos, números o booleanos. |
 | `palette` | Sí | `canvas`, `ink`, `accent`; opcionales `muted`, `selection`, `danger`. |
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
-| `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`. |
+| `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`, `previewPadding`. |
 | `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
 | `animations` | No | Entrada, salida, selección, escalonado y borde. |
 | `transitions` | No | Duraciones de superficie y fila. |
@@ -242,19 +242,28 @@ manos del backend GPU para no abrir una superficie de shader sin revisión.
 
 ```bash
 luma theme validate --all
+luma theme validate --repo
 luma theme validate themes/neon/theme.jsonc
 ```
 
-`--all` revisa `themes/` del plugin y `~/.config/luma/themes/`. Salida esperada:
+`--all` revisa `themes/` del plugin y `~/.config/luma/themes/`; `--repo` solo
+los del plugin, que es lo que usa `scripts/check.sh`. Salida esperada:
 
 ```
 ok   aurora themes/aurora/theme.jsonc
+ok   aurora-edge themes/aurora-edge/theme.jsonc
+ok   aurum themes/aurum/theme.jsonc
 ok   blueprint themes/blueprint/theme.jsonc
+ok   liquid-prism themes/liquid-prism/theme.jsonc
+ok   minimal themes/minimal/theme.jsonc
 ok   neon themes/neon/theme.jsonc
 ok   nocturne themes/nocturne/theme.jsonc
+ok   omarchy-ember themes/omarchy-ember/theme.jsonc
 ok   paper themes/paper/theme.jsonc
+ok   pixel-art themes/pixel-art/theme.jsonc
+ok   startwave-xp themes/startwave-xp/theme.jsonc
 ok   terminal themes/terminal/theme.jsonc
-theme validate: 6 tema(s) válido(s)
+theme validate: 13 tema(s) válido(s)
 ```
 
 La validación usa `theme.schema.json` y después el intérprete real
@@ -265,7 +274,7 @@ Si copias un ejemplo a `~/.config/luma/themes/` y ejecutas `--all`, el tema de
 usuario reemplaza al del repo con el mismo id; no es un duplicado y se informa
 con una línea `nota <id>`.
 
-## Temas de ejemplo
+## Temas curados
 
 | Id | Carácter |
 |---|---|
@@ -279,6 +288,7 @@ con una línea `nota <id>`.
 | `nocturne` | Grafito cálido y acero; campo sin caja, lista fundida y fade corto. |
 | `omarchy-ember` | Carbón cálido y brasa; glow ámbar contenido, mono y entrada `fall`. |
 | `paper` | Crema y ciruela; campo sin caja, lista fundida y fade corto. |
+| `pixel-art` | Consola de 16 bits; esquinas duras, borde doble, paleta de cuatro luces y texto con contorno. |
 | `startwave-xp` | Plata y azul Luna; campo blanco, lista Explorer y verde de Inicio. |
 | `terminal` | Negro y fósforo; campo oscuro, borde punteado, entrada lateral y texto raised. |
 
@@ -287,8 +297,9 @@ con una línea `nota <id>`.
 - `palette` define canvas, tinta y acento.
 - `geometry` define radio, radio de fila, `rowJoin`/`rowGap`, grosor de borde,
   separación interior (`spacing`), margen de ventana (`inset`), radio y alto del
-  campo (`fieldRadius`/`fieldHeight`) y el panel interior de resultados
-  (`listRadius`/`listPadding`).
+  campo (`fieldRadius`/`fieldHeight`), el panel interior de resultados
+  (`listRadius`/`listPadding`) y el aire interior de la preview
+  (`previewPadding`, 0 a 32; por defecto 12).
 - `parts.panel` define el fondo, el borde (color, grosor, inset y estilo),
   `glow.color` (filo animado) y `glow.opacity` (su intensidad). Acepta además
   `specular`, `bevel` y `volume` (0 a 1), `sheen`, `sweep` y `stripe` para el

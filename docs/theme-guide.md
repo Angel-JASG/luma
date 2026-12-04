@@ -84,15 +84,10 @@ usuario.
 ## 4. Ejemplo completo
 
 El archivo [`themes/aurora/theme.jsonc`](../themes/aurora/theme.jsonc) es un
-ejemplo real y validado. Puedes importarlo y usarlo como plantilla:
-
-```bash
-luma theme import themes/aurora
-luma theme import themes/blueprint
-luma theme import themes/terminal
-```
-
-Su estructura es la que conviene copiar:
+ejemplo real y validado. Los temas curados del repo aparecen solos en Ajustes;
+para usarlos como plantilla, copia la carpeta completa (con `assets/` y
+`shaders/` si los tiene) a tu carpeta de usuario. Su estructura es la que
+conviene copiar:
 
 ```jsonc
 {
@@ -169,7 +164,7 @@ Su estructura es la que conviene copiar:
 | `vars` | No | Valores reutilizables: colores, números, booleanos o textos. |
 | `palette` | Sí | `canvas`, `ink` y `accent`; opcionales `muted`, `selection`, `danger`. |
 | `typography` | No | `family`, `size`, `rowSize`, `lineHeight`, `effect`, `effectColor`. |
-| `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`. |
+| `geometry` | No | `radius`, `rowRadius`, `rowJoin`, `rowGap`, `borderWidth`, `inset`, `spacing`, `fieldRadius`, `fieldHeight`, `listRadius`, `listPadding`, `previewPadding`. |
 | `parts` | No | `panel`, `list`, `field`, `row`, `row.selected`, `preview`, `settings`. |
 | `animations` | No | Entrada, salida, selección, escalonado y borde. |
 | `transitions` | No | `surface` y `row`, en milisegundos. |
@@ -189,6 +184,7 @@ Rangos:
 - `geometry.spacing`: 0 a 32.
 - `geometry.fieldRadius`: 0 a 64.
 - `geometry.listRadius`: 0 a 64; `listPadding`: 0 a 16.
+- `geometry.previewPadding`: 0 a 32; aire interior de la preview (por defecto 12).
 - `parts.panel.specular/bevel/volume`: 0 a 1; `sweep`: 0 a 0.25; `sheen`: booleano.
 - `parts.panel.borderGradient.colors`: 2 a 4 colores; `speed`: 0 a 60000 ms; `glow`: 0 a 1.
 - `geometry.fieldHeight`: 24 a 120.
@@ -292,7 +288,7 @@ efecto; su color va en `parts.field.text`.
 ## 7.6 Borde degradado animado
 
 `parts.panel.borderGradient` sustituye el borde sólido por un anillo con
-degradado cónico que gira. Los colores se reparten alrededor del canto y tres
+degradado cónico que gira. Los colores se reparten alrededor del canto y dos
 halos concéntricos hacen la aureola; `border.color` queda como respaldo para
 un renderer antiguo.
 
@@ -448,7 +444,8 @@ Contrato obligatorio:
 - typography: family <= 40 caracteres; size y rowSize 8..32; lineHeight 0.8..2.5;
   effect none|outline|raised|sunken; effectColor es un color
 - geometry: radius 0..64; rowRadius 0..32; rowJoin separate|joined; rowGap 0..12;
-  borderWidth 0..4; inset 0..16; spacing 0..32; listRadius 0..64; listPadding 0..16
+  borderWidth 0..4; inset 0..16; spacing 0..32; listRadius 0..64; listPadding 0..16;
+  previewPadding 0..32
 - parts permitidos: panel, list, field, row, row.selected, preview, settings
 - field acepta background, border, text y muted; geometry.fieldRadius 0..64 y fieldHeight 24..120
 - list (opcional) acepta background, border y muted; usa listRadius para su radio y listPadding

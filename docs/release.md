@@ -23,8 +23,8 @@ git log --oneline origin/main..main
 ```bash
 # editar manifest.json y CHANGELOG.md
 git add manifest.json CHANGELOG.md
-git commit -m "chore: versión 0.1.0"
-git tag -a v0.1.0 -m "Luma 0.1.0"
+git commit -m "chore: versión 0.1.1"
+git tag -a v0.1.1 -m "Luma 0.1.1"
 ```
 
 El tag es anotado y va sobre `main`. No se etiqueta un commit que no haya pasado
@@ -36,7 +36,7 @@ Solo con confirmación explícita del autor:
 
 ```bash
 git push origin main
-git push origin v0.1.0
+git push origin v0.1.1
 ```
 
 Después, comprobar que la URL de instalación del README responde y que
@@ -49,7 +49,7 @@ El remoto principal es `origin` (`git.alpyr.net`) y es el canónico. Para un esp
 ```bash
 git remote add github git@github.com:Angel-JASG/luma.git
 git push github main
-git push github v0.1.0
+git push github v0.1.1
 ```
 
 El espejo no cambia la URL de instalación principal de Omarchy: la canónica es

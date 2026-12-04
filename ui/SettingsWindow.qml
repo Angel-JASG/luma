@@ -310,7 +310,7 @@ PanelWindow {
         id: aboutPane
         rowWidth: settingsContent.width
         active: app.settingsSection === 3
-        title: "Luma 0.1.0"
+        title: "Luma 0.1.1"
         subtitle: "MIT · Angel-JASG · plugin de Omarchy"
         configPath: "~/.config/luma/config.json"
         foreground: app.foreground

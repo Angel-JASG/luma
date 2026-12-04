@@ -10,14 +10,14 @@
 <p align="center"><strong>Minimalist universal command launcher for Omarchy.</strong><br>
 Un lanzador, una caja de texto; lo que escribes decide qué pasa.</p>
 
-<p align="center"><strong>Omarchy plugin</strong> · MIT · 0.1.0</p>
+<p align="center"><strong>Omarchy plugin</strong> · MIT · 0.1.1</p>
 
 Luma es un plugin del shell de Omarchy: se abre con un atajo, ocupa el centro de la pantalla y
 tiene una sola caja de texto. Nada de dashboard. Lo que escribas decide qué pasa: aplicaciones,
 archivos, matemáticas, divisas, búsqueda web, agentes o ajustes del sistema, con una preview de
 lo que hará Enter antes de hacerlo.
 
-Estado: **0.1.0, usable a diario**. Funcionan el launcher, archivos con preview, calculadora,
+Estado: **0.1.1, usable a diario**. Funcionan el launcher, archivos con preview, calculadora,
 divisas, unidades, hora, búsqueda web, agentes, QR/color/captura, el menú de Omarchy, el
 protocolo dmenu, temas JSONC, extensiones con permisos y comandos propios. No hay CI: la
 verificación es local y está descrita en [Contribuir](#contribuir).
@@ -162,11 +162,13 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   `entranceStyle`/`exitStyle` (fade, rise, scale, fall, shrink, none) con sus duraciones,
   deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
 
-  El repo incluye doce temas con identidad propia: `minimal`, `paper`, `blueprint`,
+  El repo incluye trece temas con identidad propia: `minimal`, `paper`, `blueprint`,
   `terminal`, `aurora`, `aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`,
-  `startwave-xp` y `omarchy-ember`. La galería muestra `glass`, `omarchy` y los temas
-  de usuario; los demás
-  built-ins quedan como base de `extends` para no perderlos.
+  `pixel-art`, `startwave-xp` y `omarchy-ember`. Al instalar el plugin aparecen
+  automáticamente en la galería, sin importarlos a mano; se leen del plugin y se
+  actualizan con él. La galería muestra `glass`, `omarchy`, esos trece y los temas de
+  usuario. Los demás built-ins (`graphite`, `linear`, `raycast`, `vercel`, `notion`,
+  `omarchy-light`) quedan como base de `extends` para no perderlos.
 - **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
   funciones de color, los parts y los shaders están en
   [`docs/theme-spec.md`](docs/theme-spec.md); la guía práctica con ejemplos y un prompt para GPT
@@ -177,8 +179,8 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   `$XDG_STATE_HOME/luma/theme-backups`.
 - **tema de Omarchy**: escribe `temas` en el launcher para cambiar el tema global; la tarjeta
   **Omarchy** lo sigue.
-- **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (ancho fijo cuando
-  buscas: nada se mueve) u `off` (sin previews).
+- **preview**: `expand` (la tarjeta se ensancha al abrir un archivo), `fixed` (el ancho no cambia
+  y la preview aparece dentro) u `off` (sin previews).
 - **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.
 - **features**: desactiva un proveedor entero (no se clasifica, no aparece).
 

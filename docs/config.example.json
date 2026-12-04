@@ -7,8 +7,16 @@
     "previews": true,
     "calc": true,
     "currency": true,
+    "units": true,
+    "time": true,
+    "quicklinks": true,
+    "shell": true,
+    "qr": true,
+    "color": true,
     "web": true,
     "agents": true,
-    "system": true
+    "system": true,
+    "extensions": true,
+    "commands": true
   }
 }

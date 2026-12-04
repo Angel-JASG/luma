@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "angel-jasg.luma",
   "name": "Luma",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "Angel-JASG",
   "license": "MIT",
   "description": "Minimalist universal command launcher for Omarchy: apps, files, math, currency, web and agents from one search field.",

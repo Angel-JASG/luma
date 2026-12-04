@@ -64,7 +64,7 @@ cat /usr/share/omarchy/shell/services/PluginRegistry.qml
   "schemaVersion": 1,
   "id": "angel-jasg.luma",
   "name": "Luma",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "Alpyr",
   "license": "MIT",
   "description": "…",
@@ -299,8 +299,9 @@ refracción real sólo la puede hacer el compositor (Hyprland) o copiando pantal
    inventados.
 2. **Material**: se dibuja, no se refracta. Velo tintado al 30–36 % + especular en el borde
    superior + borde interior de acento + barrido de luz lento (`ui/GlassSurface.qml`).
-3. **Borde animado**: cometa con cabeza blanca, bloom y cola que recorre el perímetro real
-   (incluidas las esquinas redondeadas) con la matemática de `core/BorderPath.js`.
+3. **Borde animado**: anillo cónico y halo que recorren el perímetro real
+   (incluidas las esquinas redondeadas) en `ui/GradientBorder.qml`, sobre el material de
+   `ui/GlassSurface.qml`.
 4. **Entrada del texto**: revelado carácter a carácter con una sola animación de progreso
    (`ui/RevealText.qml`), que es lo que hace que el saludo "entre" en vez de aparecer.
 

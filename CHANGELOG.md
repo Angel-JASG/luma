@@ -3,19 +3,44 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
-## [Unreleased]
+## [0.1.1] - 2026-12-04
 
 ### Añadido
 
+- Los trece temas curados del plugin aparecen solos en Ajustes; ya no hay que importarlos a mano.
+  Un tema de usuario con el mismo id gana sobre el curado.
+- Tema `pixel-art` (PixelArt): consola de 16 bits con esquinas duras, borde doble, paleta de
+  cuatro luces y texto con contorno.
+- `geometry.previewPadding`: aire interior configurable para la preview, con 12 por defecto.
+- Preview de audio con duración y dimensiones cuando `ffprobe` puede leerlas.
+- GIF y WebP animados con `AnimatedImage` cuando las animaciones están activas.
 - `parts.panel.borderGradient`: borde degradado cónico animado con `colors`,
   `speed` y `glow`; un halo difuminado hacen la aureola sin depender de blur.
-- Tema `aurora-edge`: casi negro, cian, azul, violeta y rosa, con el filo en movimiento.
-- Tema `aurum`: laca cálida y oro fundido, con el borde en ámbar y brasa.
+- Temas `aurora-edge` y `aurum` con el filo en movimiento.
+
+### Cambiado
+
+- La preview de imagen, vídeo, audio, PDF y código vive dentro de un inset: ya no toca los
+  bordes de la tarjeta. La imagen respeta el radio y el pie multimedia calcula su altura.
+- `preview: "expand"` ensancha la tarjeta solo con la preview abierta; `"fixed"` mantiene el
+  ancho. La columna de preview se adapta en pantallas estrechas.
+- La miniatura de vídeo se reutiliza si ya existe y los metadatos se leen una vez por archivo.
+- `luma theme validate --repo` permite validar solo los temas del plugin; `check.sh` lo usa para
+  no depender de `~/.config/luma/themes`.
+- Se retiraron `System.js`, `Menu.js`, `BorderPath.js`, `Quicklinks.js` y sus tests: no se usaban
+  en producción y daban cobertura falsa.
 
 ### Corregido
 
 - La aureola de los temas con degradado ya no se recorta contra la ventana: Ajustes y el launcher reservan margen y el halo va detrás del tinte.
+- Las filas de tema ya no llevan una acción shell muerta; el cambio de tema sigue yendo por argv.
 - `scripts/check.sh` usa el `qmllint` de Qt6 aunque haya uno de Qt5 en el PATH.
+- `scripts/check.sh` revisa también el diff preparado.
+
+### Seguridad
+
+- `process` en extensiones puede leer todo `$HOME` en solo lectura; queda documentado como parte
+  del permiso, no como un escape del aislamiento.
 
 ## [0.1.0] - 2026-12-03
 
@@ -73,4 +98,5 @@ semántico.
 - Sin `bwrap` no se ejecuta ninguna extensión.
 - Quicklinks solo `http(s)`; divisas por HTTPS fijo.
 
+[0.1.1]: https://git.alpyr.net/Angel-JASG/luma
 [0.1.0]: https://git.alpyr.net/Angel-JASG/luma
