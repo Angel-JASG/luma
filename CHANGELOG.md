@@ -29,6 +29,12 @@ semántico.
   no depender de `~/.config/luma/themes`.
 - Se retiraron `System.js`, `Menu.js`, `BorderPath.js`, `Quicklinks.js` y sus tests: no se usaban
   en producción y daban cobertura falsa.
+- `PixelArt` usa la fuente pixel Silkscreen incluida en `assets/fonts/`; `typography.family:
+  "pixel"` la activa en toda la interfaz sin cambiar la fuente de los demás temas.
+- `Liquid Prism` se acerca al vidrio de Apple: más transparencia, bisel y especular contenidos,
+  sin la línea blanca del borde superior.
+- `Aurora Edge` y `Aurum` suben el borde a 5 px y bajan el halo para que el degradado y su giro
+  se lean mejor.
 
 ### Corregido
 

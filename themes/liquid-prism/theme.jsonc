@@ -47,24 +47,23 @@
   },
   "parts": {
     "panel": {
-      "background": "rgba(var(deep), 0.70)",
+      "background": "rgba(var(deep), 0.58)",
       "border": {
-        "color": "rgba(var(ice), 0.46)",
+        "color": "rgba(var(ice), 0.30)",
         "width": 1,
         "inset": 1,
         "style": "hairline",
         "glow": {
-          "color": "rgba(var(sky), 0.50)",
-          "radius": 16,
-          "opacity": 0.34
+          "color": "rgba(var(sky), 0.35)",
+          "radius": 12,
+          "opacity": 0.20
         }
       },
-      "specular": 0.32,
-      "bevel": 0.42,
-      "volume": 0.34,
+      "specular": 0.18,
+      "bevel": 0.52,
+      "volume": 0.30,
       "sheen": true,
-      "sweep": 0.12,
-      "stripe": "rgba(var(ice), 0.55)",
+      "sweep": 0.10,
       "text": "var(ink)",
       "muted": "var(muted)"
     },
@@ -74,9 +73,9 @@
       "muted": "rgba(var(muted), 0.92)"
     },
     "field": {
-      "background": "rgba(var(ice), 0.085)",
+      "background": "rgba(var(ice), 0.10)",
       "border": {
-        "color": "rgba(var(cyan), 0.28)",
+        "color": "rgba(var(cyan), 0.24)",
         "width": 1
       },
       "text": "#f4faff",

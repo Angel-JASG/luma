@@ -12,6 +12,7 @@ import "../core/Preview.js" as Preview
 Item {
   id: root
 
+  property string fontFamily: Style.font.menuFamily
   property var rows: []
   property int selectedIndex: 0
   property int rowHeight: 44
@@ -252,7 +253,7 @@ Item {
         text: String(row.modelData.name || "")
         color: row.hasCursor ? root.selectedText : root.foreground
         opacity: row.hasCursor ? 1 : 0.92
-        font.family: Style.font.menuFamily
+        font.family: root.fontFamily
         font.pixelSize: root.bodySize
         style: root.textStyle
         styleColor: root.textEffectColor
@@ -269,7 +270,7 @@ Item {
         text: String(row.modelData.subtext || "")
         color: row.hasCursor ? root.selectedMutedColor : root.mutedColor
         opacity: 1
-        font.family: Style.font.menuFamily
+        font.family: root.fontFamily
         font.pixelSize: root.captionSize
         style: root.textStyle
         styleColor: root.textEffectColor
@@ -303,7 +304,7 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     color: root.emptyColor
     opacity: 1
-    font.family: Style.font.menuFamily
+    font.family: root.fontFamily
     font.pixelSize: root.bodySize
     style: root.textStyle
     styleColor: root.textEffectColor

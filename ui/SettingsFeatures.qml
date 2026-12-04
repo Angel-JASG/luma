@@ -6,6 +6,7 @@ import qs.Commons
 Column {
   id: pane
 
+  property string fontFamily: Style.font.menuFamily
   property var features: []
   required property var config
   required property var isEnabled
@@ -36,6 +37,7 @@ Column {
       required property string modelData
 
       featureId: modelData
+      fontFamily: pane.fontFamily
       checked: pane.isEnabled(pane.config, modelData)
       label: pane.labelFor(modelData)
       rowWidth: pane.rowWidth

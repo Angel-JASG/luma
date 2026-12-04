@@ -132,7 +132,7 @@ PanelWindow {
       textFormat: Text.PlainText
       text: app.i18n.t("settings.title")
       color: app.foreground
-      font.family: Style.font.menuFamily
+      font.family: app.menuFontFamily
       font.pixelSize: app.typeHeading
     }
 
@@ -173,7 +173,7 @@ PanelWindow {
       text: app.i18n.t("settings.closeHint")
       color: app.settingsMuted
       opacity: 1
-      font.family: Style.font.menuFamily
+      font.family: app.menuFontFamily
       font.pixelSize: Style.font.caption
     }
 
@@ -206,6 +206,7 @@ PanelWindow {
       x: Style.space(24)
       y: Style.space(64)
       enabled: !settingsWindow.leaving
+      fontFamily: app.menuFontFamily
       sections: app.settingsSections
       current: app.settingsSection
       glyphFor: function(key) { return app.settingsGlyph(key) }
@@ -246,6 +247,7 @@ PanelWindow {
       SettingsAppearance {
         id: appearancePane
         rowWidth: settingsContent.width
+        fontFamily: app.menuFontFamily
         active: app.settingsSection === 0
         cards: app.appearanceCards()
         previewMode: app.config.preview
@@ -275,6 +277,7 @@ PanelWindow {
       SettingsFeatures {
         id: featuresPane
         rowWidth: settingsContent.width
+        fontFamily: app.menuFontFamily
         active: app.settingsSection === 1
         features: app.featureList
         config: app.config
@@ -291,6 +294,7 @@ PanelWindow {
       SettingsProviders {
         id: providersPane
         rowWidth: settingsContent.width
+        fontFamily: app.menuFontFamily
         active: app.settingsSection === 2
         browser: String(app.config.browser || "")
         agent: String(app.config.agent || "")
@@ -309,6 +313,7 @@ PanelWindow {
       SettingsAbout {
         id: aboutPane
         rowWidth: settingsContent.width
+        fontFamily: app.menuFontFamily
         active: app.settingsSection === 3
         title: "Luma 0.1.1"
         subtitle: "MIT · Angel-JASG · plugin de Omarchy"

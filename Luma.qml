@@ -157,6 +157,11 @@ Item {
     ? root.theme.typography.rowSize : Style.font.body
   readonly property int typeCaption: root.theme.typography && root.theme.typography.rowSize
     ? Math.max(9, root.theme.typography.rowSize - 2) : Style.font.caption
+  // `typography.family: "pixel"` usa la fuente incluida; el resto de familias
+  // siguen la del shell para no cambiar los temas existentes.
+  readonly property string menuFontFamily: root.theme.typography
+    && String(root.theme.typography.family) === "pixel" && pixelFont.name.length > 0
+    ? pixelFont.name : Style.font.menuFamily
   readonly property string textEffect: root.theme.typography && root.theme.typography.effect
     ? String(root.theme.typography.effect) : "none"
   readonly property color textEffectColor: root.theme.typography
@@ -2253,6 +2258,11 @@ Item {
   }
 
   // ------------------------------------------------------------------- ui
+
+  FontLoader {
+    id: pixelFont
+    source: Qt.resolvedUrl("assets/fonts/Silkscreen-Regular.ttf")
+  }
 
   // ---------------------------------------------------------------- settings
   // A separate window, not a list inside the launcher: it has its own sidebar,

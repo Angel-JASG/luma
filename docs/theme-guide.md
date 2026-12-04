@@ -179,7 +179,7 @@ Rangos:
 - `geometry.radius`: 0 a 64.
 - `geometry.rowRadius`: 0 a 32.
 - `geometry.rowJoin`: `separate` o `joined`; `rowGap`: 0 a 12.
-- `geometry.borderWidth`: 0 a 4.
+- `geometry.borderWidth`: 0 a 8.
 - `geometry.inset`: 0 a 16.
 - `geometry.spacing`: 0 a 32.
 - `geometry.fieldRadius`: 0 a 64.
@@ -230,7 +230,8 @@ y `glow` se aplican en `panel`; en el resto de parts se aplican `color` y
 `panel` acepta además los efectos de vidrio: `specular`, `bevel` y `volume`
 (0 a 1), `sheen` (booleano), `sweep` (0 a 0.25) y `stripe` (color). Son el
 brillo superior, el bisel interior, el volumen inferior, el reflejo que viaja y
-la línea de luz del borde. `themes/liquid-prism` los usa para su glass.
+la línea de luz del borde. `themes/liquid-prism` usa specular, bisel, volumen y
+`sheen` para su glass.
 
 `muted` se usa en `row` y `field` para el subtexto, en `preview` y `settings`
 para el texto secundario, y en `list` para el texto de «sin resultados». `parts.list` crea un panel interior redondeado para
@@ -441,10 +442,11 @@ Contrato obligatorio:
 - palette con canvas, ink y accent; opcionales muted, selection, danger
 - usa vars para no repetir colores
 - colores solo con hex #rgb/#rrggbb/#aarrggbb o funciones rgba, lighten, darken, mix, var
-- typography: family <= 40 caracteres; size y rowSize 8..32; lineHeight 0.8..2.5;
+- typography: family <= 40 caracteres ("pixel" usa Silkscreen; el resto conserva la del shell);
+  size y rowSize 8..32; lineHeight 0.8..2.5;
   effect none|outline|raised|sunken; effectColor es un color
 - geometry: radius 0..64; rowRadius 0..32; rowJoin separate|joined; rowGap 0..12;
-  borderWidth 0..4; inset 0..16; spacing 0..32; listRadius 0..64; listPadding 0..16;
+  borderWidth 0..8; inset 0..16; spacing 0..32; listRadius 0..64; listPadding 0..16;
   previewPadding 0..32
 - parts permitidos: panel, list, field, row, row.selected, preview, settings
 - field acepta background, border, text y muted; geometry.fieldRadius 0..64 y fieldHeight 24..120

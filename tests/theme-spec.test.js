@@ -81,6 +81,21 @@ test("pixel-art es duro, monocromo y sin gradiente", () => {
   eq(t.previewPadding, 12)
   eq(t.entranceStyle, "pop")
   eq(t.exitStyle, "shrink")
+  eq(t.typography.family, "pixel")
+})
+
+test("la fuente pixel viaja con el plugin", () => {
+  eq(fs.existsSync(path.join(__dirname, "..", "assets", "fonts", "Silkscreen-Regular.ttf")), true)
+})
+
+test("borderWidth acepta el borde grueso de los temas con degradado", () => {
+  const thick = example("aurora-edge")
+  eq(thick.geometry.borderWidth, 5)
+  eq(ThemeSpec.resolve(thick, Themes.THEMES, Color).theme.borderWidth, 5)
+
+  const tooMuch = example("aurora-edge")
+  tooMuch.geometry.borderWidth = 9
+  eq(ThemeSpec.resolve(tooMuch, Themes.THEMES, Color).ok, false)
 })
 
 test("extends usa el tema base y rechaza desconocidos", () => {
@@ -212,18 +227,18 @@ test("aurora-edge resuelve el borde degradado", () => {
   const t = resolve("aurora-edge").theme
   eq(t.borderGradientColors.length, 4)
   eq(t.borderGradientColors[0], "#2ee6ff")
-  eq(t.borderGradientSpeed, 5200)
-  eq(t.borderGradientGlow, 0.85)
+  eq(t.borderGradientSpeed, 6000)
+  eq(t.borderGradientGlow, 0.28)
   eq(t.borderStyle, "hairline")
-  eq(t.borderWidth, 2)
+  eq(t.borderWidth, 5)
   eq(t.radius, 20)
 })
 
 test("aurum resuelve el oro fundido", () => {
   const t = resolve("aurum").theme
   eq(t.borderGradientColors.length, 4)
-  eq(t.borderGradientSpeed, 7000)
-  eq(t.borderGradientGlow, 1.0)
+  eq(t.borderGradientSpeed, 8000)
+  eq(t.borderGradientGlow, 0.28)
   eq(t.borderStyle, "hairline")
 })
 

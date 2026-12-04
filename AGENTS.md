@@ -10,7 +10,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `ui/SettingsWindow.qml`. Las hojas nuevas van a `ui/` y la lógica pura a `core/`, pero no lo
   dividas de golpe.
 - `Widget.qml`: referencia de un widget de barra que el manifiesto ya no expone; Luma no ocupa la barra.
-- `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512).
+- `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512) y la fuente pixel
+  `fonts/Silkscreen-Regular.ttf` con su licencia OFL.
 - `ui/`: presentación pura (`GlassSurface`, `GradientBorder`, `ResultList`, `ActionPreview`,
   `RevealText`, `ThemeCard`, `SettingsSections`, `SegmentedChoice`, `FeatureRow`,
   `SettingsFeatures`, `SettingsProviders`, `SettingsAbout`, `SettingsAppearance`,
@@ -76,7 +77,9 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carg
   tema suelto va en `~/.config/luma/themes/<id>/theme.jsonc`. `parts.list`,
   `geometry.rowJoin`/`rowGap`/`listRadius`/`listPadding`/`previewPadding` y los efectos de `parts.panel`
   (`specular`, `bevel`, `volume`, `sheen`, `sweep`, `stripe`, `glow.opacity`,
-  `borderGradient.colors`/`speed`/`glow`) son parte del contrato JSONC. La galería de Ajustes
+  `borderGradient.colors`/`speed`/`glow`) son parte del contrato JSONC. `typography.family:
+  "pixel"` carga la Silkscreen de `assets/fonts/`; el resto de familias conserva la del shell.
+  La galería de Ajustes
   muestra `glass`, `omarchy`, los trece curados y los temas de usuario; el resto de built-ins
   sigue disponible como `extends`.
 - **Router:** la prioridad de `IntentRouter.classify` es estricta y está testeada (alias de agente →

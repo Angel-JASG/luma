@@ -5,6 +5,7 @@ import qs.Commons
 Column {
   id: pane
 
+  property string fontFamily: Style.font.menuFamily
   property bool active: false
   property string title: ""
   property string subtitle: ""
@@ -29,7 +30,7 @@ Column {
     textFormat: Text.PlainText
     text: pane.title
     color: pane.foreground
-    font.family: Style.font.menuFamily
+    font.family: pane.fontFamily
     font.pixelSize: Style.font.title
   }
 
@@ -38,7 +39,7 @@ Column {
     text: pane.subtitle
     color: pane.muted
     opacity: 1
-    font.family: Style.font.menuFamily
+    font.family: pane.fontFamily
     font.pixelSize: Style.font.caption
   }
 
@@ -47,7 +48,7 @@ Column {
     text: pane.configPath
     color: pane.accent
     opacity: 0.8
-    font.family: Style.font.menuFamily
+    font.family: pane.fontFamily
     font.pixelSize: Style.font.caption
   }
 }

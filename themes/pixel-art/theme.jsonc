@@ -27,10 +27,10 @@
     "danger": "var(danger)"
   },
   "typography": {
-    "family": "mono",
-    "size": 15,
-    "rowSize": 14,
-    "lineHeight": 1.2,
+    "family": "pixel",
+    "size": 14,
+    "rowSize": 13,
+    "lineHeight": 1.5,
     "effect": "outline",
     "effectColor": "#000000"
   },

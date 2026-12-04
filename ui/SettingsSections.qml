@@ -6,6 +6,7 @@ import qs.Commons
 Column {
   id: sidebar
 
+  property string fontFamily: Style.font.menuFamily
   required property var sections
   property int current: 0
   required property var glyphFor
@@ -79,7 +80,7 @@ Column {
         color: item.active ? sidebar.accent : sidebar.foreground
         opacity: item.active ? 1
           : (hover.containsMouse && sidebar.hoverable ? 0.95 : 0.72)
-        font.family: Style.font.menuFamily
+        font.family: sidebar.fontFamily
         font.pixelSize: Style.font.body
       }
 

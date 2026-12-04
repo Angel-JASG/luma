@@ -7,6 +7,7 @@ import qs.Commons
 Item {
   id: root
 
+  property string fontFamily: Style.font.menuFamily
   property string glyph: ""
   property string iconSource: ""
   property string valueIcon: ""
@@ -95,7 +96,7 @@ Item {
     text: (root.valueIcon.length > 0 ? root.valueIcon + "  " : "") + root.value
     color: root.state === "error" ? Commons.Color.urgent : root.accent
     opacity: root.dim ? 0.7 : 1
-    font.family: Style.font.menuFamily
+    font.family: root.fontFamily
     font.pixelSize: Style.font.subtitle
     style: root.textStyle
     styleColor: root.textEffectColor
@@ -113,7 +114,7 @@ Item {
     text: root.title
     color: root.selected ? root.selectedText : root.foreground
     opacity: root.dim ? 0.75 : 0.95
-    font.family: Style.font.menuFamily
+    font.family: root.fontFamily
     font.pixelSize: root.bodySize
     style: root.textStyle
     styleColor: root.textEffectColor
@@ -132,7 +133,7 @@ Item {
     text: root.subtitle
     color: root.mutedColor
     opacity: 1
-    font.family: Style.font.menuFamily
+    font.family: root.fontFamily
     font.pixelSize: root.captionSize
     style: root.textStyle
     styleColor: root.textEffectColor

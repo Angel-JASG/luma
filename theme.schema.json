@@ -126,7 +126,7 @@
         "borderWidth": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 4
+          "maximum": 8
         },
         "inset": {
           "type": "integer",

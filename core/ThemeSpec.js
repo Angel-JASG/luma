@@ -114,7 +114,7 @@ function validate(spec) {
     if (spec.geometry.rowJoin !== undefined
       && ["separate", "joined"].indexOf(spec.geometry.rowJoin) === -1)
       return fail("geometry.rowJoin inválido")
-    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16], previewPadding: [0, 32], rowGap: [0, 12] }
+    var ranges = { radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 8], inset: [0, 16], spacing: [0, 32], fieldRadius: [0, 64], fieldHeight: [24, 120], listRadius: [0, 64], listPadding: [0, 16], previewPadding: [0, 32], rowGap: [0, 12] }
     for (var g in ranges) {
       if (spec.geometry[g] === undefined) continue
       if (!inRange(spec.geometry[g], ranges[g][0], ranges[g][1]))

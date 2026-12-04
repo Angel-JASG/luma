@@ -7,6 +7,7 @@ import qs.Commons
 Row {
   id: row
 
+  property string fontFamily: Style.font.menuFamily
   property string featureId: ""
   property bool checked: false
   property string label: ""
@@ -28,7 +29,7 @@ Row {
     text: row.label
     color: row.foreground
     opacity: 0.92
-    font.family: Style.font.menuFamily
+    font.family: row.fontFamily
     font.pixelSize: Style.font.body
   }
 

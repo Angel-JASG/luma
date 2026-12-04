@@ -38,7 +38,7 @@
     "rowRadius": 8,
     "rowJoin": "separate",
     "rowGap": 2,
-    "borderWidth": 2,
+    "borderWidth": 5,
     "inset": 16,
     "spacing": 8,
     "previewPadding": 12,
@@ -50,14 +50,14 @@
       "background": "rgba(var(panel), 0.97)",
       "border": {
         "color": "rgba(var(gold), 0.90)",
-        "width": 2,
+        "width": 5,
         "inset": 0,
         "style": "hairline"
       },
       "borderGradient": {
         "colors": ["var(hot)", "var(gold)", "var(amber)", "var(ember)"],
-        "speed": 7000,
-        "glow": 1.0
+        "speed": 8000,
+        "glow": 0.28
       },
       "specular": 0.14,
       "bevel": 0.0,

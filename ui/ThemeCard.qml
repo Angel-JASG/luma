@@ -6,6 +6,7 @@ import qs.Commons
 Rectangle {
   id: card
 
+  property string fontFamily: Style.font.menuFamily
   activeFocusOnTab: true
   Keys.onReturnPressed: card.apply()
   Keys.onEnterPressed: card.apply()
@@ -94,7 +95,7 @@ Rectangle {
     textFormat: Text.PlainText
     text: card.themeName
     color: card.foreground
-    font.family: Style.font.menuFamily
+    font.family: card.fontFamily
     font.pixelSize: Style.font.body
   }
 
@@ -105,7 +106,7 @@ Rectangle {
     text: card.current ? card.activeLabel : card.cardId
     color: card.current ? card.accent : card.foreground
     opacity: card.current ? 1 : 0.4
-    font.family: Style.font.menuFamily
+    font.family: card.fontFamily
     font.pixelSize: Style.font.caption
   }
 

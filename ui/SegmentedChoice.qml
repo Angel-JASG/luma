@@ -6,6 +6,7 @@ import qs.Commons
 Row {
   id: choice
 
+  property string fontFamily: Style.font.menuFamily
   property var options: []
   property var current: null
   property var labelFor: function(value) { return String(value) }
@@ -40,7 +41,7 @@ Row {
         text: choice.labelFor(item.value)
         color: item.active ? choice.accent : choice.foreground
         opacity: item.active ? 1 : 0.7
-        font.family: Style.font.menuFamily
+        font.family: choice.fontFamily
         font.pixelSize: Style.font.caption
       }
 

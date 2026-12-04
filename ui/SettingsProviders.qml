@@ -6,6 +6,7 @@ import qs.Commons
 Column {
   id: pane
 
+  property string fontFamily: Style.font.menuFamily
   property bool active: false
   property string browser: ""
   property string agent: ""
@@ -41,12 +42,13 @@ Column {
       text: pane.browserTitle
       color: pane.muted
       opacity: 1
-      font.family: Style.font.menuFamily
+      font.family: pane.fontFamily
       font.pixelSize: Style.font.caption
     }
 
     SegmentedChoice {
       options: pane.browserOptions
+      fontFamily: pane.fontFamily
       current: pane.browser
       itemWidth: Style.space(96)
       itemHeight: Style.space(30)
@@ -68,12 +70,13 @@ Column {
       text: pane.agentTitle
       color: pane.muted
       opacity: 1
-      font.family: Style.font.menuFamily
+      font.family: pane.fontFamily
       font.pixelSize: Style.font.caption
     }
 
     SegmentedChoice {
       options: pane.agentOptions
+      fontFamily: pane.fontFamily
       current: pane.agent
       itemWidth: Style.space(96)
       itemHeight: Style.space(30)

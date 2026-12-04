@@ -7,6 +7,7 @@ import qs.Commons
 Column {
   id: pane
 
+  property string fontFamily: Style.font.menuFamily
   property bool active: false
   property real rowWidth: 0
   property var cards: []
@@ -48,7 +49,7 @@ Column {
     text: pane.galleryLabel
     color: pane.muted
     opacity: 1
-    font.family: Style.font.menuFamily
+    font.family: pane.fontFamily
     font.pixelSize: Style.font.caption
   }
 
@@ -64,6 +65,7 @@ Column {
         required property int index
         readonly property var card: pane.cards[index]
 
+        fontFamily: pane.fontFamily
         cardId: card ? card.id : ""
         themeName: card ? card.name : ""
         current: card ? card.current : false
@@ -100,7 +102,7 @@ Column {
         textFormat: Text.PlainText
         text: pane.duplicateLabel
         color: pane.accent
-        font.family: Style.font.menuFamily
+        font.family: pane.fontFamily
         font.pixelSize: Style.font.caption
       }
       MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pane.duplicateTheme() }
@@ -112,7 +114,7 @@ Column {
       text: pane.deleteHint
       color: pane.muted
       opacity: 0.75
-      font.family: Style.font.menuFamily
+      font.family: pane.fontFamily
       font.pixelSize: Style.font.caption
     }
   }
@@ -122,12 +124,13 @@ Column {
     text: pane.previewLabel
     color: pane.muted
     opacity: 1
-    font.family: Style.font.menuFamily
+    font.family: pane.fontFamily
     font.pixelSize: Style.font.caption
   }
 
   SegmentedChoice {
     options: ["expand", "fixed", "off"]
+    fontFamily: pane.fontFamily
     current: pane.previewMode
     labelFor: function(value) { return value }
     foreground: pane.foreground
@@ -140,12 +143,13 @@ Column {
     text: pane.focusLabel
     color: pane.muted
     opacity: 1
-    font.family: Style.font.menuFamily
+    font.family: pane.fontFamily
     font.pixelSize: Style.font.caption
   }
 
   SegmentedChoice {
     options: [true, false]
+    fontFamily: pane.fontFamily
     current: pane.focusLine
     labelFor: function(value) {
       return value ? pane.onLabel : pane.offLabel

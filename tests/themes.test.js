@@ -69,6 +69,11 @@ test("preset propio hereda la base y aplica overrides", () => {
   eq(Themes.resolve("no-existe", custom).id, "glass")
 })
 
+test("un preset conserva un borde de 5 px", () => {
+  const custom = { grueso: { base: "graphite", name: "Grueso", overrides: { borderWidth: 5 } } }
+  eq(Themes.resolve("grueso", custom).borderWidth, 5)
+})
+
 test("un tema JSONC resuelto gana por id", () => {
   const spec = { id: "glass", radius: 3 }
   eq(Themes.resolve("glass", null, spec), spec)

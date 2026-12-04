@@ -332,7 +332,7 @@ var LIMITS = {
   borderAlpha: [0, 1], specularAlpha: [0, 1], innerBevelAlpha: [0, 1],
   rowAlpha: [0, 1], rowBorderAlpha: [0, 1], volumeAlpha: [0, 1],
   canvasMix: [0, 1], inkMix: [0, 1],
-  radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 4],
+  radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 8],
   entranceMs: [0, 1000], exitMs: [0, 600], glowMs: [0, 60000],
   selectionMs: [0, 600], rowStaggerMs: [0, 200]
 }

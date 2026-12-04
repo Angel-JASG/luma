@@ -171,7 +171,7 @@ PanelWindow {
         color: app.fieldText
         selectionColor: Util.alpha(app.accent, 0.35)
         selectedTextColor: app.fieldText
-        font.family: Style.font.menuFamily
+        font.family: app.menuFontFamily
         font.pixelSize: app.typeHeading
         verticalAlignment: TextInput.AlignVCenter
         keyHandler: keyHandler
@@ -188,7 +188,7 @@ PanelWindow {
         width: input.width - input.leftPadding - input.rightPadding
         clip: true
         text: app.greetingText
-        fontFamily: Style.font.menuFamily
+        fontFamily: app.menuFontFamily
         pixelSize: input.font.pixelSize
         color: app.fieldMuted
         progress: app.greetProgress
@@ -259,6 +259,7 @@ PanelWindow {
         height: app.actionHeight
         visible: height > 0
         selected: !app.listIntent
+        fontFamily: app.menuFontFamily
         glyph: app.previewGlyph()
         iconSource: app.previewIconSource
         valueIcon: app.previewValueIcon()
@@ -325,6 +326,7 @@ PanelWindow {
         height: app.listHeight
         visible: height > 0
         opacity: app.hasQuery ? 1 : 0
+        fontFamily: app.menuFontFamily
         rows: app.rows
         selectedIndex: app.selectedIndex
         rowHeight: app.rowHeight
@@ -442,7 +444,7 @@ PanelWindow {
               textFormat: Text.PlainText
               text: String(app.previewData.title || "")
               color: app.foreground
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.body
               elide: Text.ElideMiddle
               width: parent.width
@@ -453,7 +455,7 @@ PanelWindow {
               text: String(app.previewData.subtitle || "")
               color: app.hasPreviewMuted ? app.previewMuted : app.accent
               opacity: app.hasPreviewMuted ? 1 : 0.7
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
               width: parent.width
@@ -523,7 +525,7 @@ PanelWindow {
             }
             color: app.foreground
             opacity: 0.65
-            font.family: Style.font.menuFamily
+            font.family: app.menuFontFamily
             font.pixelSize: Style.font.caption
             elide: Text.ElideRight
           }
@@ -559,7 +561,7 @@ PanelWindow {
               }
               color: app.foreground
               opacity: 0.22
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.bodySmall
               lineHeight: app.lineHeight
               horizontalAlignment: Text.AlignRight
@@ -574,7 +576,7 @@ PanelWindow {
               text: app.previewData.html ? String(app.previewData.html) : codeView.source
               color: app.foreground
               opacity: 0.9
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.bodySmall
               lineHeight: app.lineHeight
               wrapMode: Text.NoWrap
@@ -614,7 +616,7 @@ PanelWindow {
                 ? String(app.previewData.meta.duration) : ""
               color: "#ffffff"
               opacity: 0.85
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.caption
             }
           }
@@ -674,7 +676,7 @@ PanelWindow {
               }
               color: app.foreground
               opacity: 0.5
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
             }
@@ -686,7 +688,7 @@ PanelWindow {
               text: "♪  " + String(app.previewData.title || "")
               color: app.accent
               opacity: 0.8
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.body
               elide: Text.ElideRight
             }
@@ -697,7 +699,7 @@ PanelWindow {
               text: app.i18n.t("preview.mediaKeys")
               color: app.previewMuted
               opacity: 1
-              font.family: Style.font.menuFamily
+              font.family: app.menuFontFamily
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
             }
@@ -728,7 +730,7 @@ PanelWindow {
                   text: String(modelData.label || "")
                   color: app.previewMuted
                   opacity: 1
-                  font.family: Style.font.menuFamily
+                  font.family: app.menuFontFamily
                   font.pixelSize: Style.font.caption
                   width: Style.space(78)
                 }
@@ -738,7 +740,7 @@ PanelWindow {
                   text: String(modelData.value || "")
                   color: app.foreground
                   opacity: 0.8
-                  font.family: Style.font.menuFamily
+                  font.family: app.menuFontFamily
                   font.pixelSize: Style.font.caption
                   elide: Text.ElideMiddle
                   width: previewBody.width - Style.space(86)

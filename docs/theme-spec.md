@@ -322,8 +322,8 @@ con una línea `nota <id>`.
 - `typography.size` y `typography.rowSize` ajustan campo y filas.
 - `typography.effect` (`outline`, `raised`, `sunken`) y `effectColor` se aplican
   a filas y preview.
-- `typography.family` se valida y se guarda; el renderer conserva la familia de
-  Omarchy para no romper Nerd Font.
+- `typography.family`: `"pixel"` usa la fuente Silkscreen incluida en el plugin;
+  cualquier otro valor conserva la familia de Omarchy para no romper Nerd Font.
 - Guardados para el motor, sin efecto en el renderer QML actual: los shaders,
   `borderFallback`, `glow.radius` y el `inset` de bordes que no sean `panel`.
 
