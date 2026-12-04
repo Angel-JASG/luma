@@ -184,18 +184,35 @@ Item {
     onTriggered: root.gradientGlowAngle = (root.gradientGlowAngle + 6) % 360
   }
 
-  // The wide halo lives *behind* the tint: only its outer half is visible, so
-  // the glow reads as an aura around the card instead of tinting the inside.
+  // Two halos: a wide, very soft one for dispersion and a tighter one that
+  // keeps the colour close to the edge. Both live behind the tint; the window
+  // reserves glowPad so the blur fades out instead of being cut by the surface.
   GradientBorder {
     anchors.fill: parent
-    anchors.margins: -10
+    anchors.margins: -24
     colors: root.borderGradientColors
     angle: root.gradientGlowAngle
     radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 18
-    expand: 10
-    ringOpacity: Math.min(1, root.borderGradientGlow * root.frameAlpha + root.actionAlpha)
-    blur: 0.90
+    ringWidth: Math.max(1, root.borderWidth) + 42
+    expand: 24
+    ringOpacity: Math.min(1, root.borderGradientGlow * root.frameAlpha * 0.30
+      + root.actionAlpha * 0.35)
+    blur: 1.0
+    blurMax: 48
+  }
+
+  GradientBorder {
+    anchors.fill: parent
+    anchors.margins: -14
+    colors: root.borderGradientColors
+    angle: root.gradientGlowAngle
+    radius: root.radius
+    ringWidth: Math.max(1, root.borderWidth) + 28
+    expand: 14
+    ringOpacity: Math.min(1, root.borderGradientGlow * root.frameAlpha * 0.60
+      + root.actionAlpha * 0.65)
+    blur: 1.0
+    blurMax: 32
   }
 
   Rectangle {

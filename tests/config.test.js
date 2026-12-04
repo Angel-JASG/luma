@@ -24,6 +24,12 @@ test("valores inválidos se ignoran", () => {
   eq(Config.merge('{"features":{"web":"no"}}').features.web, true)
 })
 
+test("displayName se recorta y tiene tope", () => {
+  eq(Config.merge('{"displayName":"  Angel Flores  "}').displayName, "Angel Flores")
+  eq(Config.merge('{"displayName":5}').displayName, "")
+  eq(Config.merge(JSON.stringify({ displayName: "x".repeat(80) })).displayName.length, 40)
+})
+
 test("enabled respeta los interruptores", () => {
   const c = Config.merge('{"features":{"previews":false}}')
   eq(Config.enabled(c, "previews"), false)

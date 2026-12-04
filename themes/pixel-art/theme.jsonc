@@ -109,8 +109,14 @@
     "selection": 0,
     "stagger": 0,
     "actions": {
+      "open":    { "effect": "flash", "duration": 140, "intensity": 0.12, "color": "var(yellow)" },
+      "type":    { "effect": "glow",  "duration": 90,  "intensity": 0.10, "color": "var(cyan)" },
+      "select":  { "effect": "pulse", "duration": 80,  "intensity": 0.10, "color": "var(yellow)" },
       "resolve": { "effect": "pulse", "duration": 100, "intensity": 0.18, "color": "var(magenta)" },
-      "execute": { "effect": "flash", "duration": 120, "intensity": 0.14, "color": "var(cyan)" }
+      "execute": { "effect": "flash", "duration": 120, "intensity": 0.14, "color": "var(cyan)" },
+      "copy":    { "effect": "flash", "duration": 110, "intensity": 0.12, "color": "var(green)" },
+      "error":   { "effect": "shake", "duration": 220, "intensity": 0.34 },
+      "close":   { "effect": "flash", "duration": 100, "intensity": 0.08, "color": "var(magenta)" }
     }
   },
   "transitions": {

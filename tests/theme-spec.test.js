@@ -228,7 +228,7 @@ test("aurora-edge resuelve el borde degradado", () => {
   eq(t.borderGradientColors.length, 4)
   eq(t.borderGradientColors[0], "#2ee6ff")
   eq(t.borderGradientSpeed, 6000)
-  eq(t.borderGradientGlow, 0.28)
+  eq(t.borderGradientGlow, 0.16)
   eq(t.borderStyle, "hairline")
   eq(t.borderWidth, 5)
   eq(t.radius, 20)
@@ -238,7 +238,7 @@ test("aurum resuelve el oro fundido", () => {
   const t = resolve("aurum").theme
   eq(t.borderGradientColors.length, 4)
   eq(t.borderGradientSpeed, 8000)
-  eq(t.borderGradientGlow, 0.28)
+  eq(t.borderGradientGlow, 0.16)
   eq(t.borderStyle, "hairline")
 })
 
@@ -300,6 +300,16 @@ test("resuelve acciones animadas con color", () => {
   eq(t.actions.type.duration, 90)
   eq(t.actions.type.color, "#2ee6ff")
   eq(t.actions.resolve.effect, "glow")
+})
+
+test("pixel-art define acciones para todos los eventos", () => {
+  const t = resolve("pixel-art").theme
+  for (const event of ["open", "type", "select", "resolve", "execute", "copy", "error", "close"])
+    eq(typeof t.actions[event].effect, "string", event)
+  eq(t.actions.type.effect, "glow")
+  eq(t.actions.select.effect, "pulse")
+  eq(t.actions.error.effect, "shake")
+  eq(t.actions.copy.effect, "flash")
 })
 
 test("un tema sin acciones deja el mapa vacío", () => {

@@ -2,6 +2,7 @@
   "theme": "glass",
   "preview": "expand",
   "animations": true,
+  "displayName": "Angel Flores",
   "features": {
     "files": true,
     "previews": true,

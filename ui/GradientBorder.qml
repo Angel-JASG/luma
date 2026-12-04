@@ -6,8 +6,8 @@ import QtQuick.Effects
 
 // Anillo de borde con degradado cónico. Se pinta con relleno par-impar para
 // que el centro quede transparente y la tarjeta se vea a través; el `angle`
-// lo anima GlassSurface. Varias instancias concéntricas, con más ancho y menos
-// opacidad, hacen la aureola sin depender de un efecto de blur.
+// lo anima GlassSurface. GlassSurface usa dos instancias concéntricas, con más
+// ancho, más blur y menos opacidad, para dispersar la aureola.
 Item {
   id: root
 
@@ -20,6 +20,7 @@ Item {
   // 0 = nitido; 0..1 = radio del blur de GPU. El halo ancho lo usa para
   // fundir sus dos cantos con la tarjeta en vez de dejar escalones.
   property real blur: 0
+  property int blurMax: 24
 
   readonly property int colorCount: colors ? colors.length : 0
   readonly property bool active: colorCount >= 2
@@ -31,7 +32,7 @@ Item {
   layer.effect: MultiEffect {
     blurEnabled: true
     blur: root.blur
-    blurMax: 24
+    blurMax: root.blurMax
     autoPaddingEnabled: true
     shadowEnabled: false
   }

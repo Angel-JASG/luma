@@ -152,7 +152,8 @@ Item {
     // `hacker` en lugar de caer a glass en silencio.
     if (id === "terminal"
       && !root.ownValue(root.availableThemeMap, "terminal")
-      && !root.ownValue(root.themeFilePaths, "terminal")) return "hacker"
+      && !root.ownValue(root.themeFilePaths, "terminal")
+      && !root.ownValue(root.config.themes, "terminal")) return "hacker"
     return id
   }
   readonly property bool validThemeId: /^[a-z0-9][a-z0-9._-]*$/.test(root.requestedTheme)
@@ -209,7 +210,11 @@ Item {
   readonly property bool previewAllowed: root.config.preview !== "off"
   readonly property bool focusLine: root.config.focusLine !== false
 
-  readonly property string userName: Greeting.displayName(Quickshell.env("USER"))
+  readonly property string userName: {
+    var custom = String(root.config.displayName || "").trim()
+    if (custom.length > 0) return Greeting.displayName(custom)
+    return Greeting.displayName(Quickshell.env("USER"))
+  }
   readonly property bool hasQuery: root.query.length > 0
   readonly property var appLibrary: root.shell ? root.shell.appLibrary : null
   readonly property bool libraryReady: !!root.appLibrary
@@ -1386,6 +1391,10 @@ Item {
     root.setSetting("animations", value)
   }
 
+  function setDisplayName(value) {
+    root.setSetting("displayName", String(value || "").trim().slice(0, 40))
+  }
+
   function setBrowser(value) {
     root.setSetting("browser", value)
   }
@@ -1762,6 +1771,14 @@ Item {
     id: closeTimer
     interval: Style.duration(130)
     onTriggered: root.finishClose()
+  }
+
+  // El saludo cambia si el launcher sigue abierto al pasar de hora.
+  Timer {
+    interval: 60000
+    repeat: true
+    running: root.opened
+    onTriggered: root.currentHour = new Date().getHours()
   }
 
   Timer {
@@ -2216,6 +2233,16 @@ Item {
       root.themeErrors = parsed && Array.isArray(parsed.errors) ? parsed.errors : []
       if (root.themeErrors.length > 0)
         console.warn("Luma temas", JSON.stringify(root.themeErrors))
+
+      // Persist the terminal -> hacker migration once, but never override a
+      // user's own theme or a custom preset with that id.
+      var hasTerminal = false
+      for (var ti = 0; ti < root.availableThemes.length; ti++) {
+        if (root.availableThemes[ti] && root.availableThemes[ti].id === "terminal") hasTerminal = true
+      }
+      if (root.config.theme === "terminal" && !hasTerminal
+        && !root.ownValue(root.config.themes, "terminal"))
+        root.setSetting("theme", "hacker")
     }
   }
 
@@ -2352,13 +2379,6 @@ Item {
     interval: Style.duration(260)
     repeat: false
     onTriggered: root.revealBurst = false
-  }
-
-  Timer {
-    interval: 60000
-    repeat: true
-    running: root.opened
-    onTriggered: root.currentHour = new Date().getHours()
   }
 
   FileView {

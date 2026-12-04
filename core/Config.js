@@ -14,6 +14,7 @@ var DEFAULTS = {
   focusLine: true,
   agent: "default",
   browser: "",
+  displayName: "",
   themes: {},
   quicklinks: {},
   features: { files: true, previews: true, calc: true, currency: true, web: true, agents: true,
@@ -28,6 +29,7 @@ function defaults() {
     focusLine: DEFAULTS.focusLine,
     agent: DEFAULTS.agent,
     browser: DEFAULTS.browser,
+    displayName: DEFAULTS.displayName,
     themes: {},
     quicklinks: {},
     features: {}
@@ -62,6 +64,8 @@ function merge(raw) {
   if (typeof parsed.focusLine === "boolean") config.focusLine = parsed.focusLine
   if (typeof parsed.agent === "string") config.agent = parsed.agent
   if (typeof parsed.browser === "string") config.browser = parsed.browser
+  if (typeof parsed.displayName === "string")
+    config.displayName = parsed.displayName.trim().slice(0, 40)
   if (parsed.quicklinks && typeof parsed.quicklinks === "object") {
     for (var alias in parsed.quicklinks) {
       var target = parsed.quicklinks[alias]

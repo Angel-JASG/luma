@@ -84,5 +84,7 @@
   "settings.auto": "auto",
   "intent.screenshot": "Screenshot",
   "intent.screenshotHint": "Enter takes it and copies it",
-  "intent.rateUnavailable": "No rate for %1"
+  "intent.rateUnavailable": "No rate for %1",
+  "settings.displayName": "Your name",
+  "settings.displayNameHint": "Appears in the greeting. Empty uses your system user name."
 }

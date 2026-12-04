@@ -57,7 +57,7 @@
       "borderGradient": {
         "colors": ["var(hot)", "var(gold)", "var(amber)", "var(ember)"],
         "speed": 8000,
-        "glow": 0.28
+        "glow": 0.16
       },
       "specular": 0.14,
       "bevel": 0.0,

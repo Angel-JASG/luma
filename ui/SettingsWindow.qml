@@ -321,10 +321,14 @@ PanelWindow {
         title: "Luma 0.1.1"
         subtitle: "MIT · Angel-JASG · plugin de Omarchy"
         configPath: "~/.config/luma/config.json"
+        displayName: String(app.config.displayName || "")
+        displayNameLabel: app.i18n.t("settings.displayName")
+        displayNameHint: app.i18n.t("settings.displayNameHint")
         foreground: app.foreground
         accent: app.accent
         muted: app.settingsMuted
         sectionDuration: app.motion(140)
+        onChooseName: function(value) { app.setDisplayName(value) }
       }
     }
   }

@@ -84,5 +84,7 @@
   "settings.auto": "auto",
   "intent.screenshot": "Captura de pantalla",
   "intent.screenshotHint": "Enter la toma y la copia",
-  "intent.rateUnavailable": "Sin tasa para %1"
+  "intent.rateUnavailable": "Sin tasa para %1",
+  "settings.displayName": "Tu nombre",
+  "settings.displayNameHint": "Aparece en el saludo. Vacío usa el usuario del sistema."
 }

@@ -15,7 +15,7 @@ semántico.
 - Preview de audio con duración y dimensiones cuando `ffprobe` puede leerlas.
 - GIF y WebP animados con `AnimatedImage` cuando las animaciones están activas.
 - `parts.panel.borderGradient`: borde degradado cónico animado con `colors`,
-  `speed` y `glow`; un halo difuminado hacen la aureola sin depender de blur.
+  `speed` y `glow`; dos halos difuminados hacen la aureola.
 - Temas `aurora-edge` y `aurum` con el filo en movimiento.
 - Divisas de varios términos (`10 USD + 20 EUR + 10 ARS to MXN`), con desglose por término,
   total, fuente y fecha. `ARG` se normaliza a `ARS`.
@@ -47,12 +47,21 @@ semántico.
 - `Aurora Edge` y `Aurum` suben el borde a 5 px y bajan el halo para que el degradado y su giro
   se lean mejor.
 - `terminal` se reemplaza por `hacker`: mismo fósforo, más fondo matrix y acciones de teclado.
-  Los temas curados siguen siendo trece.
+  Los temas curados siguen siendo trece. Si no hay una copia de usuario con id `terminal`, el
+  config se migra a `hacker`; una copia propia de `terminal` sigue ganando.
+- El saludo toma `USER` (`angel-flores` -> `Angel Flores`) o `displayName`, y cambia de
+  mañana/tarde/noche según la hora y el idioma de Omarchy.
+- `PixelArt` responde a todas las acciones: abrir, teclear, seleccionar, resolver, ejecutar,
+  copiar, error y cerrar.
 
 ### Corregido
 
 - La aureola de los temas con degradado ya no se recorta contra la ventana: Ajustes y el launcher reservan margen y el halo va detrás del tinte.
 - Las filas de tema ya no llevan una acción shell muerta; el cambio de tema sigue yendo por argv.
+- Liquid Prism ya no reserva el margen del halo cuando no tiene borde degradado: desaparece
+  la línea clara que quedaba sobre la tarjeta.
+- Aurora Edge y Aurum usan dos halos concéntricos con más blur y menos opacidad: el brillo se
+  dispersa en vez de cortarse contra la ventana.
 - `scripts/check.sh` usa el `qmllint` de Qt6 aunque haya uno de Qt5 en el PATH.
 - `scripts/check.sh` revisa también el diff preparado.
 

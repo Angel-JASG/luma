@@ -57,7 +57,7 @@
       "borderGradient": {
         "colors": ["var(cyan)", "var(blue)", "var(violet)", "var(pink)"],
         "speed": 6000,
-        "glow": 0.28
+        "glow": 0.16
       },
       "specular": 0.16,
       "bevel": 0.0,

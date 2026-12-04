@@ -49,7 +49,7 @@
     "panel": {
       "background": "rgba(var(deep), 0.58)",
       "border": {
-        "color": "rgba(var(ice), 0.30)",
+        "color": "rgba(var(ice), 0.22)",
         "width": 1,
         "inset": 1,
         "style": "hairline",
@@ -59,7 +59,7 @@
           "opacity": 0.20
         }
       },
-      "specular": 0.18,
+      "specular": 0.06,
       "bevel": 0.52,
       "volume": 0.30,
       "sheen": true,

@@ -147,6 +147,7 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   "theme": "glass",
   "preview": "expand",
   "animations": true,
+  "displayName": "Angel Flores",
   "features": { "files": true, "previews": true, "calc": true, "currency": true,
                 "web": true, "agents": true, "system": true }
 }
@@ -185,6 +186,9 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   de Omarchy. Un tema puede declarar `animations.actions` (`pulse`, `glow`, `flash`, `shake`)
   para teclear, resolver, ejecutar, copiar o fallar, y un `background` opcional con imagen o
   efecto `matrix`/`scanlines`.
+- **displayName**: nombre que aparece en el saludo. Vacío usa `USER` y lo convierte de
+  `angel-flores` a `Angel Flores`; se edita en Ajustes › Acerca de. El saludo cambia solo
+  entre mañana, tarde y noche según la hora y el idioma de Omarchy.
 - **features**: desactiva un proveedor entero (no se clasifica, no aparece).
 
 El `theme` también puede vivir en la entrada del plugin dentro de `shell.json`; el archivo de

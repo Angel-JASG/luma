@@ -109,6 +109,13 @@ test("título según intención", () => {
   eq(P.previewTitle({ kind: "currency", amount: 10, from: "MXN" }, ctx), "10 MXN")
   eq(P.previewTitle({
     kind: "currency",
+    terms: [{ amount: 5, code: "USD", sign: -1 }],
+    amount: 5,
+    from: "USD",
+    to: "MXN"
+  }, ctx), "- 5 USD")
+  eq(P.previewTitle({
+    kind: "currency",
     terms: [
       { amount: 10, code: "USD", sign: 1 },
       { amount: 20, code: "EUR", sign: 1 },

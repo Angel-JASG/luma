@@ -39,8 +39,12 @@ PanelWindow {
   readonly property int slidePad: (String(app.theme.entranceStyle || "").indexOf("slide-") === 0
     || String(app.theme.exitStyle || "").indexOf("slide-") === 0) ? Style.space(40) : 0
   // Extra transparent margin so the blurred gradient halo fades out before the
-  // layer-shell surface ends instead of being cut by it.
-  readonly property int glowPad: Style.space(18)
+  // layer-shell surface ends instead of being cut by it. A theme without a
+  // gradient border must not reserve it: otherwise the desktop behind shows as
+  // a stray line in the empty strip above the card.
+  readonly property bool hasGradientHalo: !!(app.theme.borderGradientColors
+    && app.theme.borderGradientColors.length >= 2)
+  readonly property int glowPad: hasGradientHalo ? Style.space(40) : 0
   implicitWidth: Math.round(app.cardWidth + (app.windowPad + glowPad) * 2 + slidePad * 2)
   implicitHeight: Math.round(app.cardHeight + (app.windowPad + glowPad) * 2)
   screen: app.targetScreen
