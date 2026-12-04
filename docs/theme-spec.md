@@ -271,6 +271,7 @@ con una línea `nota <id>`.
 |---|---|
 | `aurora` | Grafito, menta y violeta; glow tenue, filas sueltas y borde que respira. |
 | `aurora-edge` | Casi negro y cian; borde degradado cónico que gira con aureola. |
+| `aurum` | Laca cálida y oro fundido; el mismo borde cónico, en ámbar y brasa. |
 | `blueprint` | Azul marino, campo crema cuadrado, lista unida, borde discontinuo y entrada `pop`. |
 | `liquid-prism` | Vidrio azul noche con cian; specular, bisel y filo animado. |
 | `minimal` | Blanco neutro y tinta negra; campo sin caja, lista fundida y sin glow. |

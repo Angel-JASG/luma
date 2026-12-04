@@ -194,6 +194,14 @@ test("aurora-edge resuelve el borde degradado", () => {
   eq(t.radius, 20)
 })
 
+test("aurum resuelve el oro fundido", () => {
+  const t = resolve("aurum").theme
+  eq(t.borderGradientColors.length, 4)
+  eq(t.borderGradientSpeed, 7000)
+  eq(t.borderGradientGlow, 1.0)
+  eq(t.borderStyle, "hairline")
+})
+
 test("borderGradient valida colores y rangos", () => {
   const few = example("aurora-edge")
   few.parts.panel.borderGradient.colors = ["#ffffff"]

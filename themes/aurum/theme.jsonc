@@ -1,0 +1,111 @@
+{
+  // Aurum: laca negra cálida con un filo de oro fundido. El degradado cónico
+  // gira despacio y los dos halos hacen la aureola; no hay humo ni chispas
+  // porque el renderer actual no ejecuta shaders.
+  "apiVersion": 1,
+  "id": "aurum",
+  "name": "Aurum",
+  "extends": "graphite",
+  "vars": {
+    "bg": "#0a0806",
+    "panel": "#0d0a08",
+    "deep": "#050403",
+    "ink": "#f6efe4",
+    "muted": "#b3a18a",
+    "gold": "#ffc247",
+    "hot": "#ffe6a6",
+    "amber": "#ff8a1f",
+    "ember": "#ff4d1a",
+    "danger": "#ff6b5e"
+  },
+  "palette": {
+    "canvas": "var(bg)",
+    "ink": "var(ink)",
+    "accent": "var(gold)",
+    "muted": "var(muted)",
+    "selection": "rgba(var(gold), 0.18)",
+    "danger": "var(danger)"
+  },
+  "typography": {
+    "family": "mono",
+    "size": 15,
+    "rowSize": 14,
+    "lineHeight": 1.32,
+    "effect": "none"
+  },
+  "geometry": {
+    "radius": 18,
+    "rowRadius": 8,
+    "rowJoin": "separate",
+    "rowGap": 2,
+    "borderWidth": 2,
+    "inset": 16,
+    "spacing": 8,
+    "fieldRadius": 14,
+    "fieldHeight": 56
+  },
+  "parts": {
+    "panel": {
+      "background": "rgba(var(panel), 0.97)",
+      "border": {
+        "color": "rgba(var(gold), 0.90)",
+        "width": 2,
+        "inset": 0,
+        "style": "hairline"
+      },
+      "borderGradient": {
+        "colors": ["var(hot)", "var(gold)", "var(amber)", "var(ember)"],
+        "speed": 7000,
+        "glow": 1.0
+      },
+      "specular": 0.14,
+      "bevel": 0.0,
+      "volume": 0.30,
+      "sheen": true,
+      "sweep": 0.10,
+      "text": "var(ink)",
+      "muted": "var(muted)"
+    },
+    "field": {
+      "background": "rgba(#000000, 0)",
+      "border": { "color": "rgba(#000000, 0)", "width": 0 },
+      "text": "var(ink)",
+      "muted": "rgba(var(muted), 0.90)"
+    },
+    "row": {
+      "background": "rgba(var(ink), 0.03)",
+      "text": "var(ink)",
+      "muted": "rgba(var(muted), 0.96)",
+      "border": { "color": "rgba(var(gold), 0.08)", "width": 1 }
+    },
+    "row.selected": {
+      "background": "rgba(var(gold), 0.16)",
+      "text": "#fff8ea",
+      "muted": "rgba(var(ink), 0.82)",
+      "border": { "color": "rgba(var(gold), 0.65)", "width": 1 }
+    },
+    "preview": {
+      "background": "rgba(#0a0806, 0.96)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": { "color": "rgba(var(amber), 0.45)", "width": 1 }
+    },
+    "settings": {
+      "background": "rgba(#070605, 0.985)",
+      "text": "var(ink)",
+      "muted": "var(muted)",
+      "border": { "color": "rgba(var(gold), 0.28)", "width": 2 }
+    }
+  },
+  "animations": {
+    "entrance": "fade",
+    "exit": "fade",
+    "duration": 180,
+    "selection": 140,
+    "stagger": 14
+  },
+  "transitions": {
+    "surface": 180,
+    "row": 140
+  }
+}

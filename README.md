@@ -162,8 +162,8 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   `entranceStyle`/`exitStyle` (fade, rise, scale, fall, shrink, none) con sus duraciones,
   deslizamiento de la selección y escalonado de filas. Se elige en Ajustes › Apariencia.
 
-  El repo incluye once temas con identidad propia: `minimal`, `paper`, `blueprint`,
-  `terminal`, `aurora`, `aurora-edge`, `liquid-prism`, `neon`, `nocturne`,
+  El repo incluye doce temas con identidad propia: `minimal`, `paper`, `blueprint`,
+  `terminal`, `aurora`, `aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`,
   `startwave-xp` y `omarchy-ember`. La galería muestra `glass`, `omarchy` y los temas
   de usuario; los demás
   built-ins quedan como base de `extends` para no perderlos.
