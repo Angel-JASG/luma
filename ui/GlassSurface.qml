@@ -303,28 +303,19 @@ Item {
     }
   }
 
-  // Multi-colour border: two concentric halos plus the sharp ring. The
-  // negative margin splits each halo's width between the inside and the
-  // outside of the card, so the light bleeds over the edge like the reference.
+  // Multi-colour border: one wide, blurred halo plus the sharp ring. The
+  // negative margin lets the halo bleed a few pixels outside the card; the
+  // blur melts both edges instead of leaving the old concentric steps.
   GradientBorder {
     anchors.fill: parent
-    anchors.margins: -12
+    anchors.margins: -6
     colors: root.borderGradientColors
     angle: root.gradientGlowAngle
     radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 22
-    expand: 12
-    ringOpacity: 0.14 * root.borderGradientGlow * root.frameAlpha
-  }
-  GradientBorder {
-    anchors.fill: parent
-    anchors.margins: -7
-    colors: root.borderGradientColors
-    angle: root.gradientGlowAngle
-    radius: root.radius
-    ringWidth: Math.max(1, root.borderWidth) + 12
-    expand: 7
-    ringOpacity: 0.30 * root.borderGradientGlow * root.frameAlpha
+    ringWidth: Math.max(1, root.borderWidth) + 20
+    expand: 6
+    ringOpacity: 0.55 * root.borderGradientGlow * root.frameAlpha
+    blur: 0.85
   }
   GradientBorder {
     anchors.fill: parent

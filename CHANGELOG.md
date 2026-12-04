@@ -8,7 +8,7 @@ semántico.
 ### Añadido
 
 - `parts.panel.borderGradient`: borde degradado cónico animado con `colors`,
-  `speed` y `glow`; dos halos concéntricos hacen la aureola sin depender de blur.
+  `speed` y `glow`; un halo difuminado hacen la aureola sin depender de blur.
 - Tema `aurora-edge`: casi negro, cian, azul, violeta y rosa, con el filo en movimiento.
 - Tema `aurum`: laca cálida y oro fundido, con el borde en ámbar y brasa.
 

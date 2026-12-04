@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 
 // Anillo de borde con degradado cónico. Se pinta con relleno par-impar para
 // que el centro quede transparente y la tarjeta se vea a través; el `angle`
@@ -14,6 +15,9 @@ Item {
   property real ringWidth: 2
   property real expand: 0
   property real ringOpacity: 1
+  // 0 = nitido; 0..1 = radio del blur de GPU. El halo ancho lo usa para
+  // fundir sus dos cantos con la tarjeta en vez de dejar escalones.
+  property real blur: 0
 
   readonly property int colorCount: colors ? colors.length : 0
   readonly property bool active: colorCount >= 2
@@ -21,6 +25,14 @@ Item {
 
   visible: active && ringOpacity > 0
   opacity: visible ? ringOpacity : 0
+  layer.enabled: visible && blur > 0
+  layer.effect: MultiEffect {
+    blurEnabled: true
+    blur: root.blur
+    blurMax: 24
+    autoPaddingEnabled: true
+    shadowEnabled: false
+  }
 
   function colorAt(index) {
     if (!active) return "transparent"
