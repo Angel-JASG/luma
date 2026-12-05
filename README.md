@@ -4,19 +4,19 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><strong>Un lanzador para Omarchy.</strong><br>
-Abres una caja, escribes y Enter hace lo que pediste.</p>
+<p align="center"><strong>Lanzador de comandos para Omarchy.</strong><br>
+Se abre con un atajo. Escribes y Luma muestra lo que hará Enter.</p>
 
 <p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.1</p>
 
-Luma se abre en el centro de la pantalla con un atajo. No hay dashboard ni menús que recorrer:
-una sola caja de texto y una preview de lo que va a ocurrir antes de confirmar. Busca apps y
-archivos, calcula, convierte divisas y unidades, da la hora, busca en la web, lanza agentes y
-abre tus ajustes.
+Luma se abre en el centro de la pantalla con un atajo. La ventana es una caja de texto:
+escribes y aparece una vista previa de lo que hará Enter. Sirve para abrir aplicaciones y
+archivos, calcular, convertir divisas y unidades, ver la hora, buscar en la web, lanzar agentes
+y abrir los ajustes.
 
 ## Instalar
 
-Elige la forja que prefieras:
+Usa una de estas dos URLs:
 
 ```bash
 # canónico
@@ -48,9 +48,9 @@ luma rollback         # vuelve al estado anterior y guarda el estado para audita
 luma uninstall        # lo mismo y borra el estado
 ```
 
-`update` congela el commit que revisaste, comprueba que es el que se aplica y no toca tu
-config ni tu atajo. `uninstall` y `rollback` restauran los archivos desde backups con hash,
-incluidos los cambios que hiciste después de instalar.
+`update` te muestra los commits nuevos y espera a que confirmes. Después comprueba que se aplicó
+lo que viste. No toca tu config ni tu atajo. `uninstall` y `rollback` restauran los archivos
+desde backups con hash, incluidos los cambios que hiciste después de instalar.
 
 El desarrollo vive en [git.alpyr.net](https://git.alpyr.net/Angel-JASG/luma); GitHub es un
 [espejo](https://github.com/Angel-JASG/luma). El id del plugin (`angel-jasg.luma`) y tu
@@ -75,7 +75,7 @@ configuración son los mismos en ambos.
 | tu keyword de `commands.jsonc` | Ejecuta ese argv, sin shell |
 | texto cualquiera | Pregunta a las extensiones instaladas, si las hay |
 
-En los archivos, Enter abre y Shift+Enter copia la ruta. La preview es de solo lectura:
+En los archivos, Enter abre y Shift+Enter copia la ruta. La vista previa es de solo lectura:
 imágenes con dimensiones, código con números de línea, PDF con páginas, vídeo con miniatura,
 audio con metadatos. Nunca ejecuta el archivo y corta el texto a 64 KB.
 
@@ -86,10 +86,10 @@ La comparación completa está en [`docs/parity.md`](docs/parity.md).
 ## Temas
 
 La imagen de arriba muestra la misma interfaz con cuatro temas: Hacker, Aurora Edge, Aurum y
-Pixel Art. Vienen con el plugin y aparecen solos en Ajustes › Apariencia, junto a `glass` y
-`omarchy`. En total hay trece temas curados: `minimal`, `paper`, `blueprint`, `hacker`,
-`aurora`, `aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`, `pixel-art`,
-`startwave-xp` y `omarchy-ember`.
+Pixel Art. Vienen con el plugin y están en Ajustes › Apariencia, junto a `glass` y `omarchy`.
+En total hay trece temas curados: `minimal`, `paper`, `blueprint`, `hacker`, `aurora`,
+`aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`, `pixel-art`, `startwave-xp` y
+`omarchy-ember`.
 
 Puedes crear los tuyos en `~/.config/luma/themes/<id>/theme.jsonc`. El formato está en
 [`docs/theme-spec.md`](docs/theme-spec.md), un ejemplo y un prompt en
@@ -100,9 +100,9 @@ luma theme validate --all
 luma theme import ~/ruta/al/tema
 ```
 
-Escribes `tema` en el launcher para cambiar el tema global de Omarchy; la tarjeta Omarchy lo
-sigue. Los temas del plugin se leen de `themes/index.json`, así que la galería funciona sin
-Node. Los tuyos sí lo necesitan para aparecer.
+Escribe `tema` para cambiar el tema global de Omarchy. La tarjeta Omarchy usa ese mismo tema.
+Los temas del plugin se leen de `themes/index.json`, así que la galería funciona sin Node.
+Los temas que crees tú sí lo necesitan para aparecer.
 
 ## Ajustes
 
@@ -118,28 +118,28 @@ Todo es opcional y se guarda al instante en `~/.config/luma/config.json`:
 }
 ```
 
-- **theme**: el material de la tarjeta. Cada tema define sus propios colores, bordes, radio y
+- **theme**: el aspecto de la tarjeta. Cada tema define sus colores, bordes, radio y
   animaciones de entrada y salida.
 - **preview**: `expand` ensancha la tarjeta al abrir un archivo, `fixed` la deja igual y `off`
-  desactiva las previews.
+  desactiva las vistas previas.
 - **animations**: `false` apaga las transiciones de Luma sin tocar las de Omarchy.
 - **displayName**: el nombre del saludo. Si está vacío, usa tu usuario.
-- **features**: apaga un proveedor entero si no quieres que se clasifique ni aparezca.
+- **features**: si pones una opción en `false`, ese proveedor no se clasifica ni aparece.
 - **idioma**: sigue el de Omarchy, con catálogos propios en `i18n/` (`en`, `es`, `es-MX`).
 
-También puedes escribir `ajustes` en el launcher y abrir la ventana de Ajustes: temas, preview,
-foco y funciones, sin dejar el lanzador detrás.
+Escribe `ajustes` para abrir la ventana de Ajustes: temas, vista previa, foco y funciones.
 
 ## Seguridad y extensiones
 
-Las extensiones corren en otro proceso Node, dentro de `bwrap` sin red y sin PID del sistema.
-Solo reciben los permisos que declaran (`files` o `process`). Los comandos propios son datos:
-argv separado, sin `sh -c`, sin `eval` y sin red. El permiso `process` puede ejecutar comandos
-y leer tu `$HOME`, así que solo dáselo a extensiones en las que confíes. Los detalles están en
+Las extensiones corren en otro proceso Node, dentro de `bwrap` sin red. Solo reciben los
+permisos que declaran (`files` o `process`). Los comandos que añadas tú son datos: se pasan
+como argv, sin shell. El permiso `process` puede ejecutar comandos y leer tu `$HOME`, así que
+concédelo solo a extensiones tuyas o que hayas revisado. Los detalles están en
 [`docs/extensions.md`](docs/extensions.md).
 
-El blur lo hace Hyprland: Luma solo dibuja sobre la tarjeta, no desenfoca el escritorio entero.
-`luma setup-blur` añade una regla reversible; sin blur la tarjeta se ve igual de bien.
+El desenfoque lo hace Hyprland. Luma solo cubre el área de la tarjeta, no desenfoca todo el
+escritorio. `luma setup-blur` añade una regla reversible; sin blur la tarjeta sigue siendo
+legible.
 
 ## Comandos
 
@@ -151,11 +151,12 @@ luma setup-keybind        # ALT + SPACE, por si usas dictación en Omarchy
 luma setup-blur / remove-blur
 ```
 
-`bin/luma` no compila nada: habla con `omarchy-shell` y edita solo bloques marcados.
+`bin/luma` no compila nada: habla con `omarchy-shell` y solo edita bloques marcados en tus
+archivos.
 
 ## Verificación
 
-No hay CI. Todo se comprueba en la máquina que tiene el plugin:
+No hay CI. Las pruebas se corren en la máquina donde está el plugin:
 
 ```bash
 ./scripts/check.sh                # suite, qmllint, JSON, bash y manifiesto
@@ -164,7 +165,7 @@ omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma
 ```
 
-Para desarrollar desde el repo sin clonar dos veces:
+Si desarrollas desde el repo, puedes enlazarlo sin clonar dos veces:
 
 ```bash
 ln -sfn "$PWD" ~/.config/omarchy/plugins/angel-jasg.luma
@@ -179,7 +180,7 @@ omarchy restart shell
 - [`docs/theme-spec.md`](docs/theme-spec.md) y [`docs/theme-guide.md`](docs/theme-guide.md): temas.
 - [`docs/extensions.md`](docs/extensions.md): extensiones y comandos propios.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) y [`SECURITY.md`](SECURITY.md): cómo contribuir y cómo
-  reportar vulnerabilidades (mejor ahí que en un issue público).
+  avisar de vulnerabilidades (mejor ahí que en un issue público).
 - [`CHANGELOG.md`](CHANGELOG.md) y [`docs/release.md`](docs/release.md): versiones y publicación.
 
 MIT © Angel-JASG
