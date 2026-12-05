@@ -96,7 +96,8 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carg
 - **Idioma:** README, docs y descripciones de tests en español; los comentarios del código están
   mezclados (inglés en `core/`, español en partes del QML), así que sigue el archivo que edites.
   Las claves nuevas de UI van en `i18n/en.json` (fallback) y, si se traducen, también en
-  `es.json`/`es-MX.json`.
+  `es.json`/`es-MX.json`. Luma sigue el idioma de Omarchy; un catálogo ausente cae a inglés.
+  No usa `Commons.Translations` porque necesita el locale del sistema como respaldo.
 - **Recarga:** con el plugin enlazado por symlink, los cambios de QML no se recargan solos:
   `omarchy restart shell`. El namespace de blur cubre `luma` y `luma-settings`.
 - **Instalación:** `luma install` copia CLI, `luma-toggle` y shims a `~/.local/bin`, escribe un

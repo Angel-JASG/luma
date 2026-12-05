@@ -104,6 +104,24 @@ luma uninstall   # restaura lo mismo y retira el estado
 instalación. Los cambios hechos después se archivan en
 `$XDG_STATE_HOME/luma/install/removed` antes de restaurar.
 
+## Contrato del plugin
+
+Luma cumple el manifiesto y las reglas del shell de Omarchy:
+
+- `manifest.json` con `schemaVersion: 1`, `kinds: ["menu", "overlay"]` y un
+  `entryPoints.menu`/`entryPoints.overlay` relativo que existe (`Luma.qml`).
+- `keepLoaded: false`: el overlay se instancia al abrir, no queda corriendo oculto.
+- Sin symlinks dentro de la carpeta del plugin; los assets y temas se leen con rutas
+  confinadas.
+- Texto de archivos, red, IPC y configuración con `Text.PlainText`. El único `RichText`
+  es el resaltado de código, que escapa cada fragmento en `core/Highlight.js`.
+- Movimiento con `Style.duration` y respeto a `config.animations`/`Style.reduceMotion`;
+  las acciones duran 80–220 ms.
+- Traducciones propias en `i18n/` (`en`, `es`, `es-MX`) con caída a inglés. El catálogo
+  de Omarchy es de Omarchy; Luma no lo edita.
+
+Verificación: `omarchy plugin validate .` y `./scripts/check.sh`.
+
 Para desarrollarlo desde el repo, sin clonar dos veces:
 
 ```bash
@@ -189,6 +207,9 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
 - **displayName**: nombre que aparece en el saludo. Vacío usa `USER` y lo convierte de
   `angel-flores` a `Angel Flores`; se edita en Ajustes › Acerca de. El saludo cambia solo
   entre mañana, tarde y noche según la hora y el idioma de Omarchy.
+- **idioma**: Luma lee el idioma de Omarchy y sus catálogos propios en `i18n/` (`en`, `es`,
+  `es-MX`); una clave ausente cae a la base y luego a inglés. Para añadir un idioma, copia
+  `i18n/en.json` a `<código>.json` y traduce solo las claves que quieras.
 - **features**: desactiva un proveedor entero (no se clasifica, no aparece).
 
 El `theme` también puede vivir en la entrada del plugin dentro de `shell.json`; el archivo de

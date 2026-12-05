@@ -326,8 +326,8 @@ un renderer antiguo.
 - `colors`: 2 a 4 colores; con 4 el degradado recorre el anillo completo.
 - `speed`: milisegundos por vuelta; `0` lo deja estático.
 - `glow`: 0 a 1; sube el ancho y la opacidad de la aureola.
-- `geometry.inset` debe dejar aire para la aureola (10 a 16). La aureola se
-  pinta fuera de la tarjeta y la ventana la recorta si no hay margen.
+- Luma reserva automáticamente el margen de ventana solo cuando el tema tiene
+  `borderGradient`; no hace falta subir `geometry.inset` para la aureola.
 - Con `reduce-motion` el anillo queda fijo pero visible.
 - `themes/aurora-edge` es el ejemplo completo.
 
@@ -339,6 +339,56 @@ El renderer aplica entrada, salida, duración, selección, escalonado,
 borde se interpola entre los pasos. `pop` escala con un pequeño rebote;
 `slide-left`/`slide-right` desplazan la tarjeta. Con `reduce-motion` el borde
 queda estático y visible.
+
+### Acciones cortas
+
+`animations.actions` responde a eventos reales del launcher:
+
+```jsonc
+"actions": {
+  "type":    { "effect": "glow",  "duration": 90,  "intensity": 0.12, "color": "var(accent)" },
+  "resolve": { "effect": "pulse", "duration": 180, "intensity": 0.20 },
+  "execute": { "effect": "flash", "duration": 140, "intensity": 0.12 },
+  "error":   { "effect": "shake", "duration": 220, "intensity": 0.30 }
+}
+```
+
+Eventos: `open`, `type`, `select`, `resolve`, `execute`, `copy`, `error` y
+`close`. Efectos: `none`, `pulse`, `glow`, `flash` y `shake`. Si el tema no
+declara `actions`, no hay efecto extra. `config.animations: false` los apaga
+junto con el resto del movimiento.
+
+### Fondos
+
+```jsonc
+"background": {
+  "image": "assets/background.webp",
+  "fit": "cover",
+  "dim": 0.20,
+  "blur": 8,
+  "motion": "kenburns",
+  "speed": 18000
+}
+```
+
+También puede ser solo un efecto, sin imagen:
+
+```jsonc
+"background": {
+  "dim": 0.14,
+  "effect": {
+    "type": "matrix",
+    "color": "var(accent)",
+    "opacity": 0.16,
+    "speed": 9000,
+    "density": 26
+  }
+}
+```
+
+La imagen debe vivir en `assets/`, ser raster, no ser symlink y no superar 8 MB.
+`fit` acepta `cover`, `contain`, `tile` y `stretch`; `motion` acepta `none`,
+`fixed`, `parallax` y `kenburns`. `effect.type` acepta `matrix` o `scanlines`.
 
 ## 9. Shaders
 
@@ -439,7 +489,7 @@ No existe la palabra `transparent` en el formato: usa un color con alfa 0.
 | `esquema: ...` | Campo desconocido, tipo incorrecto o fuera de rango. | Revisa la tabla de rangos y no inventes campos. |
 | `intérprete: ...` | Color irresoluble o `var` inexistente. | Define la variable o usa un hex válido. |
 | `shaders... no existe` | El `.frag` no está en `shaders/`. | Copia el archivo o quita el bloque `shaders`. |
-| El degradado no se ve | `borderGradient` va en `panel`, no en `border`; faltan colores o `geometry.inset` no deja aire. | Usa `parts.panel.borderGradient` y sube `inset` a 10-16. |
+| El degradado no se ve | `borderGradient` va en `panel`, no en `border`; faltan colores o el tema no declara el bloque. | Usa `parts.panel.borderGradient` con 2 a 4 colores; Luma reserva solo el margen del halo. |
 | La tarjeta no aparece | El tema no pasó la validación o no reabriste Ajustes. | Ejecuta `luma theme validate --all` y vuelve a abrir Ajustes. |
 
 ## 12. Prompt para GPT
@@ -504,5 +554,5 @@ luma theme import ~/Descargas/mi-tema
 - [ ] `radius`, `borderWidth` y `spacing` forman un sistema coherente.
 - [ ] `animations.duration` y `selection` no marean.
 - [ ] Si hay `shaders`, sabes que hoy se validan pero no se renderizan.
-- [ ] Si usas `borderGradient`, `border.color` sigue siendo un respaldo válido y `geometry.inset` deja aire para la aureola.
+- [ ] Si usas `borderGradient`, `border.color` sigue siendo un respaldo válido y el halo se ve disperso en el launcher.
 - [ ] Probado en Ajustes › Apariencia y en el launcher real.

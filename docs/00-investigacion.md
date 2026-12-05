@@ -65,12 +65,12 @@ cat /usr/share/omarchy/shell/services/PluginRegistry.qml
   "id": "angel-jasg.luma",
   "name": "Luma",
   "version": "0.1.1",
-  "author": "Alpyr",
+  "author": "Angel-JASG",
   "license": "MIT",
   "description": "…",
-  "kinds": ["menu", "overlay", "bar-widget"],
-  "keepLoaded": true,
-  "entryPoints": { "menu": "Luma.qml", "overlay": "Luma.qml", "barWidget": "Widget.qml" }
+  "kinds": ["menu", "overlay"],
+  "keepLoaded": false,
+  "entryPoints": { "menu": "Luma.qml", "overlay": "Luma.qml" }
 }
 ```
 
