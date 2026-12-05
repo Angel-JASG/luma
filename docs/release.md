@@ -59,8 +59,9 @@ desde GitHub siga viendo la galería vieja aunque el canónico ya tenga los tema
 
 ## Después de publicar
 
-- Comprobar `luma update` en una instalación existente: debe traer el plugin nuevo y refrescar
-  los binarios sin tocar keybind ni config.
+- Comprobar `luma update --yes` en una instalación existente: debe traer el plugin nuevo y
+  refrescar los binarios sin tocar keybind ni config. Sin `--yes`, el comando muestra los
+  commits y pide confirmación; sin TTY falla con un mensaje que indica la flag.
 - Recordar que `omarchy plugin update` sólo avanza con fast-forward; si el usuario editó el
   plugin, el comando falla y hay que revisar esos cambios en vez de borrarlos.
 - Si Ajustes no refresca la galería tras actualizar, `omarchy restart shell` recarga el QML.

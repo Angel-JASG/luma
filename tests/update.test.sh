@@ -16,33 +16,36 @@ BIN_DIR="$HOME_DIR/.local/bin"
 FAKE_BIN="$TMP/bin"
 mkdir -p "$PLUGIN/bin" "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" \
   "$STATE_DIR/luma/install" "$BIN_DIR" "$FAKE_BIN"
-PLUGIN_REPO="$CONFIG_DIR/omarchy/plugins/angel-jasg.luma"
-git -C "$PLUGIN_REPO" init -q
-git -C "$PLUGIN_REPO" remote add origin https://example.invalid/luma.git
-
-# El remoto se redirige a un repo local: el test no depende de la red.
+# El remoto se simula con un repo local: el test no depende de la red, pero
+# fetch recibe la misma URL https que valida check_remote.
 LOCAL_REMOTE="$TMP/remote"
 git init -q "$LOCAL_REMOTE"
-printf '{"schemaVersion":1,"id":"angel-jasg.luma"}\n' >"$LOCAL_REMOTE/manifest.json"
 git -C "$LOCAL_REMOTE" config user.email test@example.invalid
 git -C "$LOCAL_REMOTE" config user.name test
+printf '{"schemaVersion":1,"id":"angel-jasg.luma"}\n' >"$LOCAL_REMOTE/manifest.json"
 git -C "$LOCAL_REMOTE" add manifest.json
+git -C "$LOCAL_REMOTE" commit -q -m base
+
+PLUGIN_REPO="$CONFIG_DIR/omarchy/plugins/angel-jasg.luma"
+git clone -q "$LOCAL_REMOTE" "$PLUGIN_REPO"
+git -C "$PLUGIN_REPO" remote set-url origin https://example.invalid/luma.git
+git -C "$PLUGIN_REPO" config user.email test@example.invalid
+git -C "$PLUGIN_REPO" config user.name test
+
+printf 'nuevo\n' >"$LOCAL_REMOTE/remote-only.txt"
+git -C "$LOCAL_REMOTE" add remote-only.txt
 git -C "$LOCAL_REMOTE" commit -q -m remoto
-# git falso: solo desvía `fetch` al repo local, sin reescribir la URL que
-# check_remote lee con `remote get-url`.
+
+# git falso: desvía fetch al repo local y registra la URL que recibió.
 cat >"$FAKE_BIN/git" <<FAKE
 #!/bin/bash
 if [[ "\${1:-}" == "-C" && "\${3:-}" == "fetch" ]]; then
+  printf '%s\n' "\${*:4}" >>"$TMP/fetch.log"
   exec /usr/bin/git -C "\$2" fetch --quiet "$LOCAL_REMOTE" HEAD
 fi
 exec /usr/bin/git "\$@"
 FAKE
 chmod +x "$FAKE_BIN/git"
-git -C "$PLUGIN_REPO" config user.email test@example.invalid
-git -C "$PLUGIN_REPO" config user.name test
-printf 'local\n' >"$PLUGIN_REPO/local.txt"
-git -C "$PLUGIN_REPO" add local.txt
-git -C "$PLUGIN_REPO" commit -q -m local
 
 cp "$ROOT/bin/luma" "$PLUGIN/bin/luma"
 cp "$ROOT/bin/luma-toggle" "$PLUGIN/bin/luma-toggle"
@@ -62,6 +65,7 @@ cat >"$FAKE_BIN/omarchy" <<FAKE
 if [[ "\${1:-}" == "plugin" && "\${2:-}" == "update" ]]; then
   printf '%s\n' "\$*" >>"$TMP/update.log"
   printf '#!/bin/bash\nprintf "new toggle\\\\n"\n' >"$PLUGIN/bin/luma-toggle"
+  /usr/bin/git -C "$PLUGIN_REPO" merge --ff-only FETCH_HEAD >/dev/null 2>&1 || exit 1
   exit 0
 fi
 exit 1
@@ -127,10 +131,15 @@ set -e
 check "sin --yes sin tty falla" "1" "$code"
 check "pide --yes explícito" "1" "$(printf '%s\n' "$output" | grep -c 'luma update --yes')"
 check "sin --yes no actualiza" "" "$(cat "$TMP/update.log")"
+check "fetch usa la URL validada" "si" \
+  "$(grep -q 'https://example.invalid/luma.git' "$TMP/fetch.log" && echo si || echo no)"
+check "plugin queda en el commit revisado" "si" \
+  "$([[ "$(git -C "$PLUGIN_REPO" rev-parse HEAD)" = \
+        "$(git -C "$PLUGIN_REPO" rev-parse FETCH_HEAD)" ]] && echo si || echo no)"
 
 if ((fail > 0)); then
   echo "update.test.sh: $fail failed"
   exit 1
 fi
 
-echo "update.test.sh: 12 passed, 0 failed"
+echo "update.test.sh: 14 passed, 0 failed"

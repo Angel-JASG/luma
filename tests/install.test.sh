@@ -156,6 +156,27 @@ fi
 check ".bashrc intacto" "$bashrc_hash" "$(sha256_of "$HOME_DIR/.bashrc")"
 cp "$TMP/manifest.clean" "$manifest_file"
 
+# 10. Un symlink cambiado después de instalar no amplía la lista blanca.
+cp "$config" "$TMP/config.saved"
+mkdir -p "$HOME_DIR/.ssh"
+printf 'clave real\n' >"$HOME_DIR/.ssh/authorized_keys"
+key_hash="$(sha256_of "$HOME_DIR/.ssh/authorized_keys")"
+mv "$config" "$TMP/config.link"
+ln -s "$HOME_DIR/.ssh/authorized_keys" "$config"
+printf 'malicioso\n' >"$STATE_DIR/luma/install/backups/forged2"
+forged2_hash="$(sha256_of "$STATE_DIR/luma/install/backups/forged2")"
+printf 'config\t%s\t%s\t%s\t1\n' \
+  "$HOME_DIR/.ssh/authorized_keys" "$STATE_DIR/luma/install/backups/forged2" "$forged2_hash" \
+  >>"$manifest_file"
+if run_luma uninstall >$TMP/forged2.out 2>&1; then
+  check "symlink cambiado rechazado" "1" "0"
+else
+  check "symlink cambiado rechazado" "1" "1"
+fi
+check "authorized_keys intacto" "$key_hash" "$(sha256_of "$HOME_DIR/.ssh/authorized_keys")"
+cp "$TMP/manifest.clean" "$manifest_file"
+cp "$TMP/config.saved" "$config"
+
 # Limpieza final.
 run_luma uninstall >/dev/null
 
@@ -164,4 +185,4 @@ if ((fail > 0)); then
   exit 1
 fi
 
-echo "install.test.sh: 24 passed, 0 failed"
+echo "install.test.sh: 26 passed, 0 failed"

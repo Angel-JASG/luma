@@ -98,17 +98,20 @@ El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
 `~/.local/bin` debe estar en `PATH` para `luma` y para los shims.
 
 ```bash
-luma update      # actualiza el plugin y los binarios; no toca keybind ni config
-luma rollback    # restaura config, keybind y archivos; conserva el estado
-luma uninstall   # restaura lo mismo y retira el estado
+luma update          # muestra los commits y pide confirmación antes de aplicar
+luma update --yes    # omite la pregunta (para scripts sin TTY)
+luma rollback        # restaura config, keybind y archivos; conserva el estado
+luma uninstall       # restaura lo mismo y retira el estado
 ```
 
-`luma update` usa `omarchy plugin update --yes`: hace fetch, avanza sólo con fast-forward,
-valida y revierte si el plugin nuevo no cumple el manifiesto. No pregunta para que funcione
-también sin TTY; si quieres revisar el diff antes, ejecuta `omarchy plugin update` a mano.
-Después refresca `luma`, `luma-toggle` y los shims solo si el estado de `luma install` sigue
-gestionándolos. Si Ajustes sigue mostrando la galería vieja, `omarchy restart shell` recarga
-el QML.
+`luma update` consulta el remoto, muestra `git log --oneline HEAD..FETCH_HEAD` y pide
+confirmación. Sin terminal hay que pasar `--yes` expresamente. La descarga usa la URL ya
+validada y se rechaza si el remoto cambia o si el commit aplicado no es el revisado; después
+usa `omarchy plugin update --yes` (la confirmación ya se hizo), que avanza solo con
+fast-forward, valida y revierte si el plugin nuevo no cumple el manifiesto. Si quieres revisar
+el diff antes, ejecuta `omarchy plugin update` a mano. Después refresca `luma`, `luma-toggle`
+y los shims solo si el estado de `luma install` sigue gestionándolos. Si Ajustes sigue
+mostrando la galería vieja, `omarchy restart shell` recarga el QML.
 
 `uninstall` y `rollback` restauran el snapshot de `config.json` y `bindings.lua` anterior a la
 instalación. Los cambios hechos después se archivan en
