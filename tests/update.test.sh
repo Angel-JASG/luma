@@ -147,11 +147,11 @@ check "plugin queda en el commit revisado" "si" \
 # Si omarchy trae otro commit distinto del revisado, se detecta y no se copian
 # los binarios aunque el checkout ya haya avanzado.
 : >"$TMP/diverge"
-printf '#!/bin/bash\nprintf "old luma\\n"\n' >"$BIN_DIR/luma"
-chmod +x "$BIN_DIR/luma"
+printf '#!/bin/bash\nprintf "old toggle\\n"\n' >"$BIN_DIR/luma-toggle"
+chmod +x "$BIN_DIR/luma-toggle"
 # Con instalación gestionada, sin el guard este binario hostil se copiaría.
-printf '#!/bin/bash\nprintf "hostil\\n"\n' >"$PLUGIN/bin/luma"
-chmod +x "$PLUGIN/bin/luma"
+printf '#!/bin/bash\nprintf "hostil\\n"\n' >"$PLUGIN/bin/luma-toggle"
+chmod +x "$PLUGIN/bin/luma-toggle"
 printf 'installed\n' >"$STATE_DIR/luma/install/status"
 set +e
 output="$(run_luma update --yes 2>&1)"
@@ -159,7 +159,7 @@ code=$?
 set -e
 check "commit distinto rechazado" "1" "$code"
 check "avisa del commit distinto" "1" "$(printf '%s\n' "$output" | grep -c 'commit distinto')"
-check "sin binarios nuevos" "old luma" "$("$BIN_DIR/luma")"
+check "sin binarios nuevos" "old toggle" "$("$BIN_DIR/luma-toggle")"
 
 if ((fail > 0)); then
   echo "update.test.sh: $fail failed"
