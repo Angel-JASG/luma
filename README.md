@@ -104,8 +104,8 @@ luma rollback        # restaura config, keybind y archivos; conserva el estado
 luma uninstall       # restaura lo mismo y retira el estado
 ```
 
-`luma update` consulta el remoto, muestra `git log --oneline HEAD..FETCH_HEAD` y pide
-confirmación. Sin terminal hay que pasar `--yes` expresamente. La descarga usa la URL ya
+`luma update` consulta el remoto, congela el commit revisado, muestra los commits pendientes
+respecto a él y pide confirmación. Sin terminal hay que pasar `--yes` expresamente. La descarga usa la URL ya
 validada y se rechaza si el remoto cambia o si el commit aplicado no es el revisado; después
 usa `omarchy plugin update --yes` (la confirmación ya se hizo), que avanza solo con
 fast-forward, valida y revierte si el plugin nuevo no cumple el manifiesto. Si quieres revisar

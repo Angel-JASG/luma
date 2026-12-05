@@ -149,6 +149,10 @@ check "plugin queda en el commit revisado" "si" \
 : >"$TMP/diverge"
 printf '#!/bin/bash\nprintf "old luma\\n"\n' >"$BIN_DIR/luma"
 chmod +x "$BIN_DIR/luma"
+# Con instalación gestionada, sin el guard este binario hostil se copiaría.
+printf '#!/bin/bash\nprintf "hostil\\n"\n' >"$PLUGIN/bin/luma"
+chmod +x "$PLUGIN/bin/luma"
+printf 'installed\n' >"$STATE_DIR/luma/install/status"
 set +e
 output="$(run_luma update --yes 2>&1)"
 code=$?

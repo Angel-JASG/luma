@@ -239,7 +239,7 @@ confirm_update() {
   if [ -n "$log" ]; then
     echo "Luma: commits pendientes en $directory"
     # Se quitan las secuencias de control sin estropear el UTF-8 de los subjects.
-    printf '%s\n' "$log" | tr -d '\001-\010\013\014\016-\037\177'
+    printf '%s\n' "$log" | tr -d '\001-\010\013-\037\177'
   else
     echo "Luma: sin commits nuevos"
   fi
