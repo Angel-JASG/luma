@@ -16,9 +16,33 @@ BIN_DIR="$HOME_DIR/.local/bin"
 FAKE_BIN="$TMP/bin"
 mkdir -p "$PLUGIN/bin" "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" \
   "$STATE_DIR/luma/install" "$BIN_DIR" "$FAKE_BIN"
-git -C "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" init -q
-git -C "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" remote add origin \
-  https://example.invalid/luma.git
+PLUGIN_REPO="$CONFIG_DIR/omarchy/plugins/angel-jasg.luma"
+git -C "$PLUGIN_REPO" init -q
+git -C "$PLUGIN_REPO" remote add origin https://example.invalid/luma.git
+
+# El remoto se redirige a un repo local: el test no depende de la red.
+LOCAL_REMOTE="$TMP/remote"
+git init -q "$LOCAL_REMOTE"
+printf '{"schemaVersion":1,"id":"angel-jasg.luma"}\n' >"$LOCAL_REMOTE/manifest.json"
+git -C "$LOCAL_REMOTE" config user.email test@example.invalid
+git -C "$LOCAL_REMOTE" config user.name test
+git -C "$LOCAL_REMOTE" add manifest.json
+git -C "$LOCAL_REMOTE" commit -q -m remoto
+# git falso: solo desvía `fetch` al repo local, sin reescribir la URL que
+# check_remote lee con `remote get-url`.
+cat >"$FAKE_BIN/git" <<FAKE
+#!/bin/bash
+if [[ "\${1:-}" == "-C" && "\${3:-}" == "fetch" ]]; then
+  exec /usr/bin/git -C "\$2" fetch --quiet "$LOCAL_REMOTE" HEAD
+fi
+exec /usr/bin/git "\$@"
+FAKE
+chmod +x "$FAKE_BIN/git"
+git -C "$PLUGIN_REPO" config user.email test@example.invalid
+git -C "$PLUGIN_REPO" config user.name test
+printf 'local\n' >"$PLUGIN_REPO/local.txt"
+git -C "$PLUGIN_REPO" add local.txt
+git -C "$PLUGIN_REPO" commit -q -m local
 
 cp "$ROOT/bin/luma" "$PLUGIN/bin/luma"
 cp "$ROOT/bin/luma-toggle" "$PLUGIN/bin/luma-toggle"
@@ -65,9 +89,11 @@ check() {
   fi
 }
 
-output="$(run_luma update)"
+output="$(run_luma update --yes)"
 check "llama a omarchy plugin update --yes" "plugin update angel-jasg.luma --yes" \
   "$(cat "$TMP/update.log")"
+check "muestra los commits pendientes" "1" \
+  "$(printf '%s\n' "$output" | grep -c 'commits pendientes')"
 check "avisa de la actualización" "1" "$(printf '%s\n' "$output" | grep -c 'Plugin y binarios al día')"
 check "refresca luma" "si" "$(cmp -s "$PLUGIN/bin/luma" "$BIN_DIR/luma" && echo si || echo no)"
 check "refresca luma-toggle" "new toggle" "$("$BIN_DIR/luma-toggle")"
@@ -76,7 +102,7 @@ check "refresca luma-toggle" "new toggle" "$("$BIN_DIR/luma-toggle")"
 rm -f "$STATE_DIR/luma/install/status"
 printf '#!/bin/bash\nprintf "old luma\\n"\n' >"$BIN_DIR/luma"
 chmod +x "$BIN_DIR/luma"
-output="$(run_luma update)"
+output="$(run_luma update --yes)"
 check "sin install no copia" "old luma" "$("$BIN_DIR/luma")"
 check "sin install sugiere install-cli" "1" "$(printf '%s\n' "$output" | grep -c 'install-cli')"
 
@@ -85,15 +111,26 @@ check "sin install sugiere install-cli" "1" "$(printf '%s\n' "$output" | grep -c
 git -C "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" remote set-url origin \
   http://example.invalid/luma.git
 set +e
-run_luma update >/dev/null 2>&1
+run_luma update --yes >/dev/null 2>&1
 code=$?
 set -e
 check "rechaza remoto http" "1" "$code"
 check "no actualiza con http" "" "$(cat "$TMP/update.log")"
+
+# Sin --yes y sin terminal, no se asume la actualización.
+git -C "$PLUGIN_REPO" remote set-url origin https://example.invalid/luma.git
+: >"$TMP/update.log"
+set +e
+output="$(run_luma update </dev/null 2>&1)"
+code=$?
+set -e
+check "sin --yes sin tty falla" "1" "$code"
+check "pide --yes explícito" "1" "$(printf '%s\n' "$output" | grep -c 'luma update --yes')"
+check "sin --yes no actualiza" "" "$(cat "$TMP/update.log")"
 
 if ((fail > 0)); then
   echo "update.test.sh: $fail failed"
   exit 1
 fi
 
-echo "update.test.sh: 8 passed, 0 failed"
+echo "update.test.sh: 12 passed, 0 failed"

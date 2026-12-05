@@ -227,10 +227,40 @@ check_remote() {
   esac
 }
 
+# Muestra lo que se va a aplicar y pide confirmación. Sin terminal no se asume
+# nada: el llamador debe pasar --yes expresamente.
+confirm_update() {
+  local directory="$1" assume_yes="$2" log answer
+  log="$(git -C "$directory" log --oneline HEAD..FETCH_HEAD 2>/dev/null || true)"
+  if [ -n "$log" ]; then
+    echo "Luma: commits pendientes en $directory"
+    printf '%s\n' "$log"
+  else
+    echo "Luma: sin commits nuevos"
+  fi
+  if [ "$assume_yes" = "1" ]; then
+    return 0
+  fi
+  [ -t 0 ] || die "sin terminal: usa 'luma update --yes' para confirmar el salto"
+  read -r -p "¿Aplicar? [y/N] " answer || answer=""
+  case "$answer" in
+    y | Y | yes | YES | sí | si | SÍ | SI) ;;
+    *) die "actualización cancelada" ;;
+  esac
+}
+
 # Actualiza el plugin y, si `luma install` gestiona los binarios, los vuelve a
 # copiar. No toca el keybind ni el config: esos siguen siendo de install.
 update_luma() {
   require_sane_env
+  local assume_yes=0
+  while (( $# > 0 )); do
+    case "$1" in
+      --yes) assume_yes=1 ;;
+      *) die "update: opción desconocida '$1'" ;;
+    esac
+    shift
+  done
   local root root_real plugin_dir
   root="$(plugin_root)"
   [ -f "$root/manifest.json" ] || die "no encuentro el plugin de Luma"
@@ -243,9 +273,11 @@ update_luma() {
   # y se valida sobre la ruta real.
   if command -v omarchy >/dev/null 2>&1 && [ -d "$plugin_dir/.git" ] \
     && [ ! -L "$plugin_dir" ]; then
-    # `omarchy plugin update --yes` hace fetch, fast-forward y valida; si la
-    # validación falla, revierte. Sin `--yes` se queda esperando una TTY.
+    # Ya confirmamos nosotros; el --yes de omarchy solo evita su propio prompt.
     check_remote "$plugin_dir"
+    git -C "$plugin_dir" fetch --quiet origin HEAD \
+      || die "no se pudo consultar el remoto del plugin"
+    confirm_update "$plugin_dir" "$assume_yes"
     omarchy plugin update "$PLUGIN_ID" --yes || die "no se pudo actualizar el plugin"
   else
     command -v git >/dev/null 2>&1 || die "falta git para actualizar el plugin"
@@ -253,6 +285,7 @@ update_luma() {
     check_remote "$root_real"
     git -C "$root_real" fetch --quiet origin HEAD \
       || die "no se pudo consultar el remoto del plugin"
+    confirm_update "$root_real" "$assume_yes"
     if command -v omarchy >/dev/null 2>&1; then
       # Validar el commit remoto en un worktree evita dejar el checkout
       # avanzado a un árbol roto si la validación falla.
@@ -959,7 +992,9 @@ Uso: luma [comando] [argumento]
   theme validate --all    Valida los temas de themes/ y ~/.config/luma/themes.
   theme validate --repo   Valida solo los temas curados del plugin.
   theme import <ruta>     Valida y copia un theme.jsonc local a ~/.config/luma/themes.
-  update                  Actualiza el plugin y los binarios ya instalados.
+  update [--yes]          Muestra los commits y pide confirmación antes de
+                          actualizar el plugin y los binarios instalados.
+                          --yes omite la pregunta (para scripts).
   install                 Instala CLI, wrapper y shims; toma SUPER + SPACE.
   uninstall               Restaura config, keybind y archivos, y borra el estado.
   rollback                Restaura todo pero conserva el estado para auditar.
@@ -989,7 +1024,7 @@ case "$verb" in
   select | menu-select) menu_select "${@:2}" ;;
   input | menu-input) menu_input "${@:2}" ;;
   theme) theme_command "${@:2}" ;;
-  update) update_luma ;;
+  update) update_luma "${@:2}" ;;
   install) install_luma ;;
   uninstall) uninstall_luma ;;
   rollback) rollback_luma ;;
