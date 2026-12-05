@@ -467,6 +467,33 @@ install_luma() {
   fi
 }
 
+# uninstall y rollback restauran exactamente lo que install tocó, nada más.
+# Sin esta lista, un manifest.tsv forjado convertiría la restauración en un
+# borrado arbitrario: cualquier ruta absoluta con un backup a medida.
+managed_target() {
+  local target="$1" managed real
+  for managed in \
+    "$(config_home)/luma/config.json" \
+    "$HYPR_DIR/bindings.lua" \
+    "$HOME/.local/bin/luma" \
+    "$HOME/.local/bin/luma-toggle" \
+    "$HOME/.local/bin/omarchy-menu-select" \
+    "$HOME/.local/bin/omarchy-menu-input"
+  do
+    if [ "$target" = "$managed" ]; then
+      return 0
+    fi
+    # Los dotfiles gestionados con Stow/chezmoi se resolvieron al instalarse.
+    if [ -L "$managed" ]; then
+      real="$(readlink -f "$managed" 2>/dev/null || true)"
+      if [ -n "$real" ] && [ "$target" = "$real" ]; then
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
+
 validate_manifest() {
   local kind target backup hash existed
   while IFS=$'\t' read -r kind target backup hash existed; do
@@ -476,10 +503,12 @@ validate_manifest() {
     case "$existed" in 0 | 1) ;; *) die "existed inválido en manifiesto: $existed" ;; esac
     [[ "$target" == /* ]] || die "target relativo en manifiesto: $target"
     case "$target" in */../* | */..) die "target con .. en manifiesto: $target" ;; esac
+    managed_target "$target" || die "target no gestionado por Luma: $target"
     if [ "$existed" = "1" ]; then
       [[ "$backup" == "$BACKUP_DIR"/* ]] || die "backup fuera de $BACKUP_DIR: $backup"
       case "$backup" in */../* | */..) die "backup con .. en manifiesto: $backup" ;; esac
       [ -f "$backup" ] || die "falta el backup $backup"
+      [ ! -L "$backup" ] || die "el backup es un symlink: $backup"
       [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || die "hash inválido en manifiesto: $hash"
       [ "$(sha256 "$backup")" = "$hash" ] || die "hash del backup no coincide: $backup"
     fi
