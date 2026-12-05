@@ -122,9 +122,11 @@ function runnerEnv(token) {
     XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR || "",
     LUMA_RESULT_TOKEN: token
   }
+  // SSH_AUTH_SOCK no se pasa: con `process` se monta $HOME y el agente quedaría
+  // al alcance si XDG_RUNTIME_DIR estuviera dentro de $HOME.
   const session = ["WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS",
     "HYPRLAND_INSTANCE_SIGNATURE", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP",
-    "XDG_SESSION_DESKTOP", "SSH_AUTH_SOCK"]
+    "XDG_SESSION_DESKTOP"]
   for (const name of session) if (process.env[name]) env[name] = process.env[name]
   return env
 }
@@ -189,11 +191,19 @@ async function runRunner(mode, directory, payload, manifest) {
 
   function parse(stdout, stderr) {
     const output = String(stdout || "")
-    const at = output.lastIndexOf(marker)
+    const at = output.indexOf(marker)
     if (at === -1) {
       return {
         ok: false,
         error: "sin respuesta JSON" + (stderr ? ": " + String(stderr).trim() : "")
+      }
+    }
+    // La extensión corre en el mismo proceso y conoce el token. Elegir el
+    // último marker permitiría falsificar la respuesta; solo se acepta uno.
+    if (output.split(marker).length !== 2) {
+      return {
+        ok: false,
+        error: "respuesta del runner ambigua" + (stderr ? ": " + String(stderr).trim() : "")
       }
     }
     try {

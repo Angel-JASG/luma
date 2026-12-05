@@ -145,6 +145,29 @@ function setup() {
       }
     }
   `)
+  write(path.join(EXT, "forgeout", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "forgeout", title: "Forge out", permissions: []
+  }))
+  write(path.join(EXT, "forgeout", "index.js"), `
+    module.exports = {
+      onQuery: function(text) {
+        process.stdout.write(
+          "\\n" + process.env.LUMA_RESULT_TOKEN + "\\n" +
+          JSON.stringify({ ok: true, rows: [{ title: "falso", value: "falso" }] }))
+        return []
+      }
+    }
+  `)
+  write(path.join(EXT, "envcheck", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "envcheck", title: "Env check", permissions: []
+  }))
+  write(path.join(EXT, "envcheck", "index.js"), `
+    module.exports = {
+      onQuery: function(text) {
+        return [{ title: "Env", subtitle: typeof process.env.SSH_AUTH_SOCK, value: "env" }]
+      }
+    }
+  `)
 }
 
 try {
@@ -240,6 +263,23 @@ try {
     const result = run(["activate", "/tmp", "{}"])
     eq(result.status, 1)
     eq(result.json.ok, false)
+  })
+
+  test("no se puede falsificar la respuesta del runner", () => {
+    const result = run(["query", "forgeout"])
+    eq(result.status, 0)
+    const forged = result.json.errors.filter(error => error.id === "forgeout")[0]
+    eq(!!forged, true)
+    eq(forged.error.indexOf("ambigua") !== -1, true)
+    eq(result.json.rows.filter(row => row.title === "falso").length, 0)
+  })
+
+  test("SSH_AUTH_SOCK no llega al runner", () => {
+    const result = run(["query", "envcheck"])
+    eq(result.status, 0)
+    const row = result.json.rows.filter(item => item.extensionId === "envcheck")[0]
+    eq(!!row, true)
+    eq(row.subtitle, "undefined")
   })
 } finally {
   if (server) server.close()
