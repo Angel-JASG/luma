@@ -19,12 +19,32 @@ fallback() {
   exec omarchy-shell shell toggle omarchy.menu '{"menu":"root"}'
 }
 
+# Si el plugin está deshabilitado o ya no existe, no tiene sentido esperar a
+# que pinte su capa: el fallback tiene que ser inmediato. Si `omarchy`, `jq` o
+# el listado fallan, se devuelve "unknown" y manda la comprobación de siempre.
+plugin_state() {
+  command -v omarchy >/dev/null 2>&1 || { printf 'unknown'; return; }
+  command -v jq >/dev/null 2>&1 || { printf 'unknown'; return; }
+  local json state
+  json="$(timeout 0.5s omarchy plugin list --json 2>/dev/null)" \
+    || { printf 'unknown'; return; }
+  state="$(printf '%s' "$json" | jq -r --arg id "$PLUGIN_ID" '
+    if any(.[]; .id == $id) then
+      first(.[] | select(.id == $id) | if .enabled then "enabled" else "disabled" end)
+    else "missing" end' 2>/dev/null)" || { printf 'unknown'; return; }
+  printf '%s' "$state"
+}
+
 command -v omarchy-shell >/dev/null 2>&1 || fallback
 
 # Hook de prueba: simula que Luma está caído sin deshabilitar el plugin.
 if [[ "${LUMA_FORCE_FALLBACK:-0}" == "1" ]]; then
   fallback
 fi
+
+case "$(plugin_state)" in
+  disabled | missing) fallback ;;
+esac
 
 # El ping del shell es la única comprobación de 300 ms. El toggle puede tardar
 # en cargar el QML la primera vez; no se mata por eso.

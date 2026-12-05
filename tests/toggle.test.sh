@@ -8,7 +8,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -r "$TMP"' EXIT
 
-mkdir -p "$TMP/good" "$TMP/unknown" "$TMP/slow" "$TMP/weird" "$TMP/no-shell"
+mkdir -p "$TMP/good" "$TMP/unknown" "$TMP/slow" "$TMP/weird" "$TMP/disabled" \
+  "$TMP/missing" "$TMP/no-shell"
 
 cat >"$TMP/good/omarchy-shell" <<'FAKE'
 #!/bin/bash
@@ -81,6 +82,30 @@ cat >"$TMP/no-shell/omarchy-menu" <<'FAKE'
 printf '%s\n' "$*" >> "$FALLBACK_LOG"
 FAKE
 
+for dir in disabled missing; do
+  cp "$TMP/good/omarchy-shell" "$TMP/$dir/omarchy-shell"
+  cp "$TMP/good/hyprctl" "$TMP/$dir/hyprctl"
+  cp "$TMP/good/omarchy-menu" "$TMP/$dir/omarchy-menu"
+done
+
+# Estado del plugin para el preflight de luma-toggle. Sin esto, el test usaría
+# el `omarchy` real de la máquina y dejaría de ser hermético.
+for dir in good unknown slow weird layer disabled missing; do
+  cat >"$TMP/$dir/omarchy" <<'FAKE'
+#!/bin/bash
+if [[ "${1:-}" == "plugin" && "${2:-}" == "list" && "${3:-}" == "--json" ]]; then
+  case "$PLUGIN_STATE" in
+    disabled) printf '[{"id":"angel-jasg.luma","enabled":false}]\n' ;;
+    missing)  printf '[]\n' ;;
+    *)        printf '[{"id":"angel-jasg.luma","enabled":true}]\n' ;;
+  esac
+  exit 0
+fi
+exit 1
+FAKE
+  chmod +x "$TMP/$dir/omarchy"
+done
+
 chmod +x "$TMP"/*/omarchy-shell "$TMP"/*/omarchy-menu "$TMP"/good/hyprctl "$TMP"/unknown/hyprctl "$TMP"/weird/hyprctl "$TMP"/layer/hyprctl 2>/dev/null || true
 
 fail=0
@@ -136,9 +161,21 @@ check "fallback forzado" "toggle root" "$(cat "$log")"
 PATH="$TMP/no-shell" FALLBACK_LOG="$log" "$ROOT/bin/luma-toggle"
 check "sin shell cae a Omarchy" "toggle root" "$(cat "$log")"
 
+# 8. Plugin deshabilitado: el fallback es inmediato, sin esperar la capa.
+: >"$log"
+PATH="$TMP/disabled:$PATH" PLUGIN_STATE=disabled FALLBACK_LOG="$log" \
+  "$ROOT/bin/luma-toggle"
+check "plugin desactivado cae a Omarchy" "toggle root" "$(cat "$log")"
+
+# 9. Plugin eliminado: igual, no hay nada que esperar.
+: >"$log"
+PATH="$TMP/missing:$PATH" PLUGIN_STATE=missing FALLBACK_LOG="$log" \
+  "$ROOT/bin/luma-toggle"
+check "plugin eliminado cae a Omarchy" "toggle root" "$(cat "$log")"
+
 if ((fail > 0)); then
   echo "toggle.test.sh: $fail failed"
   exit 1
 fi
 
-echo "toggle.test.sh: 7 passed, 0 failed"
+echo "toggle.test.sh: 9 passed, 0 failed"
