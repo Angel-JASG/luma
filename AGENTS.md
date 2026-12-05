@@ -21,9 +21,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `core/*.js`: lógica pura, sin QML. ES5 (`var`, `function`) para que `tests/harness.js` la cargue
   en un `vm`; expón con `if (typeof module !== "undefined" && module.exports)`.
 - `bin/luma`: CLI delgada sobre IPC (`omarchy-shell shell toggle|summon|hide`); no compila.
-  También implementa `select`/`input`, `install`/`uninstall`/`rollback`, `install-cli`, `doctor`,
-  `theme validate|import`, `setup-blur`/`remove-blur`, `setup-keybind`/`remove-keybind` y los
-  shims `bin/omarchy-menu-*` con fallback.
+  También implementa `select`/`input`, `update`, `install`/`uninstall`/`rollback`, `install-cli`,
+  `doctor`, `theme validate|import`, `setup-blur`/`remove-blur`,
+  `setup-keybind`/`remove-keybind` y los shims `bin/omarchy-menu-*` con fallback.
 - `i18n/{en,es,es-MX}.json`: catálogos propios; `Strings.qml` resuelve exacto → base → inglés.
 - `docs/00-investigacion.md`: hechos del shell. `docs/01-arquitectura-y-plan.md` es una
   **propuesta de fase 0** desfasada: menciona archivos que no existen (`Web.js`, `preview/`,
@@ -33,7 +33,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   formato, `docs/theme-guide.md` es la guía práctica, `theme.schema.json` el esquema,
   `core/ThemeSpec.js` el intérprete y `scripts/theme-validate.js` el validador.
   `scripts/themes-list.js` lista los curados del plugin y los del usuario; el de usuario gana
-  por id. No copies los curados a `~/.config`: se leen del plugin y se actualizan con él.
+  por id. `themes/index.json` es el mismo catálogo curado ya resuelto y lo usa la galería
+  cuando no hay Node; `scripts/themes-index.js` lo regenera y `--check` falla si está
+  desfasado. No copies los curados a `~/.config`: se leen del plugin y se actualizan con él.
 - `core/Commands.js`, `core/Extensions.js`, `scripts/extensions-host.js`,
   `scripts/extension-runner.js`: comandos propios y extensiones con permisos. El host lanza un
   runner por extensión con `node --permission` dentro de
@@ -52,6 +54,7 @@ omarchy plugin validate .           # contrato del plugin
 omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carga real
 ./bin/luma theme validate --repo    # esquema e intérprete de los trece temas del plugin
+node scripts/themes-index.js --check # galería sin Node: índice al día
 ```
 
 - `check.sh` exige `jq` y `omarchy`; `run-all.sh` llama a `omarchy plugin validate .`, así que
@@ -102,10 +105,14 @@ journalctl --user -t omarchy-shell -n 100 | grep -i luma   # errores QML en carg
   `omarchy restart shell`. El namespace de blur cubre `luma` y `luma-settings`.
 - **Instalación:** `luma install` copia CLI, `luma-toggle` y shims a `~/.local/bin`, escribe un
   bloque `o.rebind` en `~/.config/hypr/bindings.lua` y guarda backups con `sha256` en
-  `$XDG_STATE_HOME/luma/install`; `install-cli` sólo copia `bin/luma`. `uninstall`/`rollback`
-  restauran el hash exacto. No toques `~/.local/share/omarchy`.
+  `$XDG_STATE_HOME/luma/install`; `install-cli` sólo copia `bin/luma`. `luma update` actualiza
+  el plugin con `omarchy plugin update --yes` y refresca los binarios gestionados, sin tocar
+  keybind ni config. `uninstall`/`rollback` restauran el hash exacto. No toques
+  `~/.local/share/omarchy`.
 - **Arranque:** el manifiesto usa `keepLoaded: false`; el overlay se carga bajo demanda y
-  `bin/luma-toggle` cae a `omarchy-menu` si Luma no responde.
+  `bin/luma-toggle` consulta `omarchy plugin list --json`: si el plugin está desactivado o
+  eliminado, abre `omarchy-menu` al instante; si está activo pero el shell tarda, espera su
+  gracia corta antes del fallback.
 - **Temas JSONC:** sin código; un tema inválido se descarta y el built-in sigue. Al tocar
   `core/ThemeSpec.js`, `theme.schema.json` o `themes/`, corre `./bin/luma theme validate --repo`
   y `tests/theme-spec.test.js`.

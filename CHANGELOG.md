@@ -28,6 +28,10 @@ semántico.
 - Iconos de agentes en `assets/agents/` con aviso de marcas, alias `%g` para Gemini y
   respaldo al glifo si el SVG no carga.
 - Tema `hacker` con lluvia matrix, acciones verdes y el mismo contrato JSONC.
+- `luma update`: actualiza el plugin con `omarchy plugin update --yes` y refresca `luma`,
+  `luma-toggle` y los shims si `luma install` los gestiona, sin tocar keybind ni config.
+- `themes/index.json`: catálogo curado ya resuelto para que la galería funcione sin Node;
+  `scripts/themes-index.js --check` falla si se desfasa.
 
 ### Cambiado
 
@@ -64,6 +68,11 @@ semántico.
   dispersa en vez de cortarse contra la ventana.
 - `scripts/check.sh` usa el `qmllint` de Qt6 aunque haya uno de Qt5 en el PATH.
 - `scripts/check.sh` revisa también el diff preparado.
+- `luma-toggle` consulta si el plugin está habilitado antes de esperar la capa de Luma: al
+  desactivarlo o eliminarlo, `SUPER + SPACE` abre `omarchy-menu` al instante en vez de tardar
+  la gracia completa del fallback.
+- La galería de Ajustes ya no depende de Node para enseñar los temas curados; sin Node solo
+  faltan los temas de usuario.
 
 ### Seguridad
 

@@ -213,6 +213,88 @@ install_cli() {
   esac
 }
 
+# Rechaza remotos sin cifrar. `omarchy plugin update` no lo comprueba y el
+# fallback git tampoco debe aceptar un http:// que permita servir commits.
+check_remote() {
+  local directory="$1" origin
+  origin="$(git -C "$directory" remote get-url origin 2>/dev/null)" \
+    || die "no se pudo leer el remoto de $directory"
+  case "${origin,,}" in
+    https://* | ssh://* | git@*:*) ;;
+    *)
+      die "el remoto de $directory no usa https o ssh: $origin"
+      ;;
+  esac
+}
+
+# Actualiza el plugin y, si `luma install` gestiona los binarios, los vuelve a
+# copiar. No toca el keybind ni el config: esos siguen siendo de install.
+update_luma() {
+  require_sane_env
+  local root root_real plugin_dir
+  root="$(plugin_root)"
+  [ -f "$root/manifest.json" ] || die "no encuentro el plugin de Luma"
+  root_real="$(readlink -f "$root")"
+  plugin_dir="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
+  [ -d "$plugin_dir/.git" ] || plugin_dir="$(config_home)/omarchy/plugins/$PLUGIN_ID"
+
+  # El plugin de desarrollo es un symlink al repo; `omarchy plugin validate`
+  # rechaza el symlink del propio plugin, así que ese caso se actualiza con git
+  # y se valida sobre la ruta real.
+  if command -v omarchy >/dev/null 2>&1 && [ -d "$plugin_dir/.git" ] \
+    && [ ! -L "$plugin_dir" ]; then
+    # `omarchy plugin update --yes` hace fetch, fast-forward y valida; si la
+    # validación falla, revierte. Sin `--yes` se queda esperando una TTY.
+    check_remote "$plugin_dir"
+    omarchy plugin update "$PLUGIN_ID" --yes || die "no se pudo actualizar el plugin"
+  else
+    command -v git >/dev/null 2>&1 || die "falta git para actualizar el plugin"
+    [ -d "$root_real/.git" ] || die "$root no es un checkout git; reinstala con omarchy plugin add"
+    check_remote "$root_real"
+    git -C "$root_real" fetch --quiet origin HEAD \
+      || die "no se pudo consultar el remoto del plugin"
+    if command -v omarchy >/dev/null 2>&1; then
+      # Validar el commit remoto en un worktree evita dejar el checkout
+      # avanzado a un árbol roto si la validación falla.
+      local checkdir
+      checkdir="$(mktemp -d)" || die "no se pudo crear el directorio de validación"
+      if ! git -C "$root_real" worktree add --detach "$checkdir" FETCH_HEAD >/dev/null 2>&1; then
+        rmdir "$checkdir" 2>/dev/null || true
+        die "no se pudo preparar la validación del plugin"
+      fi
+      if ! omarchy plugin validate "$checkdir"; then
+        git -C "$root_real" worktree remove --force "$checkdir" >/dev/null 2>&1 || true
+        die "el plugin actualizado no valida"
+      fi
+      git -C "$root_real" worktree remove --force "$checkdir" >/dev/null 2>&1 || true
+    fi
+    git -C "$root_real" merge --ff-only FETCH_HEAD \
+      || die "git no pudo avanzar sin mezclar; revisa los cambios locales en $root_real"
+    if command -v omarchy-shell >/dev/null 2>&1; then
+      omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+    fi
+  fi
+
+  if install_managed; then
+    local name source target
+    for name in luma luma-toggle omarchy-menu-select omarchy-menu-input; do
+      source="$root/bin/$name"
+      target="$HOME/.local/bin/$name"
+      [ -f "$source" ] || continue
+      if [ -L "$target" ]; then
+        echo "⚠ $target es un symlink; no lo actualizo" >&2
+        continue
+      fi
+      install_atomic "$source" "$target" || die "no se pudo actualizar $target"
+    done
+    echo "✓ Plugin y binarios al día"
+  else
+    echo "· Plugin actualizado"
+    echo "  Para refrescar el CLI: $root/bin/luma install-cli"
+  fi
+  echo "  Si Ajustes no muestra los temas nuevos: omarchy restart shell"
+}
+
 config_home() {
   printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}"
 }
@@ -225,11 +307,13 @@ plugin_root() {
     return
   fi
   local candidate
-  candidate="$(config_home)/omarchy/plugins/$PLUGIN_ID"
-  if [ -f "$candidate/manifest.json" ]; then
-    printf '%s' "$candidate"
-    return
-  fi
+  for candidate in "$(config_home)/omarchy/plugins/$PLUGIN_ID" \
+    "$HOME/.config/omarchy/plugins/$PLUGIN_ID"; do
+    if [ -f "$candidate/manifest.json" ]; then
+      printf '%s' "$candidate"
+      return
+    fi
+  done
   printf '%s' "$ROOT_DIR"
 }
 
@@ -269,6 +353,24 @@ install_target() {
     return 0
   fi
   install -m 755 "$source" "$target"
+}
+
+# Reemplazo atómico para `luma update`: si el destino es el propio script que
+# bash está ejecutando, truncarlo en sitio puede hacerle leer bytes nuevos a
+# mitad de frase. `mv` cambia la entrada de directorio y deja intacto el inodo
+# que bash ya abrió.
+install_atomic() {
+  local source="$1" target="$2" temp
+  [ -L "$source" ] && die "$source es un symlink; no lo copio"
+  temp="$(mktemp "$(dirname "$target")/.luma.XXXXXX")" || return 1
+  if ! install -m 755 "$source" "$temp"; then
+    rm -f "$temp"
+    return 1
+  fi
+  if ! mv -f "$temp" "$target"; then
+    rm -f "$temp"
+    return 1
+  fi
 }
 
 install_luma() {
@@ -828,6 +930,7 @@ Uso: luma [comando] [argumento]
   theme validate --all    Valida los temas de themes/ y ~/.config/luma/themes.
   theme validate --repo   Valida solo los temas curados del plugin.
   theme import <ruta>     Valida y copia un theme.jsonc local a ~/.config/luma/themes.
+  update                  Actualiza el plugin y los binarios ya instalados.
   install                 Instala CLI, wrapper y shims; toma SUPER + SPACE.
   uninstall               Restaura config, keybind y archivos, y borra el estado.
   rollback                Restaura todo pero conserva el estado para auditar.
@@ -857,6 +960,7 @@ case "$verb" in
   select | menu-select) menu_select "${@:2}" ;;
   input | menu-input) menu_input "${@:2}" ;;
   theme) theme_command "${@:2}" ;;
+  update) update_luma ;;
   install) install_luma ;;
   uninstall) uninstall_luma ;;
   rollback) rollback_luma ;;

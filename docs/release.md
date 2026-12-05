@@ -54,7 +54,16 @@ git push github v0.1.1
 
 El espejo no cambia la URL de instalación principal de Omarchy: la canónica es
 `git.alpyr.net`. Si se publica en GitHub, mantener las dos URLs en el README y no mover el
-desarrollo ni los tags fuera del canónico.
+desarrollo ni los tags fuera del canónico. Un espejo sin actualizar explica que una instalación
+desde GitHub siga viendo la galería vieja aunque el canónico ya tenga los temas nuevos.
+
+## Después de publicar
+
+- Comprobar `luma update` en una instalación existente: debe traer el plugin nuevo y refrescar
+  los binarios sin tocar keybind ni config.
+- Recordar que `omarchy plugin update` sólo avanza con fast-forward; si el usuario editó el
+  plugin, el comando falla y hay que revisar esos cambios en vez de borrarlos.
+- Si Ajustes no refresca la galería tras actualizar, `omarchy restart shell` recarga el QML.
 
 ## Qué no se hace
 

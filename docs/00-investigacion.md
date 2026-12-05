@@ -119,6 +119,7 @@ inyecta `omarchyPath`, `shell`, `manifest`, `pluginRegistry`, `barWidgetRegistry
 ```bash
 omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
 omarchy plugin update angel-jasg.luma      # fast-forward + diff + rollback si la validación falla
+~/.config/omarchy/plugins/angel-jasg.luma/bin/luma update  # plugin + CLI/shims instalados
 omarchy plugin remove angel-jasg.luma      # deshabilita primero; backups si no es un checkout git
 ```
 

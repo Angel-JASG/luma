@@ -28,6 +28,7 @@ node tests/files.test.js
 node tests/presentation.test.js
 node tests/appearance.test.js
 node tests/themes-list.test.js
+node tests/themes-index.test.js
 node tests/settings.test.js
 node tests/presets.test.js
 node tests/preview.test.js
@@ -41,6 +42,7 @@ bash tests/cli.test.sh
 bash tests/doctor.test.sh
 bash tests/toggle.test.sh
 bash tests/install.test.sh
+bash tests/update.test.sh
 bash tests/theme-validate.test.sh
 bash tests/themes-import.test.sh
 

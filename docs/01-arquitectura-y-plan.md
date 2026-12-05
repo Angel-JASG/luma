@@ -241,7 +241,7 @@ ritmo), sin copiar identidad de marca.
 | `pdftotext` | instalada | Primera página de PDF | Portada/miniatura si existe |
 | `wl-clipboard` 2.3 | instalada | Copiar | Acción oculta |
 | `curl` | instalada | Divisas | Sólo caché |
-| `node` 26 | instalada | Sólo tests (no runtime) | No se puede verificar |
+| `node` 26 | instalada | Tests, temas de usuario y extensiones; los curados salen de `themes/index.json` | No se verifican tests ni temas de usuario; los curados siguen |
 | Quickshell 0.3.2 · Qt 6.12 | del sistema | UI | - |
 
 Ninguna dependencia nueva de runtime. No se añade parser matemático de terceros (se escribe y

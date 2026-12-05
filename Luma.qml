@@ -121,6 +121,7 @@ Item {
   readonly property string themesListScript: decodeURIComponent(
     String(Qt.resolvedUrl("scripts/themes-list.js")).replace("file://", ""))
   readonly property string pluginThemeRoot: root.themesListScript.replace(/\/scripts\/themes-list\.js$/, "")
+  readonly property string themeIndexPath: root.pluginThemeRoot + "/themes/index.json"
   function ownValue(map, key) {
     return map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined
   }
@@ -565,6 +566,38 @@ Item {
     if (themesProbe.running) return
     themesProbe.command = ["timeout", "5s", "node", root.themesListScript]
     themesProbe.running = true
+  }
+
+  // Fallback sin Node: themes/index.json trae los curados ya resueltos. El
+  // sondeo de Node sigue ganando cuando existe porque añade los temas de
+  // usuario; aquí solo se conservan esos y se reemplazan los del plugin.
+  function loadThemeIndex(raw) {
+    var parsed = null
+    try { parsed = JSON.parse(String(raw || "")) } catch (error) { return }
+    if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.themes)) return
+
+    var next = []
+    var seen = {}
+    for (var i = 0; i < root.availableThemes.length; i++) {
+      var item = root.availableThemes[i]
+      if (!item || item.source !== "user" || !item.id) continue
+      next.push(item)
+      seen[item.id] = true
+    }
+    for (var j = 0; j < parsed.themes.length; j++) {
+      var entry = parsed.themes[j]
+      var id = entry && entry.id ? String(entry.id) : ""
+      if (!/^[a-z0-9][a-z0-9._-]*$/.test(id) || !entry.theme || seen[id]) continue
+      next.push({
+        id: id,
+        name: String(entry.name || id),
+        theme: entry.theme,
+        source: "plugin",
+        file: ""
+      })
+      seen[id] = true
+    }
+    root.availableThemes = next
   }
 
   function open(payloadJson) {
@@ -2107,6 +2140,15 @@ Item {
     onLoaded: root.config = Config.merge(text())
     onFileChanged: if (!root.writingConfig) root.config = Config.merge(text())
     onLoadFailed: root.config = Config.merge("")
+  }
+
+  FileView {
+    id: themeIndexFile
+    path: root.themeIndexPath
+    printErrors: false
+    watchChanges: true
+    onLoaded: root.loadThemeIndex(text())
+    onFileChanged: root.loadThemeIndex(text())
   }
 
   FileView {

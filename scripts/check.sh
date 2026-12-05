@@ -68,8 +68,15 @@ else
   bad "theme validate --repo"
 fi
 
+step "índice de temas"
+if node scripts/themes-index.js --check; then
+  ok "themes/index.json"
+else
+  bad "themes/index.json desfasado"
+fi
+
 step "JSON válido"
-for file in manifest.json docs/config.example.json theme.schema.json i18n/*.json; do
+for file in manifest.json docs/config.example.json theme.schema.json themes/index.json i18n/*.json; do
   [ -f "$file" ] || continue
   if jq empty "$file" >/dev/null 2>&1; then
     :
@@ -79,7 +86,7 @@ for file in manifest.json docs/config.example.json theme.schema.json i18n/*.json
 done
 
 step "sintaxis de bash"
-for file in bin/luma bin/luma-toggle bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh tests/cli.test.sh tests/doctor.test.sh tests/toggle.test.sh tests/install.test.sh tests/theme-validate.test.sh tests/themes-import.test.sh; do
+for file in bin/luma bin/luma-toggle bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh tests/cli.test.sh tests/doctor.test.sh tests/toggle.test.sh tests/install.test.sh tests/update.test.sh tests/theme-validate.test.sh tests/themes-import.test.sh; do
   [ -f "$file" ] || continue
   if bash -n "$file"; then
     :

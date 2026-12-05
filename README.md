@@ -67,7 +67,9 @@ extensiones.
   vive el desarrollo, los tags y el release.
 - **Espejo GitHub:** [github.com/Angel-JASG/luma](https://github.com/Angel-JASG/luma), para
   quien instala o sigue el proyecto desde GitHub. Se sincroniza desde el canónico y las
-  releases se publican en ambas forjas.
+  releases se publican en ambas forjas. Si el espejo va por detrás, `luma update` no puede
+  inventar los commits que faltan: la instalación canónica es la que recibe los temas nuevos
+  primero.
 
 El id del plugin (`angel-jasg.luma`) y la configuración no cambian según la URL desde la que
 instales.
@@ -96,9 +98,17 @@ El atajo llama a la ruta absoluta `$HOME/.local/bin/luma-toggle`;
 `~/.local/bin` debe estar en `PATH` para `luma` y para los shims.
 
 ```bash
+luma update      # actualiza el plugin y los binarios; no toca keybind ni config
 luma rollback    # restaura config, keybind y archivos; conserva el estado
 luma uninstall   # restaura lo mismo y retira el estado
 ```
+
+`luma update` usa `omarchy plugin update --yes`: hace fetch, avanza sólo con fast-forward,
+valida y revierte si el plugin nuevo no cumple el manifiesto. No pregunta para que funcione
+también sin TTY; si quieres revisar el diff antes, ejecuta `omarchy plugin update` a mano.
+Después refresca `luma`, `luma-toggle` y los shims solo si el estado de `luma install` sigue
+gestionándolos. Si Ajustes sigue mostrando la galería vieja, `omarchy restart shell` recarga
+el QML.
 
 `uninstall` y `rollback` restauran el snapshot de `config.json` y `bindings.lua` anterior a la
 instalación. Los cambios hechos después se archivan en
@@ -137,6 +147,7 @@ luma                      # abre o cierra
 luma open '{"query":"cod"}'
 luma install              # CLI, wrapper, shims y SUPER + SPACE
 luma rollback             # restaura el estado anterior
+luma update               # actualiza el plugin y los binarios instalados
 luma uninstall            # restaura y retira el estado
 luma theme validate --all # valida los temas del repo y del usuario
 luma theme import <ruta> # valida y copia un tema JSONC local al usuario
@@ -152,8 +163,9 @@ install` copia archivos a `~/.local/bin` con backup y hash previo.
 `luma doctor` muestra el estado del plugin y qué binarios encuentra. Los marcados como
 `core` (`omarchy-shell`, `timeout`, `stat`, `head`, `xdg-open`) hacen falta para el uso
 diario; el resto habilita una función concreta (`fd` archivos, `bwrap` extensiones, `node`
-temas, `curl` divisas). `luma doctor --json` devuelve `{tools, missing, ok}` para scripts y
-tests.
+temas de usuario y extensiones, `curl` divisas). Los trece temas curados se leen de
+`themes/index.json` y no necesitan Node; sin Node solo se pierden los temas propios.
+`luma doctor --json` devuelve `{tools, missing, ok}` para scripts y tests.
 
 ## Configuración
 
@@ -185,8 +197,9 @@ Todo es opcional. `~/.config/luma/config.json` (modelo en
   `hacker`, `aurora`, `aurora-edge`, `aurum`, `liquid-prism`, `neon`, `nocturne`,
   `pixel-art`, `startwave-xp` y `omarchy-ember`. Al instalar el plugin aparecen
   automáticamente en la galería, sin importarlos a mano; se leen del plugin y se
-  actualizan con él. La galería muestra `glass`, `omarchy`, esos trece y los temas de
-  usuario. Los demás built-ins (`graphite`, `linear`, `raycast`, `vercel`, `notion`,
+  actualizan con él. Los curados salen de `themes/index.json`, así que la galería
+  funciona aunque no haya Node; los temas de usuario sí necesitan Node para listarse.
+  La galería muestra `glass`, `omarchy`, esos trece y los temas de usuario. Los demás built-ins (`graphite`, `linear`, `raycast`, `vercel`, `notion`,
   `omarchy-light`) quedan como base de `extends` para no perderlos.
 - **temas propios**: `~/.config/luma/themes/<id>/theme.jsonc`. El formato, las
   funciones de color, los parts y los shaders están en
