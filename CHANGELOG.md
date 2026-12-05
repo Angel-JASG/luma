@@ -3,7 +3,7 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
-## [0.1.1] - 2026-12-04
+## [0.1.1] - 2026-12-05
 
 ### Añadido
 
@@ -57,6 +57,10 @@ semántico.
   mañana/tarde/noche según la hora y el idioma de Omarchy.
 - `PixelArt` responde a todas las acciones: abrir, teclear, seleccionar, resolver, ejecutar,
   copiar, error y cerrar.
+- `luma update` muestra los commits pendientes y pide confirmación antes de aplicarlos;
+  `--yes` la omite para scripts. La descarga usa la URL validada y se rechaza si el commit
+  aplicado no es el que se revisó.
+- `uninstall` y `rollback` solo restauran las rutas congeladas al instalar.
 
 ### Corregido
 
@@ -73,6 +77,7 @@ semántico.
   la gracia completa del fallback.
 - La galería de Ajustes ya no depende de Node para enseñar los temas curados; sin Node solo
   faltan los temas de usuario.
+- El README está reescrito en lenguaje llano y muestra los cuatro temas en la cabecera.
 
 ### Seguridad
 
@@ -80,6 +85,10 @@ semántico.
   del permiso, no como un escape del aislamiento.
 - `background.image` solo puede vivir en `assets/` del tema, sin symlinks, sin `..`, con extensión
   raster y máximo 8 MB. El validador lo comprueba antes de cargar el tema.
+- El manifiesto de instalación solo acepta rutas gestionadas y backups con hash, sin symlinks.
+- El runner de extensiones impide que una extensión redefina `JSON.stringify` o
+  `process.stdout.write`, rechaza respuestas con más de un marcador y no pasa `SSH_AUTH_SOCK`.
+- Los subjects del log mostrados antes de actualizar se saneen para evitar secuencias de control.
 
 ## [0.1.0] - 2026-12-03
 
