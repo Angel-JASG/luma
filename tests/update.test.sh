@@ -65,7 +65,14 @@ cat >"$FAKE_BIN/omarchy" <<FAKE
 if [[ "\${1:-}" == "plugin" && "\${2:-}" == "update" ]]; then
   printf '%s\n' "\$*" >>"$TMP/update.log"
   printf '#!/bin/bash\nprintf "new toggle\\\\n"\n' >"$PLUGIN/bin/luma-toggle"
-  /usr/bin/git -C "$PLUGIN_REPO" merge --ff-only FETCH_HEAD >/dev/null 2>&1 || exit 1
+  if [[ -f "$TMP/diverge" ]]; then
+    # omarchy trae un commit local distinto del revisado.
+    printf 'divergente\n' >"$PLUGIN_REPO/diverge.txt"
+    /usr/bin/git -C "$PLUGIN_REPO" add diverge.txt
+    /usr/bin/git -C "$PLUGIN_REPO" commit -q -m divergente || exit 1
+  else
+    /usr/bin/git -C "$PLUGIN_REPO" merge --ff-only FETCH_HEAD >/dev/null 2>&1 || exit 1
+  fi
   exit 0
 fi
 exit 1
@@ -137,9 +144,22 @@ check "plugin queda en el commit revisado" "si" \
   "$([[ "$(git -C "$PLUGIN_REPO" rev-parse HEAD)" = \
         "$(git -C "$PLUGIN_REPO" rev-parse FETCH_HEAD)" ]] && echo si || echo no)"
 
+# Si omarchy trae otro commit distinto del revisado, se detecta y no se copian
+# los binarios aunque el checkout ya haya avanzado.
+: >"$TMP/diverge"
+printf '#!/bin/bash\nprintf "old luma\\n"\n' >"$BIN_DIR/luma"
+chmod +x "$BIN_DIR/luma"
+set +e
+output="$(run_luma update --yes 2>&1)"
+code=$?
+set -e
+check "commit distinto rechazado" "1" "$code"
+check "avisa del commit distinto" "1" "$(printf '%s\n' "$output" | grep -c 'commit distinto')"
+check "sin binarios nuevos" "old luma" "$("$BIN_DIR/luma")"
+
 if ((fail > 0)); then
   echo "update.test.sh: $fail failed"
   exit 1
 fi
 
-echo "update.test.sh: 14 passed, 0 failed"
+echo "update.test.sh: 17 passed, 0 failed"

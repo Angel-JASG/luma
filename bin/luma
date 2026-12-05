@@ -234,12 +234,12 @@ check_remote() {
 # Muestra lo que se va a aplicar y pide confirmación. Sin terminal no se asume
 # nada: el llamador debe pasar --yes expresamente.
 confirm_update() {
-  local directory="$1" assume_yes="$2" log answer
-  log="$(git -C "$directory" log --oneline HEAD..FETCH_HEAD 2>/dev/null || true)"
+  local directory="$1" assume_yes="$2" commit="${3:-FETCH_HEAD}" log answer
+  log="$(git -C "$directory" log --oneline HEAD.."$commit" 2>/dev/null || true)"
   if [ -n "$log" ]; then
     echo "Luma: commits pendientes en $directory"
-    # Un subject con secuencias ESC no debe reescribir lo que acaba de leerse.
-    printf '%s\n' "$log" | cat -v
+    # Se quitan las secuencias de control sin estropear el UTF-8 de los subjects.
+    printf '%s\n' "$log" | tr -d '\001-\010\013\014\016-\037\177'
   else
     echo "Luma: sin commits nuevos"
   fi
@@ -285,11 +285,13 @@ update_luma() {
     # config cambiados no deben mostrar unos commits y aplicar otros.
     git -C "$plugin_dir" fetch --quiet "$origin" HEAD \
       || die "no se pudo consultar el remoto del plugin"
-    confirm_update "$plugin_dir" "$assume_yes"
-    [ "$(remote_url "$plugin_dir")" = "$origin" ] \
-      || die "el remoto cambió durante la actualización"
+    # Se congela antes de la pregunta: lo que se muestra y lo que se valida
+    # después tiene que ser exactamente el mismo commit.
     confirmed="$(git -C "$plugin_dir" rev-parse FETCH_HEAD 2>/dev/null)" \
       || die "no se pudo identificar el commit revisado"
+    confirm_update "$plugin_dir" "$assume_yes" "$confirmed"
+    [ "$(remote_url "$plugin_dir")" = "$origin" ] \
+      || die "el remoto cambió durante la actualización"
     omarchy plugin update "$PLUGIN_ID" --yes || die "no se pudo actualizar el plugin"
     [ "$(git -C "$plugin_dir" rev-parse HEAD 2>/dev/null || true)" = "$confirmed" ] \
       || die "el plugin quedó en un commit distinto al revisado; no se copiaron binarios"
@@ -300,7 +302,9 @@ update_luma() {
     check_remote "$root_real"
     git -C "$root_real" fetch --quiet "$origin" HEAD \
       || die "no se pudo consultar el remoto del plugin"
-    confirm_update "$root_real" "$assume_yes"
+    confirmed="$(git -C "$root_real" rev-parse FETCH_HEAD 2>/dev/null)" \
+      || die "no se pudo identificar el commit revisado"
+    confirm_update "$root_real" "$assume_yes" "$confirmed"
     [ "$(remote_url "$root_real")" = "$origin" ] \
       || die "el remoto cambió durante la actualización"
     if command -v omarchy >/dev/null 2>&1; then
@@ -308,7 +312,7 @@ update_luma() {
       # avanzado a un árbol roto si la validación falla.
       local checkdir
       checkdir="$(mktemp -d)" || die "no se pudo crear el directorio de validación"
-      if ! git -C "$root_real" worktree add --detach "$checkdir" FETCH_HEAD >/dev/null 2>&1; then
+      if ! git -C "$root_real" worktree add --detach "$checkdir" "$confirmed" >/dev/null 2>&1; then
         rmdir "$checkdir" 2>/dev/null || true
         die "no se pudo preparar la validación del plugin"
       fi
@@ -318,7 +322,7 @@ update_luma() {
       fi
       git -C "$root_real" worktree remove --force "$checkdir" >/dev/null 2>&1 || true
     fi
-    git -C "$root_real" merge --ff-only FETCH_HEAD \
+    git -C "$root_real" merge --ff-only "$confirmed" \
       || die "git no pudo avanzar sin mezclar; revisa los cambios locales en $root_real"
     if command -v omarchy-shell >/dev/null 2>&1; then
       omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
@@ -533,8 +537,8 @@ managed_target() {
     done < "$targets"
     return 1
   fi
-  # Instalaciones anteriores a este archivo: solo rutas canónicas. Un dotfile
-  # con symlink necesita restauración manual.
+  # Instalaciones anteriores a este archivo: solo rutas canónicas. Los dotfiles
+  # enlazados (Stow/chezmoi) se restauran a mano desde $INSTALL_DIR/backups.
   case "$target" in
     "$(config_home)/luma/config.json" | "$HYPR_DIR/bindings.lua" | \
     "$HOME/.local/bin/luma" | "$HOME/.local/bin/luma-toggle" | \
@@ -553,7 +557,8 @@ validate_manifest() {
     case "$existed" in 0 | 1) ;; *) die "existed inválido en manifiesto: $existed" ;; esac
     [[ "$target" == /* ]] || die "target relativo en manifiesto: $target"
     case "$target" in */../* | */..) die "target con .. en manifiesto: $target" ;; esac
-    managed_target "$target" || die "target no gestionado por Luma: $target"
+    managed_target "$target" \
+      || die "target no gestionado por Luma: $target (si instalaste con Stow/chezmoi antes de que se congelaran las rutas, restaura a mano desde $INSTALL_DIR/backups)"
     if [ "$existed" = "1" ]; then
       [[ "$backup" == "$BACKUP_DIR"/* ]] || die "backup fuera de $BACKUP_DIR: $backup"
       case "$backup" in */../* | */..) die "backup con .. en manifiesto: $backup" ;; esac

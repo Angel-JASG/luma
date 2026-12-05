@@ -113,9 +113,11 @@ el diff antes, ejecuta `omarchy plugin update` a mano. Después refresca `luma`,
 y los shims solo si el estado de `luma install` sigue gestionándolos. Si Ajustes sigue
 mostrando la galería vieja, `omarchy restart shell` recarga el QML.
 
-`uninstall` y `rollback` restauran el snapshot de `config.json` y `bindings.lua` anterior a la
-instalación. Los cambios hechos después se archivan en
-`$XDG_STATE_HOME/luma/install/removed` antes de restaurar.
+`uninstall` y `rollback` restauran las rutas congeladas al instalar, con el snapshot de
+`config.json` y `bindings.lua` anterior a la instalación. Los cambios hechos después se
+archivan en `$XDG_STATE_HOME/luma/install/removed` antes de restaurar. En instalaciones
+anteriores a ese congelado, los dotfiles enlazados (Stow/chezmoi) se restauran a mano desde
+`$XDG_STATE_HOME/luma/install/backups`.
 
 ## Contrato del plugin
 
