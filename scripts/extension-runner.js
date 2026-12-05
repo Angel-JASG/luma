@@ -23,10 +23,15 @@ function extensionRoot() {
   return path.join(configHome(), "luma", "extensions")
 }
 
+// La extensión se carga con require en este mismo proceso: podría redefinir
+// JSON.stringify o process.stdout.write. Se capturan antes de cargarla.
+const SAFE_STRINGIFY = JSON.stringify
+const SAFE_WRITE = process.stdout.write.bind(process.stdout)
+
 function output(value) {
-  const json = JSON.stringify(value)
-  if (TOKEN) process.stdout.write("\n" + TOKEN + "\n" + json)
-  else process.stdout.write(json)
+  const json = SAFE_STRINGIFY(value)
+  if (TOKEN) SAFE_WRITE("\n" + TOKEN + "\n" + json)
+  else SAFE_WRITE(json)
 }
 
 function fail(error) {

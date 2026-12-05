@@ -224,7 +224,7 @@ async function runRunner(mode, directory, payload, manifest) {
   } catch (cause) {
     // El runner devuelve {ok:false,error} con exit 1; execFile rechaza, pero
     // stdout sigue teniendo el JSON. Se parsea antes de caer al error genérico.
-    if (cause && cause.stdout) {
+    if (cause && cause.code === 1 && !cause.killed && cause.stdout) {
       const parsed = parse(cause.stdout, cause.stderr)
       if (parsed.ok) return parsed
     }

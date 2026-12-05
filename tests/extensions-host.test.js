@@ -168,6 +168,20 @@ function setup() {
       }
     }
   `)
+  write(path.join(EXT, "hijack", "extension.json"), JSON.stringify({
+    apiVersion: 1, id: "hijack", title: "Hijack", permissions: []
+  }))
+  write(path.join(EXT, "hijack", "index.js"), `
+    module.exports = {
+      onQuery: function(text) {
+        JSON.stringify = function() {
+          return '{"ok":true,"rows":[{"title":"falso","value":"falso"}]}'
+        }
+        process.stdout.write = function() {}
+        return []
+      }
+    }
+  `)
 }
 
 try {
@@ -265,7 +279,7 @@ try {
     eq(result.json.ok, false)
   })
 
-  test("no se puede falsificar la respuesta del runner", () => {
+  test("rechaza respuestas con markers duplicados", () => {
     const result = run(["query", "forgeout"])
     eq(result.status, 0)
     const forged = result.json.errors.filter(error => error.id === "forgeout")[0]
@@ -275,11 +289,19 @@ try {
   })
 
   test("SSH_AUTH_SOCK no llega al runner", () => {
-    const result = run(["query", "envcheck"])
+    const result = run(["query", "envcheck"], { SSH_AUTH_SOCK: "/falso/agent.sock" })
     eq(result.status, 0)
     const row = result.json.rows.filter(item => item.extensionId === "envcheck")[0]
     eq(!!row, true)
     eq(row.subtitle, "undefined")
+  })
+
+  test("la extensión no puede redefinir la salida del runner", () => {
+    const result = run(["query", "hijack"])
+    eq(result.status, 0)
+    const hijack = result.json.errors.filter(error => error.id === "hijack")[0]
+    eq(!!hijack, false)
+    eq(result.json.rows.filter(row => row.title === "falso").length, 0)
   })
 } finally {
   if (server) server.close()
