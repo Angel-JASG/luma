@@ -84,6 +84,19 @@ test("una ruta no busca en el menú", () => {
   eq(OmarchyMenu.search(parsed, {}, "main.py", "es", []).length, 0)
 })
 
+test("los submenús profundos usan el último id del stack", () => {
+  const def = {
+    root: {},
+    setup: { label: "Configurar" },
+    "setup.default": { label: "Predeterminados" },
+    "setup.default.terminal": { label: "Terminal", action: "omarchy terminal" },
+    "setup.default.editor": { label: "Editor", action: "omarchy editor" }
+  }
+  const rows = OmarchyMenu.rowsFor(def, {}, ["root", "setup", "setup.default"], "es", [])
+  eq(rows.map(row => row.id).sort(), ["menu:setup.default.editor", "menu:setup.default.terminal"])
+  eq(OmarchyMenu.rowsFor(def, {}, ["root", "setup"], "es", [])[0].id, "menu:setup.default")
+})
+
 test("un grupo con un solo nieto sigue contando como padre", () => {
   const def = {
     root: {},

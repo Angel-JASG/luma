@@ -118,7 +118,11 @@ function iconFor(entry, id, definition) {
 // Children of `path` (["root"] by default). Dotted ids define the tree, and
 // groups that only exist as prefixes are created on the fly.
 function childrenOf(definition, path) {
-  var prefix = path && path.length > 1 ? path.slice(1).join(".") + "." : ""
+  // Cada nivel del stack guarda el id completo ("setup", "setup.default"), no
+  // un segmento. Unir todo el stack producía "setup.setup.default." y dejaba
+  // vacío cualquier submenú de segundo nivel en adelante.
+  var tail = path && path.length > 1 ? String(path[path.length - 1]) : ""
+  var prefix = tail.length > 0 ? tail + "." : ""
   var seen = {}
   var rows = []
 

@@ -2154,12 +2154,12 @@ Item {
     watchChanges: true
     onLoaded: {
       root.menuDefinition = OmarchyMenu.parseDefinition(text())
-      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
       else if (root.hasQuery) root.refreshRows()
     }
     onFileChanged: {
       root.menuDefinition = OmarchyMenu.parseDefinition(text())
-      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
     }
   }
 
@@ -2171,12 +2171,12 @@ Item {
     watchChanges: true
     onLoaded: {
       root.menuTranslations = OmarchyMenu.parseTranslations(text())
-      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
       else if (root.hasQuery) root.refreshRows()
     }
     onFileChanged: {
       root.menuTranslations = OmarchyMenu.parseTranslations(text())
-      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
     }
     onLoadFailed: root.menuTranslations = ({})
   }
