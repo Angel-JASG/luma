@@ -385,7 +385,8 @@ PanelWindow {
           NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
         }
         onActivated: function(index) { app.activate(index) }
-        onHovered: function(index) { app.selectIndex(index) }
+        onHovered: function(index) { app.hoverIndex(index) }
+        onMouseMoved: app.noteMouseMoved()
       }
 
       Rectangle {

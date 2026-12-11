@@ -54,6 +54,7 @@ Item {
 
   signal activated(int index)
   signal hovered(int index)
+  signal mouseMoved()
 
   readonly property bool empty: root.rows.length === 0
   readonly property int inset: 0
@@ -288,6 +289,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onContainsMouseChanged: if (containsMouse) root.hovered(row.index)
+        onPositionChanged: root.mouseMoved()
         onClicked: root.activated(row.index)
       }
     }

@@ -60,6 +60,10 @@ Item {
   property bool greeted: false
   property string query: ""
   property int selectedIndex: 0
+  // Al abrir, el ratón suele estar quieto sobre una fila. Los delegates se
+  // reciclan al escribir y vuelven a emitir containsMouse; sin este guard ese
+  // hover fantasma cambia la selección justo antes de dar Enter.
+  property bool mouseIgnoredUntilMoved: true
   property var rows: []
   property int currentHour: 8
   property bool blurEnabled: false
@@ -619,6 +623,7 @@ Item {
     root.greeted = false
     root.currentHour = new Date().getHours()
     root.selectedIndex = 0
+    root.mouseIgnoredUntilMoved = true
     root.query = ""
     // Una petición dmenu anterior no puede quedar esperando para siempre: se
     // marca como cancelada antes de reemplazar el estado.
@@ -731,6 +736,7 @@ Item {
     root.previewPath = ""
     root.previewData = ({ mode: "empty" })
     root.selectedIndex = 0
+    root.mouseIgnoredUntilMoved = true
   }
 
   // ---------------------------------------------------------------- search
@@ -1116,6 +1122,17 @@ Item {
     root.selectedIndex = next
     root.playFx("select")
     root.updatePreview()
+  }
+
+  // Sólo el hover pasa por aquí: las flechas siguen usando selectIndex, así
+  // que el teclado nunca queda bloqueado por el guard del ratón.
+  function hoverIndex(index) {
+    if (root.mouseIgnoredUntilMoved) return
+    root.selectIndex(index)
+  }
+
+  function noteMouseMoved() {
+    root.mouseIgnoredUntilMoved = false
   }
 
   function moveSelection(delta) {
