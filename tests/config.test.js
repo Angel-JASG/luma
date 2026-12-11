@@ -47,6 +47,22 @@ test("los quicklinks sólo aceptan http(s)", () => {
   eq(Object.keys(c.quicklinks), ["@ok"])
 })
 
+test("el orden de resultados por defecto es apps, configuración, archivos", () => {
+  eq(Config.merge("{}").resultOrder, ["apps", "config", "files"])
+  eq(Config.merge('{"resultOrder":["files","apps","config"]}').resultOrder,
+    ["files", "apps", "config"])
+  eq(Config.merge('{"resultOrder":["apps","apps","files"]}').resultOrder,
+    ["apps", "config", "files"])
+  eq(Config.merge('{"resultOrder":"raro"}').resultOrder, ["apps", "config", "files"])
+})
+
+test("arrangeGroups respeta el orden guardado y omite grupos vacíos", () => {
+  const buckets = { apps: ["a"], config: ["c"], files: ["f"] }
+  eq(Config.arrangeGroups(buckets, ["apps", "config", "files"]), ["a", "c", "f"])
+  eq(Config.arrangeGroups(buckets, ["files", "apps", "config"]), ["f", "a", "c"])
+  eq(Config.arrangeGroups({ apps: ["a"], config: [], files: [] }, ["files", "config", "apps"]), ["a"])
+})
+
 test("__proto__ en themes o quicklinks no reescribe prototipos", () => {
   const c = Config.merge('{"themes":{"__proto__":{"base":"glass"}},"quicklinks":{"__proto__":"https://x.dev"}}')
   eq(Object.prototype.hasOwnProperty.call(c.themes, "__proto__"), false)

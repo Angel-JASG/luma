@@ -11,6 +11,12 @@ Column {
   property bool active: false
   property bool animations: true
   property string animationsLabel: ""
+  property string resultOrderLabel: ""
+  property string resultOrderHint: ""
+  property string resultAppsLabel: ""
+  property string resultConfigLabel: ""
+  property string resultFilesLabel: ""
+  property string resultOrderFirst: "apps"
   property real rowWidth: 0
   property var cards: []
   property string previewMode: ""
@@ -36,6 +42,7 @@ Column {
   signal choosePreview(string value)
   signal chooseFocus(bool value)
   signal chooseAnimations(bool value)
+  signal chooseResultOrder(string value)
 
   width: rowWidth
   spacing: Style.space(10)
@@ -139,6 +146,38 @@ Column {
     foreground: pane.foreground
     accent: pane.accent
     onChoose: function(value) { pane.choosePreview(value) }
+  }
+
+  Text {
+    textFormat: Text.PlainText
+    text: pane.resultOrderLabel
+    color: pane.muted
+    font.family: pane.fontFamily
+    font.pixelSize: Style.font.caption
+  }
+
+  Text {
+    textFormat: Text.PlainText
+    text: pane.resultOrderHint
+    color: pane.muted
+    opacity: 0.75
+    font.family: pane.fontFamily
+    font.pixelSize: Style.font.caption
+  }
+
+  SegmentedChoice {
+    options: ["apps", "config", "files"]
+    fontFamily: pane.fontFamily
+    current: pane.resultOrderFirst
+    labelFor: function(value) {
+      if (value === "apps") return pane.resultAppsLabel
+      if (value === "config") return pane.resultConfigLabel
+      return pane.resultFilesLabel
+    }
+    foreground: pane.foreground
+    accent: pane.accent
+    itemWidth: Style.space(120)
+    onChoose: function(value) { pane.chooseResultOrder(value) }
   }
 
   Text {

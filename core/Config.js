@@ -7,6 +7,38 @@
 var FEATURES = ["files", "previews", "calc", "currency", "units", "time", "quicklinks",
   "shell", "qr", "color", "web", "agents", "system", "extensions", "commands"]
 
+// Result groups, in the order Luma prefers by default: applications, then
+// configuration/menu entries, then files. An exact match always wins before
+// this order is applied.
+var RESULT_GROUPS = ["apps", "config", "files"]
+
+function resultOrder(value) {
+  if (!value || typeof value !== "object" || value.length !== RESULT_GROUPS.length)
+    return RESULT_GROUPS.slice()
+  var seen = {}
+  var out = []
+  for (var i = 0; i < value.length; i++) {
+    var group = String(value[i]).toLowerCase()
+    if (RESULT_GROUPS.indexOf(group) === -1 || seen[group]) return RESULT_GROUPS.slice()
+    seen[group] = true
+    out.push(group)
+  }
+  return out
+}
+
+// Flatten buckets in the saved order. buckets is a plain map of arrays; a
+// missing bucket is simply skipped.
+function arrangeGroups(buckets, order) {
+  var sequence = resultOrder(order)
+  var rows = []
+  for (var i = 0; i < sequence.length; i++) {
+    var group = buckets && buckets[sequence[i]]
+    if (!group || group.length === 0) continue
+    for (var j = 0; j < group.length; j++) rows.push(group[j])
+  }
+  return rows
+}
+
 var DEFAULTS = {
   theme: "glass",
   preview: "expand",   // expand | fixed | off
@@ -15,6 +47,7 @@ var DEFAULTS = {
   agent: "default",
   browser: "",
   displayName: "",
+  resultOrder: ["apps", "config", "files"],
   themes: {},
   quicklinks: {},
   features: { files: true, previews: true, calc: true, currency: true, web: true, agents: true,
@@ -30,6 +63,7 @@ function defaults() {
     agent: DEFAULTS.agent,
     browser: DEFAULTS.browser,
     displayName: DEFAULTS.displayName,
+    resultOrder: resultOrder(DEFAULTS.resultOrder),
     themes: {},
     quicklinks: {},
     features: {}
@@ -66,6 +100,7 @@ function merge(raw) {
   if (typeof parsed.browser === "string") config.browser = parsed.browser
   if (typeof parsed.displayName === "string")
     config.displayName = parsed.displayName.trim().slice(0, 40)
+  config.resultOrder = resultOrder(parsed.resultOrder)
   if (parsed.quicklinks && typeof parsed.quicklinks === "object") {
     for (var alias in parsed.quicklinks) {
       var target = parsed.quicklinks[alias]
@@ -102,5 +137,6 @@ function enabled(config, feature) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { merge: merge, defaults: defaults, enabled: enabled, FEATURES: FEATURES, DEFAULTS: DEFAULTS }
+  module.exports = { merge: merge, defaults: defaults, enabled: enabled, FEATURES: FEATURES,
+    DEFAULTS: DEFAULTS, RESULT_GROUPS: RESULT_GROUPS, resultOrder: resultOrder, arrangeGroups: arrangeGroups }
 }

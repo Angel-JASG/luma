@@ -117,6 +117,10 @@ Item {
   property var dmenuSaved: []
   property var commands: []
   property var commandRows: []
+  // Coincidencias del menú de Omarchy mezcladas en una búsqueda libre: se
+  // conservan para que "configurar" no pierda la entrada exacta del menú.
+  property var configRows: []
+  readonly property string resultOrderFirst: Config.resultOrder(root.config.resultOrder)[0]
   property var extensionRows: []
   property int extensionGen: 0
   property string extensionQueryText: ""
@@ -733,6 +737,7 @@ Item {
     root.rows = []
     root.appRows = []
     root.fileRows = []
+    root.configRows = []
     root.previewPath = ""
     root.previewData = ({ mode: "empty" })
     root.selectedIndex = 0
@@ -930,11 +935,11 @@ Item {
       var menuHits = OmarchyMenu.search(root.menuDefinition, root.menuTranslations,
         trimmed, root.language === "en" ? "en" : "es", ["apps"])
       if (menuHits.length > 0) {
-        // Apps first: "brav" must launch Brave, not the menu entry
-        // "Instalar › Navegador › Brave". The menu is the fallback for text
-        // that no app matches.
-        if (appRows && appRows.length > 0) return { kind: "apps", query: text }
-        return { kind: "menu", query: text, rows: menuHits }
+        // Antes se descartaban todas las coincidencias del menú si había apps,
+        // así "configurar" mostraba "Configuración de impresión" y no la entrada
+        // exacta "Configurar". Ahora se conservan y rebuildRows pone primero la
+        // coincidencia exacta; el resto sigue el orden configurado por grupos.
+        return { kind: "apps", query: text, menuRows: menuHits }
       }
     }
 
@@ -961,6 +966,7 @@ Item {
 
     root.fileRows = []
     root.commandRows = []
+    root.configRows = []
     root.extensionRows = []
     root.extensionGen++
     root.searchGen++
@@ -1016,6 +1022,7 @@ Item {
     root.commandRows = Config.enabled(root.config, "commands")
       ? Commands.match(root.commands, next.query) : []
     root.appRows = appRows
+    root.configRows = next.menuRows || []
     root.rebuildRows()
     root.scheduleExtensions(next.query)
 
@@ -1043,9 +1050,21 @@ Item {
   }
 
   function rebuildRows() {
-    var rows = root.commandRows.slice().concat(root.appRows)
-    if (root.fileRows.length > 0) rows = rows.concat(root.fileRows)
-    if (root.extensionRows.length > 0) rows = rows.concat(root.extensionRows)
+    var exact = []
+    var buckets = {
+      apps: root.commandRows.slice().concat(root.appRows),
+      config: [],
+      files: root.fileRows.slice()
+    }
+    // Una coincidencia exacta del menú manda antes que cualquier grupo: así
+    // "configurar" abre Configurar aunque también haya apps parecidas.
+    for (var i = 0; i < root.configRows.length; i++) {
+      var row = root.configRows[i]
+      if (row.score === 100) exact.push(row)
+      else buckets.config.push(row)
+    }
+    if (root.extensionRows.length > 0) buckets.apps = buckets.apps.concat(root.extensionRows)
+    var rows = exact.concat(Config.arrangeGroups(buckets, root.config.resultOrder))
     root.rows = rows
     root.armBurst(rows)
     if (root.selectedIndex >= rows.length) root.selectedIndex = Math.max(0, rows.length - 1)
@@ -1451,6 +1470,17 @@ Item {
 
   function setAgent(value) {
     root.setSetting("agent", value)
+  }
+
+  // Choose which group leads; the other two keep their relative order.
+  function setResultOrderFirst(group) {
+    var first = String(group || "")
+    if (Config.RESULT_GROUPS.indexOf(first) === -1) return
+    var rest = []
+    for (var i = 0; i < Config.RESULT_GROUPS.length; i++) {
+      if (Config.RESULT_GROUPS[i] !== first) rest.push(Config.RESULT_GROUPS[i])
+    }
+    root.setSetting("resultOrder", [first].concat(rest))
   }
 
   function duplicateTheme() {

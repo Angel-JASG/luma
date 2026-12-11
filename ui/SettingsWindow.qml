@@ -256,6 +256,12 @@ PanelWindow {
         duplicateLabel: app.i18n.t("settings.duplicate")
         deleteHint: app.i18n.t("settings.deleteHint")
         previewLabel: app.i18n.t("settings.previewMode")
+        resultOrderLabel: app.i18n.t("settings.resultOrder")
+        resultOrderHint: app.i18n.t("settings.resultOrderHint")
+        resultAppsLabel: app.i18n.t("settings.resultOrder.apps")
+        resultConfigLabel: app.i18n.t("settings.resultOrder.config")
+        resultFilesLabel: app.i18n.t("settings.resultOrder.files")
+        resultOrderFirst: app.resultOrderFirst
         focusLabel: app.i18n.t("settings.focusLine")
         animations: app.config.animations !== false
         animationsLabel: app.i18n.t("settings.animations")
@@ -272,6 +278,7 @@ PanelWindow {
         onRemoveTheme: function(id) { app.deleteTheme(id) }
         onDuplicateTheme: app.duplicateTheme()
         onChoosePreview: function(value) { app.setPreview(value) }
+        onChooseResultOrder: function(value) { app.setResultOrderFirst(value) }
         onChooseFocus: function(value) { app.setFocusLine(value) }
         onChooseAnimations: function(value) { app.setAnimations(value) }
       }

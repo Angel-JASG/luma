@@ -3,6 +3,7 @@
   "preview": "expand",
   "animations": true,
   "displayName": "Angel Flores",
+  "resultOrder": ["apps", "config", "files"],
   "features": {
     "files": true,
     "previews": true,
