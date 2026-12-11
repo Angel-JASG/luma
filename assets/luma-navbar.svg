@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="297mm"
+   height="210mm"
+   viewBox="0 0 1122.5197 793.70081"
+   version="1.1"
+   id="svg1"
+   xml:space="preserve"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   sodipodi:docname="snap-fc1c30ed61dd49c8850fe74f524804d5.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"><sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.63370775"
+     inkscape:cx="629.62778"
+     inkscape:cy="174.3706"
+     inkscape:window-width="1896"
+     inkscape:window-height="1032"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" /><defs
+     id="defs1" /><g
+     inkscape:label="Capa 1"
+     inkscape:groupmode="layer"
+     id="layer1" /><g
+     id="navbar-composition">
+  <defs
+   id="defs170656">
+    <linearGradient
+   id="navGold"
+   x1="0"
+   y1="0"
+   x2="1"
+   y2="1">
+      <stop
+   offset="0"
+   stop-color="#ffe6a6"
+   id="stop170653" />
+      <stop
+   offset="0.36"
+   stop-color="#ffc247"
+   id="stop170654" />
+      <stop
+   offset="0.7"
+   stop-color="#ff8a1f"
+   id="stop170655" />
+      <stop
+   offset="1"
+   stop-color="#ff4d1a"
+   id="stop170656" />
+    </linearGradient>
+    <filter
+   id="navGlow"
+   x="-0.04"
+   y="-0.35"
+   width="1.08"
+   height="1.7"
+   inkscape:auto-region="false"
+   color-interpolation-filters="sRGB">
+      <feGaussianBlur
+   stdDeviation="7"
+   id="feGaussianBlur170656" />
+    </filter>
+  </defs>
+  <rect
+   id="navbar-halo"
+   x="55"
+   y="353"
+   width="1012"
+   height="88"
+   rx="28"
+   fill="none"
+   stroke="url(#navGold)"
+   stroke-width="12"
+   opacity="0.28"
+   filter="url(#navGlow)" />
+  <rect
+   id="navbar"
+   x="61"
+   y="359"
+   width="1000"
+   height="76"
+   rx="22"
+   fill="#0a0806"
+   fill-opacity="0.97"
+   stroke="url(#navGold)"
+   stroke-width="5" />
+  <text
+   id="nav-greeting"
+   x="88"
+   y="406"
+   fill="#8d998c"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="24">Buenas noches, Angel Flores</text>
+</g></svg>

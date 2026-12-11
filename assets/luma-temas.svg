@@ -1,0 +1,1349 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="297mm"
+   height="210mm"
+   viewBox="0 0 1122.5197 793.70081"
+   version="1.1"
+   id="svg1"
+   xml:space="preserve"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   sodipodi:docname="snap-0ce45c0fa98a4dae90a46b9396a1ff00.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"><sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.63370775"
+     inkscape:cx="629.62778"
+     inkscape:cy="174.3706"
+     inkscape:window-width="1896"
+     inkscape:window-height="1032"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" /><defs
+     id="defs1" /><g
+     inkscape:label="Capa 1"
+     inkscape:groupmode="layer"
+     id="layer1" /><g
+     id="poster-bg">
+  <defs
+   id="defs170562">
+    <radialGradient
+   id="poster-glow"
+   cx="0.5"
+   cy="0.5"
+   r="0.5">
+      <stop
+   offset="0"
+   stop-color="#1b2440"
+   stop-opacity="0.75"
+   id="stop170560" />
+      <stop
+   offset="0.55"
+   stop-color="#101525"
+   stop-opacity="0.35"
+   id="stop170561" />
+      <stop
+   offset="1"
+   stop-color="#05060b"
+   stop-opacity="0"
+   id="stop170562" />
+    </radialGradient>
+  </defs>
+  <rect
+   id="bg-solid"
+   x="0"
+   y="0"
+   width="1122.52"
+   height="793.7"
+   fill="#05060b" />
+  <ellipse
+   id="bg-glow"
+   cx="560"
+   cy="430"
+   rx="540"
+   ry="340"
+   fill="url(#poster-glow)" />
+  <text
+   id="poster-title"
+   x="48"
+   y="78"
+   fill="#eafcff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="54"
+   font-weight="700"
+   letter-spacing="4">LUMA</text>
+  <text
+   id="poster-subtitle"
+   x="51"
+   y="106"
+   fill="#7d8ba8"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="13"
+   letter-spacing="2">LA MISMA UI · CUATRO TEMAS</text>
+  <g
+   id="angle-badge"
+   transform="translate(1004,72)">
+    <line
+   x1="0"
+   y1="0"
+   x2="66"
+   y2="0"
+   stroke="#4de2ff"
+   stroke-width="2"
+   id="line170562" />
+    <line
+   x1="0"
+   y1="0"
+   x2="53.4"
+   y2="-38.8"
+   stroke="#ffc247"
+   stroke-width="2"
+   id="line170563" />
+    <text
+   x="-2"
+   y="-46"
+   fill="#ffc247"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="14"
+   id="text170563">+36°</text>
+  </g>
+  <line
+   id="poster-rule"
+   x1="48"
+   y1="705"
+   x2="1074"
+   y2="705"
+   stroke="#2a3248"
+   stroke-width="1" />
+</g><g
+     id="g170583"><g
+       id="strip-hacker"
+       transform="translate(315.65,158) rotate(36)">
+<rect
+   id="panel-hacker"
+   x="0"
+   y="0"
+   width="190"
+   height="520"
+   rx="0"
+   fill="#050d08"
+   stroke="#39ff4a"
+   stroke-opacity=".55"
+   stroke-width="1"
+   stroke-dasharray="2 3" />
+<g
+   id="matrix-hacker"
+   font-family="monospace"
+   font-size="10"
+   fill="#39ff4a"
+   opacity="0.11"><text
+     x="148"
+     y="150"
+     id="text170564">0110</text><text
+     x="148"
+     y="168"
+     id="text170565">1001</text><text
+     x="148"
+     y="186"
+     id="text170566">0101</text><text
+     x="148"
+     y="204"
+     id="text170567">1100</text><text
+     x="148"
+     y="222"
+     id="text170568">0011</text></g>
+<text
+   id="brand-hacker"
+   x="14"
+   y="27"
+   fill="#39ff4a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11"
+   font-weight="700"
+   letter-spacing="2">LUMA</text>
+<g
+   id="dots-hacker"
+   fill="#5fae6e"
+   opacity="0.7"><circle
+     cx="157"
+     cy="22"
+     r="2"
+     id="circle170568" /><circle
+     cx="168"
+     cy="22"
+     r="2"
+     id="circle170569" /><circle
+     cx="179"
+     cy="22"
+     r="2"
+     id="circle170570" /></g>
+<rect
+   id="field-hacker"
+   x="10"
+   y="40"
+   width="170"
+   height="54"
+   rx="0"
+   fill="#020705"
+   stroke="#39ff4a"
+   stroke-opacity=".5"
+   stroke-width="1" />
+<text
+   id="field-text-hacker"
+   x="22"
+   y="73"
+   fill="#39ff4a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="13">buscar…</text>
+<rect
+   id="caret-hacker"
+   x="22"
+   y="81"
+   width="30"
+   height="2"
+   fill="#39ff4a"
+   opacity="0.55" />
+<rect
+   id="sel-hacker"
+   x="6"
+   y="102"
+   width="178"
+   height="56"
+   rx="0"
+   fill="#39ff4a"
+   fill-opacity=".14"
+   stroke="#39ff4a"
+   stroke-opacity=".65"
+   stroke-width="1" />
+<g
+   id="row-hacker-0">
+<rect
+   x="18"
+   y="120"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#39ff4a"
+   fill-opacity="0.12"
+   stroke="#39ff4a"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170570" />
+<text
+   x="25"
+   y="138"
+   fill="#39ff4a"
+   font-family="monospace"
+   font-size="12"
+   id="text170570">❯</text>
+<text
+   x="54"
+   y="131"
+   fill="#d9ffd9"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170571">Abrir agente</text>
+<text
+   x="54"
+   y="147"
+   fill="#5fae6e"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170572">opencode · shell</text>
+</g>
+<g
+   id="row-hacker-1">
+<rect
+   x="18"
+   y="182"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#39ff4a"
+   fill-opacity="0.12"
+   stroke="#39ff4a"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170572" />
+<text
+   x="25"
+   y="200"
+   fill="#39ff4a"
+   font-family="monospace"
+   font-size="12"
+   id="text170573">◈</text>
+<text
+   x="54"
+   y="193"
+   fill="#d9ffd9"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170574">Cambiar tema</text>
+<text
+   x="54"
+   y="209"
+   fill="#5fae6e"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170575">aurora-edge · aurum</text>
+</g>
+<g
+   id="row-hacker-2">
+<rect
+   x="18"
+   y="244"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#39ff4a"
+   fill-opacity="0.12"
+   stroke="#39ff4a"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170575" />
+<text
+   x="25"
+   y="262"
+   fill="#39ff4a"
+   font-family="monospace"
+   font-size="12"
+   id="text170576">⌕</text>
+<text
+   x="54"
+   y="255"
+   fill="#d9ffd9"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170577">Buscar archivo</text>
+<text
+   x="54"
+   y="271"
+   fill="#5fae6e"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170578">~/Documentos/GIT</text>
+</g>
+<g
+   id="row-hacker-3">
+<rect
+   x="18"
+   y="306"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#39ff4a"
+   fill-opacity="0.12"
+   stroke="#39ff4a"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170578" />
+<text
+   x="25"
+   y="324"
+   fill="#39ff4a"
+   font-family="monospace"
+   font-size="12"
+   id="text170579">›</text>
+<text
+   x="54"
+   y="317"
+   fill="#d9ffd9"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170580">Ejecutar comando</text>
+<text
+   x="54"
+   y="333"
+   fill="#5fae6e"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170581">luma theme validate</text>
+</g>
+<rect
+   id="preview-hacker"
+   x="10"
+   y="372"
+   width="170"
+   height="90"
+   rx="0"
+   fill="#020705"
+   stroke="#39ff4a"
+   stroke-opacity=".22"
+   stroke-width="1" />
+<text
+   x="22"
+   y="396"
+   fill="#39ff4a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="10"
+   letter-spacing="1"
+   id="text170582">▶  PREVISIÓN</text>
+<text
+   x="22"
+   y="418"
+   fill="#5fae6e"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170583">comando listo para ejecutar</text>
+<rect
+   x="22"
+   y="438"
+   width="118"
+   height="2"
+   fill="#39ff4a"
+   opacity="0.4"
+   id="rect170583" />
+<text
+   id="foot-hacker"
+   x="14"
+   y="498"
+   fill="#5fae6e"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="8.5">↵ ejecutar   ↑↓ navegar   esc cerrar</text>
+</g></g><g
+     id="g170601"><g
+       id="strip-aurora-edge"
+       transform="translate(525.65,158) rotate(36)">
+<defs
+   id="defs170586"><linearGradient
+     id="grad-aurora"
+     x1="0"
+     y1="0"
+     x2="1"
+     y2="1"><stop
+       offset="0"
+       stop-color="#2ee6ff"
+       id="stop170583" /><stop
+       offset="0.34"
+       stop-color="#4d7cff"
+       id="stop170584" /><stop
+       offset="0.67"
+       stop-color="#a855f7"
+       id="stop170585" /><stop
+       offset="1"
+       stop-color="#ff5ccf"
+       id="stop170586" /></linearGradient></defs>
+<rect
+   id="halo-aurora-edge"
+   x="-7"
+   y="-7"
+   width="204"
+   height="534"
+   rx="27"
+   fill="none"
+   stroke="url(#grad-aurora)"
+   stroke-width="14"
+   opacity="0.22" />
+<rect
+   id="panel-aurora-edge"
+   x="0"
+   y="0"
+   width="190"
+   height="520"
+   rx="20"
+   fill="#080a12"
+   stroke="url(#grad-aurora)"
+   stroke-opacity="1"
+   stroke-width="5" />
+<text
+   id="brand-aurora-edge"
+   x="14"
+   y="27"
+   fill="#2ee6ff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11"
+   font-weight="700"
+   letter-spacing="2">LUMA</text>
+<g
+   id="dots-aurora-edge"
+   fill="#8aa0b4"
+   opacity="0.7"><circle
+     cx="157"
+     cy="22"
+     r="2"
+     id="circle170586" /><circle
+     cx="168"
+     cy="22"
+     r="2"
+     id="circle170587" /><circle
+     cx="179"
+     cy="22"
+     r="2"
+     id="circle170588" /></g>
+<rect
+   id="field-aurora-edge"
+   x="10"
+   y="40"
+   width="170"
+   height="54"
+   rx="14"
+   fill="#000000"
+   fill-opacity="0"
+   stroke="#000000"
+   stroke-opacity="0"
+   stroke-width="1" />
+<text
+   id="field-text-aurora-edge"
+   x="22"
+   y="73"
+   fill="#2ee6ff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="13">buscar…</text>
+<rect
+   id="caret-aurora-edge"
+   x="22"
+   y="81"
+   width="30"
+   height="2"
+   fill="#2ee6ff"
+   opacity="0.55" />
+<rect
+   id="sel-aurora-edge"
+   x="6"
+   y="102"
+   width="178"
+   height="56"
+   rx="8"
+   fill="#2ee6ff"
+   fill-opacity=".14"
+   stroke="#2ee6ff"
+   stroke-opacity=".55"
+   stroke-width="1" />
+<g
+   id="row-aurora-edge-0">
+<rect
+   x="18"
+   y="120"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#2ee6ff"
+   fill-opacity="0.12"
+   stroke="#2ee6ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170588" />
+<text
+   x="25"
+   y="138"
+   fill="#2ee6ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170588">❯</text>
+<text
+   x="54"
+   y="131"
+   fill="#eafcff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170589">Abrir agente</text>
+<text
+   x="54"
+   y="147"
+   fill="#8aa0b4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170590">opencode · shell</text>
+</g>
+<g
+   id="row-aurora-edge-1">
+<rect
+   x="18"
+   y="182"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#2ee6ff"
+   fill-opacity="0.12"
+   stroke="#2ee6ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170590" />
+<text
+   x="25"
+   y="200"
+   fill="#2ee6ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170591">◈</text>
+<text
+   x="54"
+   y="193"
+   fill="#eafcff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170592">Cambiar tema</text>
+<text
+   x="54"
+   y="209"
+   fill="#8aa0b4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170593">aurora-edge · aurum</text>
+</g>
+<g
+   id="row-aurora-edge-2">
+<rect
+   x="18"
+   y="244"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#2ee6ff"
+   fill-opacity="0.12"
+   stroke="#2ee6ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170593" />
+<text
+   x="25"
+   y="262"
+   fill="#2ee6ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170594">⌕</text>
+<text
+   x="54"
+   y="255"
+   fill="#eafcff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170595">Buscar archivo</text>
+<text
+   x="54"
+   y="271"
+   fill="#8aa0b4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170596">~/Documentos/GIT</text>
+</g>
+<g
+   id="row-aurora-edge-3">
+<rect
+   x="18"
+   y="306"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#2ee6ff"
+   fill-opacity="0.12"
+   stroke="#2ee6ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170596" />
+<text
+   x="25"
+   y="324"
+   fill="#2ee6ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170597">›</text>
+<text
+   x="54"
+   y="317"
+   fill="#eafcff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170598">Ejecutar comando</text>
+<text
+   x="54"
+   y="333"
+   fill="#8aa0b4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170599">luma theme validate</text>
+</g>
+<rect
+   id="preview-aurora-edge"
+   x="10"
+   y="372"
+   width="170"
+   height="90"
+   rx="14"
+   fill="#070a12"
+   stroke="#a855f7"
+   stroke-opacity=".5"
+   stroke-width="1" />
+<text
+   x="22"
+   y="396"
+   fill="#2ee6ff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="10"
+   letter-spacing="1"
+   id="text170600">▶  PREVISIÓN</text>
+<text
+   x="22"
+   y="418"
+   fill="#8aa0b4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170601">comando listo para ejecutar</text>
+<rect
+   x="22"
+   y="438"
+   width="118"
+   height="2"
+   fill="#2ee6ff"
+   opacity="0.4"
+   id="rect170601" />
+<text
+   id="foot-aurora-edge"
+   x="14"
+   y="498"
+   fill="#8aa0b4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="8.5">↵ ejecutar   ↑↓ navegar   esc cerrar</text>
+</g></g><g
+     id="g170619"><g
+       id="strip-aurum"
+       transform="translate(735.65,158) rotate(36)">
+<defs
+   id="defs170604"><linearGradient
+     id="grad-aurum"
+     x1="0"
+     y1="0"
+     x2="1"
+     y2="1"><stop
+       offset="0"
+       stop-color="#ffe6a6"
+       id="stop170601" /><stop
+       offset="0.36"
+       stop-color="#ffc247"
+       id="stop170602" /><stop
+       offset="0.7"
+       stop-color="#ff8a1f"
+       id="stop170603" /><stop
+       offset="1"
+       stop-color="#ff4d1a"
+       id="stop170604" /></linearGradient></defs>
+<rect
+   id="halo-aurum"
+   x="-7"
+   y="-7"
+   width="204"
+   height="534"
+   rx="25"
+   fill="none"
+   stroke="url(#grad-aurum)"
+   stroke-width="14"
+   opacity="0.22" />
+<rect
+   id="panel-aurum"
+   x="0"
+   y="0"
+   width="190"
+   height="520"
+   rx="18"
+   fill="#0d0a08"
+   stroke="url(#grad-aurum)"
+   stroke-opacity="1"
+   stroke-width="5" />
+<rect
+   id="specular-aurum"
+   x="18"
+   y="0"
+   width="120"
+   height="2"
+   fill="#ffe6a6"
+   opacity="0.3" />
+<text
+   id="brand-aurum"
+   x="14"
+   y="27"
+   fill="#ffc247"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11"
+   font-weight="700"
+   letter-spacing="2">LUMA</text>
+<g
+   id="dots-aurum"
+   fill="#b3a18a"
+   opacity="0.7"><circle
+     cx="157"
+     cy="22"
+     r="2"
+     id="circle170604" /><circle
+     cx="168"
+     cy="22"
+     r="2"
+     id="circle170605" /><circle
+     cx="179"
+     cy="22"
+     r="2"
+     id="circle170606" /></g>
+<rect
+   id="field-aurum"
+   x="10"
+   y="40"
+   width="170"
+   height="54"
+   rx="14"
+   fill="#000000"
+   fill-opacity="0"
+   stroke="#000000"
+   stroke-opacity="0"
+   stroke-width="1" />
+<text
+   id="field-text-aurum"
+   x="22"
+   y="73"
+   fill="#ffc247"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="13">buscar…</text>
+<rect
+   id="caret-aurum"
+   x="22"
+   y="81"
+   width="30"
+   height="2"
+   fill="#ffc247"
+   opacity="0.55" />
+<rect
+   id="sel-aurum"
+   x="6"
+   y="102"
+   width="178"
+   height="56"
+   rx="8"
+   fill="#ffc247"
+   fill-opacity=".16"
+   stroke="#ffc247"
+   stroke-opacity=".65"
+   stroke-width="1" />
+<g
+   id="row-aurum-0">
+<rect
+   x="18"
+   y="120"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#ffc247"
+   fill-opacity="0.12"
+   stroke="#ffc247"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170606" />
+<text
+   x="25"
+   y="138"
+   fill="#ffc247"
+   font-family="monospace"
+   font-size="12"
+   id="text170606">❯</text>
+<text
+   x="54"
+   y="131"
+   fill="#f6efe4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170607">Abrir agente</text>
+<text
+   x="54"
+   y="147"
+   fill="#b3a18a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170608">opencode · shell</text>
+</g>
+<g
+   id="row-aurum-1">
+<rect
+   x="18"
+   y="182"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#ffc247"
+   fill-opacity="0.12"
+   stroke="#ffc247"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170608" />
+<text
+   x="25"
+   y="200"
+   fill="#ffc247"
+   font-family="monospace"
+   font-size="12"
+   id="text170609">◈</text>
+<text
+   x="54"
+   y="193"
+   fill="#f6efe4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170610">Cambiar tema</text>
+<text
+   x="54"
+   y="209"
+   fill="#b3a18a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170611">aurora-edge · aurum</text>
+</g>
+<g
+   id="row-aurum-2">
+<rect
+   x="18"
+   y="244"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#ffc247"
+   fill-opacity="0.12"
+   stroke="#ffc247"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170611" />
+<text
+   x="25"
+   y="262"
+   fill="#ffc247"
+   font-family="monospace"
+   font-size="12"
+   id="text170612">⌕</text>
+<text
+   x="54"
+   y="255"
+   fill="#f6efe4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170613">Buscar archivo</text>
+<text
+   x="54"
+   y="271"
+   fill="#b3a18a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170614">~/Documentos/GIT</text>
+</g>
+<g
+   id="row-aurum-3">
+<rect
+   x="18"
+   y="306"
+   width="26"
+   height="26"
+   rx="6"
+   fill="#ffc247"
+   fill-opacity="0.12"
+   stroke="#ffc247"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170614" />
+<text
+   x="25"
+   y="324"
+   fill="#ffc247"
+   font-family="monospace"
+   font-size="12"
+   id="text170615">›</text>
+<text
+   x="54"
+   y="317"
+   fill="#f6efe4"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170616">Ejecutar comando</text>
+<text
+   x="54"
+   y="333"
+   fill="#b3a18a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170617">luma theme validate</text>
+</g>
+<rect
+   id="preview-aurum"
+   x="10"
+   y="372"
+   width="170"
+   height="90"
+   rx="14"
+   fill="#0a0806"
+   stroke="#ff8a1f"
+   stroke-opacity=".45"
+   stroke-width="1" />
+<text
+   x="22"
+   y="396"
+   fill="#ffc247"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="10"
+   letter-spacing="1"
+   id="text170618">▶  PREVISIÓN</text>
+<text
+   x="22"
+   y="418"
+   fill="#b3a18a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170619">comando listo para ejecutar</text>
+<rect
+   x="22"
+   y="438"
+   width="118"
+   height="2"
+   fill="#ffc247"
+   opacity="0.4"
+   id="rect170619" />
+<text
+   id="foot-aurum"
+   x="14"
+   y="498"
+   fill="#b3a18a"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="8.5">↵ ejecutar   ↑↓ navegar   esc cerrar</text>
+</g></g><g
+     id="g170634"><g
+       id="strip-pixel-art"
+       transform="translate(945.65,158) rotate(36)">
+<rect
+   id="panel-pixel-art"
+   x="0"
+   y="0"
+   width="190"
+   height="520"
+   rx="0"
+   fill="#11111c"
+   stroke="#4de2ff"
+   stroke-opacity=".9"
+   stroke-width="2" />
+<rect
+   id="panel-inner-pixel-art"
+   x="6"
+   y="6"
+   width="178"
+   height="508"
+   fill="none"
+   stroke="#4de2ff"
+   stroke-opacity="0.55"
+   stroke-width="1" />
+<rect
+   id="stripe-pixel-art"
+   x="6"
+   y="6"
+   width="178"
+   height="6"
+   fill="#ff4fd8"
+   opacity="0.55" />
+<text
+   id="brand-pixel-art"
+   x="14"
+   y="27"
+   fill="#4de2ff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11"
+   font-weight="700"
+   letter-spacing="2">LUMA</text>
+<g
+   id="dots-pixel-art"
+   fill="#a3a3bc"
+   opacity="0.7"><circle
+     cx="157"
+     cy="22"
+     r="2"
+     id="circle170619" /><circle
+     cx="168"
+     cy="22"
+     r="2"
+     id="circle170620" /><circle
+     cx="179"
+     cy="22"
+     r="2"
+     id="circle170621" /></g>
+<rect
+   id="field-pixel-art"
+   x="10"
+   y="40"
+   width="170"
+   height="54"
+   rx="0"
+   fill="#080810"
+   stroke="#4de2ff"
+   stroke-opacity=".7"
+   stroke-width="2" />
+<text
+   id="field-text-pixel-art"
+   x="22"
+   y="73"
+   fill="#4de2ff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="13">buscar…</text>
+<rect
+   id="caret-pixel-art"
+   x="22"
+   y="81"
+   width="30"
+   height="2"
+   fill="#4de2ff"
+   opacity="0.55" />
+<rect
+   id="sel-pixel-art"
+   x="6"
+   y="102"
+   width="178"
+   height="56"
+   rx="0"
+   fill="#ff4fd8"
+   fill-opacity=".2"
+   stroke="#ff4fd8"
+   stroke-opacity=".8"
+   stroke-width="2" />
+<g
+   id="row-pixel-art-0">
+<rect
+   x="18"
+   y="120"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#4de2ff"
+   fill-opacity="0.12"
+   stroke="#4de2ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170621" />
+<text
+   x="25"
+   y="138"
+   fill="#4de2ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170621">❯</text>
+<text
+   x="54"
+   y="131"
+   fill="#f8f8f2"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170622">Abrir agente</text>
+<text
+   x="54"
+   y="147"
+   fill="#a3a3bc"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170623">opencode · shell</text>
+</g>
+<g
+   id="row-pixel-art-1">
+<rect
+   x="18"
+   y="182"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#4de2ff"
+   fill-opacity="0.12"
+   stroke="#4de2ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170623" />
+<text
+   x="25"
+   y="200"
+   fill="#4de2ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170624">◈</text>
+<text
+   x="54"
+   y="193"
+   fill="#f8f8f2"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170625">Cambiar tema</text>
+<text
+   x="54"
+   y="209"
+   fill="#a3a3bc"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170626">aurora-edge · aurum</text>
+</g>
+<g
+   id="row-pixel-art-2">
+<rect
+   x="18"
+   y="244"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#4de2ff"
+   fill-opacity="0.12"
+   stroke="#4de2ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170626" />
+<text
+   x="25"
+   y="262"
+   fill="#4de2ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170627">⌕</text>
+<text
+   x="54"
+   y="255"
+   fill="#f8f8f2"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170628">Buscar archivo</text>
+<text
+   x="54"
+   y="271"
+   fill="#a3a3bc"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170629">~/Documentos/GIT</text>
+</g>
+<g
+   id="row-pixel-art-3">
+<rect
+   x="18"
+   y="306"
+   width="26"
+   height="26"
+   rx="0"
+   fill="#4de2ff"
+   fill-opacity="0.12"
+   stroke="#4de2ff"
+   stroke-opacity="0.4"
+   stroke-width="1"
+   id="rect170629" />
+<text
+   x="25"
+   y="324"
+   fill="#4de2ff"
+   font-family="monospace"
+   font-size="12"
+   id="text170630">›</text>
+<text
+   x="54"
+   y="317"
+   fill="#f8f8f2"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="11.5"
+   id="text170631">Ejecutar comando</text>
+<text
+   x="54"
+   y="333"
+   fill="#a3a3bc"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170632">luma theme validate</text>
+</g>
+<rect
+   id="preview-pixel-art"
+   x="10"
+   y="372"
+   width="170"
+   height="90"
+   rx="0"
+   fill="#191927"
+   stroke="#4de2ff"
+   stroke-opacity=".3"
+   stroke-width="1" />
+<text
+   x="22"
+   y="396"
+   fill="#4de2ff"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="10"
+   letter-spacing="1"
+   id="text170633">▶  PREVISIÓN</text>
+<text
+   x="22"
+   y="418"
+   fill="#a3a3bc"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="9"
+   id="text170634">comando listo para ejecutar</text>
+<rect
+   x="22"
+   y="438"
+   width="118"
+   height="2"
+   fill="#4de2ff"
+   opacity="0.4"
+   id="rect170634" />
+<text
+   id="foot-pixel-art"
+   x="14"
+   y="498"
+   fill="#a3a3bc"
+   font-family="JetBrains Mono Nerd Font, monospace"
+   font-size="8.5">↵ ejecutar   ↑↓ navegar   esc cerrar</text>
+</g></g><g
+     id="poster-labels"><rect
+       x="22"
+       y="718"
+       width="16"
+       height="3"
+       fill="#39ff4a"
+       id="rect170635" /><text
+       x="44"
+       y="726"
+       fill="#39ff4a"
+       font-family="JetBrains Mono Nerd Font, monospace"
+       font-size="12"
+       font-weight="700"
+       letter-spacing="1"
+       id="text170635">01  HACKER</text><rect
+       x="232"
+       y="718"
+       width="16"
+       height="3"
+       fill="#2ee6ff"
+       id="rect170636" /><text
+       x="254"
+       y="726"
+       fill="#2ee6ff"
+       font-family="JetBrains Mono Nerd Font, monospace"
+       font-size="12"
+       font-weight="700"
+       letter-spacing="1"
+       id="text170636">02  AURORA EDGE</text><rect
+       x="442"
+       y="718"
+       width="16"
+       height="3"
+       fill="#ffc247"
+       id="rect170637" /><text
+       x="464"
+       y="726"
+       fill="#ffc247"
+       font-family="JetBrains Mono Nerd Font, monospace"
+       font-size="12"
+       font-weight="700"
+       letter-spacing="1"
+       id="text170637">03  AURUM</text><rect
+       x="652"
+       y="718"
+       width="16"
+       height="3"
+       fill="#4de2ff"
+       id="rect170638" /><text
+       x="674"
+       y="726"
+       fill="#4de2ff"
+       font-family="JetBrains Mono Nerd Font, monospace"
+       font-size="12"
+       font-weight="700"
+       letter-spacing="1"
+       id="text170638">04  PIXELART</text></g></svg>

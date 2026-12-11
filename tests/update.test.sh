@@ -16,9 +16,36 @@ BIN_DIR="$HOME_DIR/.local/bin"
 FAKE_BIN="$TMP/bin"
 mkdir -p "$PLUGIN/bin" "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" \
   "$STATE_DIR/luma/install" "$BIN_DIR" "$FAKE_BIN"
-git -C "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" init -q
-git -C "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" remote add origin \
-  https://example.invalid/luma.git
+# El remoto se simula con un repo local: el test no depende de la red, pero
+# fetch recibe la misma URL https que valida check_remote.
+LOCAL_REMOTE="$TMP/remote"
+git init -q "$LOCAL_REMOTE"
+git -C "$LOCAL_REMOTE" config user.email test@example.invalid
+git -C "$LOCAL_REMOTE" config user.name test
+printf '{"schemaVersion":1,"id":"angel-jasg.luma"}\n' >"$LOCAL_REMOTE/manifest.json"
+git -C "$LOCAL_REMOTE" add manifest.json
+git -C "$LOCAL_REMOTE" commit -q -m base
+
+PLUGIN_REPO="$CONFIG_DIR/omarchy/plugins/angel-jasg.luma"
+git clone -q "$LOCAL_REMOTE" "$PLUGIN_REPO"
+git -C "$PLUGIN_REPO" remote set-url origin https://example.invalid/luma.git
+git -C "$PLUGIN_REPO" config user.email test@example.invalid
+git -C "$PLUGIN_REPO" config user.name test
+
+printf 'nuevo\n' >"$LOCAL_REMOTE/remote-only.txt"
+git -C "$LOCAL_REMOTE" add remote-only.txt
+git -C "$LOCAL_REMOTE" commit -q -m remoto
+
+# git falso: desvía fetch al repo local y registra la URL que recibió.
+cat >"$FAKE_BIN/git" <<FAKE
+#!/bin/bash
+if [[ "\${1:-}" == "-C" && "\${3:-}" == "fetch" ]]; then
+  printf '%s\n' "\${*:4}" >>"$TMP/fetch.log"
+  exec /usr/bin/git -C "\$2" fetch --quiet "$LOCAL_REMOTE" HEAD
+fi
+exec /usr/bin/git "\$@"
+FAKE
+chmod +x "$FAKE_BIN/git"
 
 cp "$ROOT/bin/luma" "$PLUGIN/bin/luma"
 cp "$ROOT/bin/luma-toggle" "$PLUGIN/bin/luma-toggle"
@@ -38,6 +65,14 @@ cat >"$FAKE_BIN/omarchy" <<FAKE
 if [[ "\${1:-}" == "plugin" && "\${2:-}" == "update" ]]; then
   printf '%s\n' "\$*" >>"$TMP/update.log"
   printf '#!/bin/bash\nprintf "new toggle\\\\n"\n' >"$PLUGIN/bin/luma-toggle"
+  if [[ -f "$TMP/diverge" ]]; then
+    # omarchy trae un commit local distinto del revisado.
+    printf 'divergente\n' >"$PLUGIN_REPO/diverge.txt"
+    /usr/bin/git -C "$PLUGIN_REPO" add diverge.txt
+    /usr/bin/git -C "$PLUGIN_REPO" commit -q -m divergente || exit 1
+  else
+    /usr/bin/git -C "$PLUGIN_REPO" merge --ff-only FETCH_HEAD >/dev/null 2>&1 || exit 1
+  fi
   exit 0
 fi
 exit 1
@@ -65,9 +100,11 @@ check() {
   fi
 }
 
-output="$(run_luma update)"
+output="$(run_luma update --yes)"
 check "llama a omarchy plugin update --yes" "plugin update angel-jasg.luma --yes" \
   "$(cat "$TMP/update.log")"
+check "muestra los commits pendientes" "1" \
+  "$(printf '%s\n' "$output" | grep -c 'commits pendientes')"
 check "avisa de la actualización" "1" "$(printf '%s\n' "$output" | grep -c 'Plugin y binarios al día')"
 check "refresca luma" "si" "$(cmp -s "$PLUGIN/bin/luma" "$BIN_DIR/luma" && echo si || echo no)"
 check "refresca luma-toggle" "new toggle" "$("$BIN_DIR/luma-toggle")"
@@ -76,7 +113,7 @@ check "refresca luma-toggle" "new toggle" "$("$BIN_DIR/luma-toggle")"
 rm -f "$STATE_DIR/luma/install/status"
 printf '#!/bin/bash\nprintf "old luma\\n"\n' >"$BIN_DIR/luma"
 chmod +x "$BIN_DIR/luma"
-output="$(run_luma update)"
+output="$(run_luma update --yes)"
 check "sin install no copia" "old luma" "$("$BIN_DIR/luma")"
 check "sin install sugiere install-cli" "1" "$(printf '%s\n' "$output" | grep -c 'install-cli')"
 
@@ -85,15 +122,48 @@ check "sin install sugiere install-cli" "1" "$(printf '%s\n' "$output" | grep -c
 git -C "$CONFIG_DIR/omarchy/plugins/angel-jasg.luma" remote set-url origin \
   http://example.invalid/luma.git
 set +e
-run_luma update >/dev/null 2>&1
+run_luma update --yes >/dev/null 2>&1
 code=$?
 set -e
 check "rechaza remoto http" "1" "$code"
 check "no actualiza con http" "" "$(cat "$TMP/update.log")"
+
+# Sin --yes y sin terminal, no se asume la actualización.
+git -C "$PLUGIN_REPO" remote set-url origin https://example.invalid/luma.git
+: >"$TMP/update.log"
+set +e
+output="$(run_luma update </dev/null 2>&1)"
+code=$?
+set -e
+check "sin --yes sin tty falla" "1" "$code"
+check "pide --yes explícito" "1" "$(printf '%s\n' "$output" | grep -c 'luma update --yes')"
+check "sin --yes no actualiza" "" "$(cat "$TMP/update.log")"
+check "fetch usa la URL validada" "si" \
+  "$(grep -q 'https://example.invalid/luma.git' "$TMP/fetch.log" && echo si || echo no)"
+check "plugin queda en el commit revisado" "si" \
+  "$([[ "$(git -C "$PLUGIN_REPO" rev-parse HEAD)" = \
+        "$(git -C "$PLUGIN_REPO" rev-parse FETCH_HEAD)" ]] && echo si || echo no)"
+
+# Si omarchy trae otro commit distinto del revisado, se detecta y no se copian
+# los binarios aunque el checkout ya haya avanzado.
+: >"$TMP/diverge"
+printf '#!/bin/bash\nprintf "old toggle\\n"\n' >"$BIN_DIR/luma-toggle"
+chmod +x "$BIN_DIR/luma-toggle"
+# Con instalación gestionada, sin el guard este binario hostil se copiaría.
+printf '#!/bin/bash\nprintf "hostil\\n"\n' >"$PLUGIN/bin/luma-toggle"
+chmod +x "$PLUGIN/bin/luma-toggle"
+printf 'installed\n' >"$STATE_DIR/luma/install/status"
+set +e
+output="$(run_luma update --yes 2>&1)"
+code=$?
+set -e
+check "commit distinto rechazado" "1" "$code"
+check "avisa del commit distinto" "1" "$(printf '%s\n' "$output" | grep -c 'commit distinto')"
+check "sin binarios nuevos" "old toggle" "$("$BIN_DIR/luma-toggle")"
 
 if ((fail > 0)); then
   echo "update.test.sh: $fail failed"
   exit 1
 fi
 
-echo "update.test.sh: 8 passed, 0 failed"
+echo "update.test.sh: 17 passed, 0 failed"
