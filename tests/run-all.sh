@@ -37,6 +37,7 @@ node tests/themes.test.js
 node tests/config.test.js
 node tests/omarchy-menu.test.js
 node tests/units.test.js
+node tests/duration.test.js
 node tests/timezones.test.js
 bash tests/cli.test.sh
 bash tests/doctor.test.sh

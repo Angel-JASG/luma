@@ -22,6 +22,7 @@ import "core/Themes.js" as Themes
 import "core/Config.js" as Config
 import "core/OmarchyMenu.js" as OmarchyMenu
 import "core/Units.js" as Units
+import "core/Duration.js" as Duration
 import "core/Timezones.js" as Timezones
 import "core/Dmenu.js" as Dmenu
 import "core/Agents.js" as Agents
@@ -904,7 +905,9 @@ Item {
     // menu row that happens to be called Color.
     var next = Router.classify(text, Calc, {
       quicklinks: root.config.quicklinks || ({}),
-      units: Units,
+      // Duraciones y unidades comparten la intención "units"; el convertidor
+      // de tiempo se prueba primero para no robar "5 km to miles".
+      units: { parse: function(text) { return Units.parse(text) || Duration.parse(text) } },
       time: Timezones,
       currency: CurrencyExpression
     })
