@@ -3,6 +3,21 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
+## [0.1.2] - 2026-12-11
+
+### Añadido
+
+- Convertidor de duraciones en texto: `120s a min`, `2h to min`, `1h30m a min`, con alias en español e inglés. Comparte la intención de unidades: Enter copia el resultado.
+- Orden de resultados configurable en Ajustes › Apariencia: Aplicaciones, Configuración y Archivos. Por defecto va en ese orden y las coincidencias exactas aparecen primero.
+- Control para elegir qué grupo encabeza la lista; los otros dos conservan su orden relativo.
+
+### Corregido
+
+- Buscar `configurar` vuelve a mostrar la entrada exacta del menú en lugar de solo aplicaciones parecidas.
+- El ratón quieto sobre una fila ya no cambia la selección al escribir: el hover se ignora hasta que el cursor se mueve de verdad.
+- Los submenús profundos de Configurar (por ejemplo Predeterminados › Terminal) ya no salen vacíos.
+- El icono de Codex vuelve a verse al usar `%x`: Qt no interpretaba las variables CSS del SVG.
+
 ## [0.1.1] - 2026-12-05
 
 ### Añadido
