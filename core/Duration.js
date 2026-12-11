@@ -19,7 +19,9 @@ for (var key in UNITS) {
 
 function find(alias) {
   var value = String(alias || "").toLowerCase()
-  return INDEX[value] || ""
+  // INDEX es un objeto normal: sin hasOwnProperty, "constructor" o
+  // "toString" devuelven un método heredado y rompen la conversión.
+  return Object.prototype.hasOwnProperty.call(INDEX, value) ? INDEX[value] : ""
 }
 
 function amount(text) {
@@ -49,6 +51,9 @@ function compoundSeconds(text) {
 
 function parse(text) {
   var source = String(text || "").trim()
+  // El texto viene del campo de búsqueda, sin límite de longitud. Cortar aquí
+  // evita que un pegado enorme haga trabajar al tokenizer de compuestos.
+  if (source.length > 256) return null
   // Preposición con espacios a cada lado: "120s to min", "2h a minutos".
   var parts = source.split(/\s+(?:a|al|to|en|in)\s+/i)
   if (parts.length !== 2) return null

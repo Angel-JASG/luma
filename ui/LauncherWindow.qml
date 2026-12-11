@@ -102,6 +102,14 @@ PanelWindow {
       NumberAnimation { duration: app.cardMs; easing.type: Easing.OutCubic }
     }
 
+    // Movimiento real sobre cualquier parte de la tarjeta, no sólo sobre un
+    // delegate: liberar el guard aquí evita perder el primer hover al entrar
+    // desde el campo o desde un hueco entre filas.
+    HoverHandler {
+      id: mouseTracker
+      onPositionChanged: app.noteMouseMoved()
+    }
+
     GlassSurface {
       id: glass
       anchors.fill: parent

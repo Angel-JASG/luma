@@ -1060,10 +1060,12 @@ Item {
       files: root.fileRows.slice()
     }
     // Una coincidencia exacta del menú manda antes que cualquier grupo: así
-    // "configurar" abre Configurar aunque también haya apps parecidas.
+    // "configurar" abre Configurar aunque también haya apps parecidas. Las
+    // filas con acción (apagar, reiniciar) no se adelantan: siguen visibles
+    // en su grupo, pero el Enter no puede caer sobre ellas por sorpresa.
     for (var i = 0; i < root.configRows.length; i++) {
       var row = root.configRows[i]
-      if (row.score === 100) exact.push(row)
+      if (row.score === 100 && !row.action) exact.push(row)
       else buckets.config.push(row)
     }
     if (root.extensionRows.length > 0) buckets.apps = buckets.apps.concat(root.extensionRows)
@@ -2154,12 +2156,12 @@ Item {
     watchChanges: true
     onLoaded: {
       root.menuDefinition = OmarchyMenu.parseDefinition(text())
-      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
       else if (root.hasQuery) root.refreshRows()
     }
     onFileChanged: {
       root.menuDefinition = OmarchyMenu.parseDefinition(text())
-      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
     }
   }
 
@@ -2171,12 +2173,12 @@ Item {
     watchChanges: true
     onLoaded: {
       root.menuTranslations = OmarchyMenu.parseTranslations(text())
-      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
       else if (root.hasQuery) root.refreshRows()
     }
     onFileChanged: {
       root.menuTranslations = OmarchyMenu.parseTranslations(text())
-      if (root.intent.kind === "menu" || root.menuStack.length > 1) root.rows = root.menuRows(root.menuStack)
+      if (root.intent.kind === "menu") root.rows = root.menuRows(root.menuStack)
     }
     onLoadFailed: root.menuTranslations = ({})
   }

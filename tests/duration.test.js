@@ -40,6 +40,9 @@ test("no roba otras conversiones ni textos", () => {
   eq(Duration.parse("main.py"), null)
   eq(Duration.parse("120s"), null)
   eq(Duration.parse("120s a tonterías"), null)
+  eq(Duration.parse("120s to constructor"), null)
+  eq(Duration.parse("120s to toString"), null)
+  eq(Duration.parse("x".repeat(300) + " to min"), null)
 })
 
 test("el router prioriza unidades y no deja caer la duración en apps", () => {
