@@ -96,6 +96,8 @@ node scripts/themes-index.js --check # galería sin Node: índice al día
   `bash -c`), y las acciones del menú de Omarchy, que son shell de su propio archivo y corren con
   `bash -lc`. Todo texto de archivos/red/IPC va con `textFormat: Text.PlainText`. Previews de sólo
   lectura, texto máximo 64 KB (`core/Preview.js`), sin ejecutar el archivo. Quicklinks sólo `http(s)`.
+  El host de extensiones no pasa direcciones de sesión (`XDG_RUNTIME_DIR`, D-Bus, Wayland,
+  Hyprland) y no monta `$HOME` ni con `process`: dentro del sandbox es un directorio vacío.
 - **Idioma:** README, docs y descripciones de tests en español; los comentarios del código están
   mezclados (inglés en `core/`, español en partes del QML), así que sigue el archivo que edites.
   Las claves nuevas de UI van en `i18n/en.json` (fallback) y, si se traducen, también en

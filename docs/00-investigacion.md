@@ -64,7 +64,7 @@ cat /usr/share/omarchy/shell/services/PluginRegistry.qml
   "schemaVersion": 1,
   "id": "angel-jasg.luma",
   "name": "Luma",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "author": "Angel-JASG",
   "license": "MIT",
   "description": "…",

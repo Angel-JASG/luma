@@ -24,8 +24,9 @@ que ves. Si el fallo afecta a datos del usuario, no adjuntes esos datos: describ
 - Lectura de archivos fuera de las rutas permitidas: `$HOME` completo, `~/.ssh`, `~/.config`,
   traversal con `..`, symlinks y el directorio de otra extensión.
 - Escape del aislamiento de extensiones: red, escritura en `$HOME`, `child_process` sin permiso
-  `process`, cruce de permisos entre extensiones. `process` monta `$HOME` en solo lectura y
-  puede leerlo entero; eso es parte del modelo de permisos, no un escape.
+  `process`, cruce de permisos entre extensiones y conexión a sockets de sesión bajo `$HOME`.
+  `process` no monta `$HOME`: dentro del sandbox es un directorio vacío, sin archivos del
+  usuario ni sockets de la sesión. Solo ve el directorio de la extensión y las roots permitidas.
 - Inyección de HTML o texto en la preview y en las filas.
 - Rutas de `commands.jsonc` o del protocolo dmenu que permitan escribir fuera del directorio
   privado del request.

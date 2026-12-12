@@ -113,22 +113,19 @@ function scan() {
 }
 
 function runnerEnv(token) {
-  const env = {
+  // Ninguna dirección de sesión entra al runner. Tampoco se monta $HOME dentro
+  // del sandbox: un ro-bind permite leer archivos, pero también connect() a
+  // sockets AF_UNIX, asi que no puede haber sockets del host al alcance.
+  return {
     HOME: HOME,
     PATH: process.env.PATH || "",
     LANG: process.env.LANG || "",
     LC_ALL: process.env.LC_ALL || "",
-    XDG_CONFIG_HOME: configHome(),
-    XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR || "",
+    // Dentro del sandbox XDG_CONFIG_HOME apunta al directorio vacio que se
+    // crea mas abajo, aunque el host use una config fuera de HOME.
+    XDG_CONFIG_HOME: path.join(HOME, ".config"),
     LUMA_RESULT_TOKEN: token
   }
-  // SSH_AUTH_SOCK no se pasa: con `process` se monta $HOME y el agente quedaría
-  // al alcance si XDG_RUNTIME_DIR estuviera dentro de $HOME.
-  const session = ["WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS",
-    "HYPRLAND_INSTANCE_SIGNATURE", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP",
-    "XDG_SESSION_DESKTOP"]
-  for (const name of session) if (process.env[name]) env[name] = process.env[name]
-  return env
 }
 
 async function runRunner(mode, directory, payload, manifest) {
@@ -166,18 +163,16 @@ async function runRunner(mode, directory, payload, manifest) {
       "--tmpfs", "/tmp",
       "--ro-bind", ROOT, "/luma"
     ]
-    if (wantsProcess) {
-      // process puede ejecutar CLI, pero no escribir en HOME ni hablar con el
-      // bus de sesión, el portal o ssh-agent.
-      wrap.push("--ro-bind", "/etc", "/etc")
-      wrap.push("--ro-bind", HOME, HOME)
-    } else {
-      // HOME existe para cwd, pero vacío: los symlinks a .ssh no tienen destino.
-      wrap.push("--dir", HOME)
-      wrap.push("--dir", path.join(HOME, ".config"))
-      wrap.push("--dir", path.join(HOME, ".config", "luma"))
-      wrap.push("--dir", path.join(HOME, ".config", "luma", "extensions"))
-      wrap.push("--ro-bind", directory, directory)
+    // HOME es un directorio vacio tambien con process: ni lectura de archivos
+    // del usuario ni sockets de sesion. Solo se anaden /etc para que los CLI
+    // puedan leer configuracion del sistema y las roots declaradas.
+    if (wantsProcess) wrap.push("--ro-bind", "/etc", "/etc")
+    wrap.push("--dir", HOME)
+    wrap.push("--dir", path.join(HOME, ".config"))
+    wrap.push("--dir", path.join(HOME, ".config", "luma"))
+    wrap.push("--dir", path.join(HOME, ".config", "luma", "extensions"))
+    wrap.push("--ro-bind", directory, directory)
+    if (manifest.permissions.indexOf("files") !== -1) {
       for (const root of allowedRoots(directory)) wrap.push("--ro-bind", root, root)
     }
     wrap.push("--proc", "/proc", "--dev", "/dev", "--", "/usr/bin/node")

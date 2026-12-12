@@ -7,7 +7,7 @@
 <p align="center"><strong>Lanzador de comandos para Omarchy.</strong><br>
 Se abre con un atajo. Escribes y Luma muestra lo que hará Enter.</p>
 
-<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.3</p>
+<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.4</p>
 
 Luma se abre en el centro de la pantalla con un atajo. La ventana es una caja de texto:
 escribes y aparece una vista previa de lo que hará Enter. Sirve para abrir aplicaciones y

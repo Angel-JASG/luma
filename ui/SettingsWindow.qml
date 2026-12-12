@@ -325,7 +325,7 @@ PanelWindow {
         rowWidth: settingsContent.width
         fontFamily: app.menuFontFamily
         active: app.settingsSection === 3
-        title: "Luma 0.1.3"
+        title: "Luma 0.1.4"
         subtitle: "MIT · Angel-JASG · plugin de Omarchy"
         configPath: "~/.config/luma/config.json"
         displayName: String(app.config.displayName || "")

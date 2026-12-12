@@ -23,8 +23,8 @@ git log --oneline origin/main..main
 ```bash
 # editar manifest.json y CHANGELOG.md
 git add manifest.json CHANGELOG.md
-git commit -m "chore: versión 0.1.3"
-git tag -a v0.1.3 -m "Luma 0.1.3"
+git commit -m "chore: versión 0.1.4"
+git tag -a v0.1.4 -m "Luma 0.1.4"
 ```
 
 El tag es anotado y va sobre `main`. No se etiqueta un commit que no haya pasado
@@ -36,7 +36,7 @@ Solo con confirmación explícita del autor:
 
 ```bash
 git push origin main
-git push origin v0.1.3
+git push origin v0.1.4
 ```
 
 Después, comprobar que la URL de instalación del README responde y que
@@ -51,15 +51,15 @@ esa URL de instalación. Para sincronizar el espejo:
 ```bash
 git remote add github git@github.com:Angel-JASG/luma.git
 git push github main
-git push github v0.1.3
+git push github v0.1.4
 ```
 
 Los tags se hacen en el canónico y se empujan después a GitHub. Antes de enviar el listing,
 comprueba que el espejo tiene el mismo commit:
 
 ```bash
-git rev-parse v0.1.3^{commit}
-git ls-remote https://github.com/Angel-JASG/luma.git v0.1.3
+git rev-parse v0.1.4^{commit}
+git ls-remote https://github.com/Angel-JASG/luma.git v0.1.4
 ```
 
 El marketplace valida un SHA exacto del repo público; un espejo sin actualizar explica que una

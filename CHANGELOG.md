@@ -3,6 +3,15 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
+## [0.1.4] - 2026-12-12
+
+### Seguridad
+
+- El runner de extensiones ya no recibe direcciones de sesión (`XDG_RUNTIME_DIR`, D-Bus,
+  Wayland, Hyprland) y **no monta `$HOME` ni con `process`**: antes podía leer archivos
+  del usuario y conectarse a sockets del escritorio bajo `$HOME`. Cambio de modelo de
+  permisos documentado en `docs/extensions.md`. Aviso privado de sandbox resuelto.
+
 ## [0.1.3] - 2026-12-12
 
 ### Cambiado
@@ -181,6 +190,7 @@ semántico.
 - Sin `bwrap` no se ejecuta ninguna extensión.
 - Quicklinks solo `http(s)`; divisas por HTTPS fijo.
 
+[0.1.4]: https://git.alpyr.net/Angel-JASG/luma
 [0.1.3]: https://git.alpyr.net/Angel-JASG/luma
 [0.1.2]: https://git.alpyr.net/Angel-JASG/luma
 [0.1.1]: https://git.alpyr.net/Angel-JASG/luma
