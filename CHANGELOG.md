@@ -3,6 +3,21 @@
 Todos los cambios relevantes de Luma. Formato basado en Keep a Changelog y versionado
 semántico.
 
+## [0.1.3] - 2026-12-12
+
+### Cambiado
+
+- `luma install` es idempotente y solo instala binarios en `~/.local/bin`: ya no escribe
+  atajos ni `config.json`. El atajo se pone con `luma setup-keybind` o a mano en Hyprland.
+- Los estados de 0.1.1 se podan solos y `uninstall`/`rollback` no restauran archivos del
+  usuario.
+
+### Corregido
+
+- `luma update` termina con éxito si no hay commits nuevos, falla si `git log` no puede
+  leerlos y copia los binarios desde el commit revisado, nunca desde cambios sin commitear.
+- README y documentación alineados con Omarchy 4.5/4.6+ y con la checklist del marketplace.
+
 ## [0.1.2] - 2026-12-11
 
 ### Añadido
@@ -17,6 +32,11 @@ semántico.
 - El ratón quieto sobre una fila ya no cambia la selección al escribir: el hover se ignora hasta que el cursor se mueve de verdad.
 - Los submenús profundos de Configurar (por ejemplo Predeterminados › Terminal) ya no salen vacíos.
 - El icono de Codex vuelve a verse al usar `%x`: Qt no interpretaba las variables CSS del SVG.
+- `luma install` ya no escribe atajos ni `config.json`: es idempotente y solo gestiona los
+  binarios; el atajo se pone con `luma setup-keybind`. Los estados de 0.1.1 se podan solos y
+  `uninstall` no restaura archivos del usuario.
+- `luma update` termina con éxito si no hay commits nuevos, falla si `git log` no puede
+  leerlos y copia los binarios desde el commit revisado, nunca desde cambios sin commitear.
 
 ## [0.1.1] - 2026-12-05
 
@@ -161,5 +181,7 @@ semántico.
 - Sin `bwrap` no se ejecuta ninguna extensión.
 - Quicklinks solo `http(s)`; divisas por HTTPS fijo.
 
+[0.1.3]: https://git.alpyr.net/Angel-JASG/luma
+[0.1.2]: https://git.alpyr.net/Angel-JASG/luma
 [0.1.1]: https://git.alpyr.net/Angel-JASG/luma
 [0.1.0]: https://git.alpyr.net/Angel-JASG/luma

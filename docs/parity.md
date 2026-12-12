@@ -6,13 +6,13 @@ inventada. La tabla se regenera con `node scripts/parity.js > docs/parity.md`.
 
 ## Resumen
 
-- Filas de Omarchy leídas: 425.
-- Acciones ejecutables: 352.
-- Proveedores: 4.
-- Grupos y submenús: 69.
-- Filas cubiertas: 164.
-- Filas parciales por condiciones: 258.
-- Filas aplazadas: 3.
+- Filas de Omarchy leídas: 492.
+- Acciones ejecutables: 410.
+- Proveedores: 5.
+- Grupos y submenús: 77.
+- Filas cubiertas: 172.
+- Filas parciales por condiciones: 316.
+- Filas aplazadas: 4.
 
 ## Protocolo dmenu
 
@@ -75,9 +75,9 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
   no se aceptan rutas, `.`, `..` ni nombres que empiecen por guion.
 - La espera del CLI tiene límite (`LUMA_MENU_TIMEOUT`, 300 s por defecto) para
   que un lanzador caído no deje un script colgado.
-- `luma install` resuelve symlinks de `config.json` y `bindings.lua` sin romper el
-  enlace; en `~/.local/bin` rechaza symlinks. El atajo apunta a
-  `$HOME/.local/bin/luma-toggle`, no a un nombre en `PATH`.
+- `luma install` gestiona solo los binarios en `~/.local/bin` y rechaza symlinks.
+  No toca `config.json` ni `bindings.lua`: el atajo lo pone el usuario con
+  `luma setup-keybind` o en `omarchy-menu.jsonc`.
 
 ## Apéndice: filas de Omarchy
 
@@ -90,21 +90,6 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 |---|---|---|---|---|
 | `apps` | Aplicaciones | Proveedor | Cubierto | Búsqueda de apps; el proveedor no se duplica |
 
-### Aprender
-
-| ID | Etiqueta | Tipo | Estado | Decisión |
-|---|---|---|---|---|
-| `learn` | Aprender | Grupo | Cubierto | Submenú navegable |
-| `learn.keybindings` | Atajos de teclado | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.omarchy` | Omarchy | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.hyprland` | Hyprland | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.arch` | Arch | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.neovim` | Neovim | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.bash` | Bash | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.tmux-keybindings` | Tmux | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.herdr-keybindings` | Herdr | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `learn.community` | Comunidad | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-
 ### Apariencia
 
 | ID | Etiqueta | Tipo | Estado | Decisión |
@@ -113,6 +98,7 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `appearance.theme` | Tema | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.background` | Fondo | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.font` | Fuente | Proveedor | Aplazado | Requiere proveedor propio; se oculta para no dejar una fila muerta |
+| `appearance.icons` | Íconos | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.top-bar` | Barra de menú | Grupo | Cubierto | Submenú navegable |
 | `appearance.top-bar.hide` | Ocultar barra | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.top-bar.show` | Mostrar barra | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -143,6 +129,21 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `appearance.top-bar.position.bottom` | Barra inferior | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.top-bar.position.left` | Barra izquierda | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.top-bar.position.right` | Barra derecha | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `appearance.dock` | Dock | Grupo | Cubierto | Submenú navegable |
+| `appearance.dock.visibility` | Visibilidad del Dock | Grupo | Cubierto | Submenú navegable |
+| `appearance.dock.visibility.always` | Mostrar Dock | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.visibility.first-app` | Ocultar Dock en app | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.visibility.hidden` | Ocultar Dock | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.visibility.off` | Desactivar Dock | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.background` | Fondo del Dock | Grupo | Cubierto | Submenú navegable |
+| `appearance.dock.background.auto` | Dock automático | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.background.glassy` | Dock esmerilado | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.background.clear` | Dock transparente | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.position` | Posición del dock | Grupo | Cubierto | Submenú navegable |
+| `appearance.dock.position.top` | Dock superior | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.position.bottom` | Dock inferior | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.position.left` | Dock izquierdo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.dock.position.right` | Dock derecho | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.windows` | Ventanas | Grupo | Cubierto | Submenú navegable |
 | `appearance.windows.gaps-on` | Activar espacios entre ventanas | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.windows.gaps-off` | Desactivar espacios entre ventanas | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -165,21 +166,12 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `appearance.branding.screensaver.text` | Editar texto | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.branding.screensaver.image` | Desde imagen | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `appearance.branding.screensaver.default` | Restablecer predeterminado | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `appearance.dock` | Dock | Grupo | Cubierto | Submenú navegable |
-| `appearance.dock.autohide` | Ocultar dock automáticamente | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.dock.always-on` | Dock siempre visible | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.dock.position` | Posición del dock | Grupo | Cubierto | Submenú navegable |
-| `appearance.dock.position.top` | Dock superior | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.dock.position.bottom` | Dock inferior | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.dock.position.left` | Dock izquierdo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.dock.position.right` | Dock derecho | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.workspace-layout` | Distribución de espacios | Grupo | Cubierto | Submenú navegable |
 | `appearance.workspace-layout.dwindle` | Mosaico | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.workspace-layout.scrolling` | Desplazamiento | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.workspace-layout.floating` | Flotante | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `appearance.workspace-layout.scrolling` | Desplazamiento | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.animations-on` | Activar animaciones | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `appearance.animations-off` | Desactivar animaciones | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `appearance.unlock` | Desbloquear | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 
 ### Activar
 
@@ -217,10 +209,10 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `trigger.tests` | Prueba de velocidad | Grupo | Cubierto | Submenú navegable |
 | `trigger.hardware.laptop-display-on` | Pantalla de la laptop activada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `trigger.hardware.laptop-display-off` | Pantalla de la laptop desactivada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `trigger.hardware.mirror-display-on` | Duplicación de pantalla activada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `trigger.hardware.mirror-display-off` | Duplicación de pantalla desactivada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `trigger.hardware.hybrid-gpu-on` | Cambiar a GPU híbrida | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `trigger.hardware.hybrid-gpu-off` | Cambiar a GPU integrada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `trigger.hardware.mirror-display-on` | Activar modo espejo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `trigger.hardware.mirror-display-off` | Desactivar modo espejo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `trigger.hardware.hybrid-gpu-on` | Cambiar a dGPU | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `trigger.hardware.hybrid-gpu-off` | Cambiar a iGPU | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `trigger.hardware.touchpad-on` | Activar panel táctil | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `trigger.hardware.touchpad-off` | Desactivar panel táctil | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `trigger.hardware.touchpad-haptics` | Respuesta háptica | Grupo | Cubierto | Submenú navegable |
@@ -244,46 +236,7 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | ID | Etiqueta | Tipo | Estado | Decisión |
 |---|---|---|---|---|
 | `setup` | Configurar | Grupo | Cubierto | Submenú navegable |
-| `setup.monitors` | Monitores | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `setup.keybindings` | Atajos de teclado | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.input` | Entrada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.typing` | Escritura | Grupo | Cubierto | Submenú navegable |
-| `setup.typing.keyboard` | Distribuciones de teclado | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `setup.typing.input` | Métodos de entrada | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `setup.language` | Idioma | Proveedor | Aplazado | Requiere proveedor propio; se oculta para no dejar una fila muerta |
-| `setup.network` | Red | Grupo | Cubierto | Submenú navegable |
-| `setup.network.dns` | DNS | Grupo | Cubierto | Submenú navegable |
-| `setup.network.dns.dhcp` | DHCP | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.network.dns.cloudflare` | Cloudflare | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.network.dns.google` | Google | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.network.dns.custom` | Personalizado | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.network.qr` | Código QR | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default` | Predeterminados | Grupo | Cubierto | Submenú navegable |
-| `setup.default.agent` | Agente | Grupo | Cubierto | Submenú navegable |
-| `setup.default.agent.amp` | Amp | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.agy` | Antigravity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.claude` | Claude | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.codex` | Codex | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.commandcode` | Command Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.copilot` | Copilot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.crush` | Crush | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.cursor-agent` | Cursor CLI | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.dsh` | DeepSeek Harness | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.devin` | Devin CLI | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.freebuff` | Freebuff | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.grok` | Grok | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.hermes` | Hermes | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.kilo` | Kilo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.kimi` | Kimi | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.kiro-cli` | Kiro CLI | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.mcode` | MiniMax Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.muse` | Muse Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.omp` | omp | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.openclaw` | OpenClaw | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.opencode` | OpenCode | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.ori` | Ori | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.pi` | Pi | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.agent.qwen` | Qwen Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.browser` | Navegador | Grupo | Cubierto | Submenú navegable |
 | `setup.default.browser.chromium` | Chromium | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.browser.chrome` | Chrome | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -292,7 +245,9 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `setup.default.browser.edge` | Edge | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.browser.firefox` | Firefox | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.browser.zen` | Zen | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.default.browser.ladybird` | Ladybird | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.dictation` | Dictado | Grupo | Cubierto | Submenú navegable |
+| `setup.default.dictation.hex` | Hex | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.dictation.superwhisper` | Superwhisper | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.dictation.voxtype` | Voxtype | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.terminal` | Terminal | Grupo | Cubierto | Submenú navegable |
@@ -301,9 +256,10 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `setup.default.terminal.ghostty` | Ghostty | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.terminal.kitty` | Kitty | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.editor` | Editor | Grupo | Cubierto | Submenú navegable |
+| `setup.default.editor.plain` | Simple | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.editor.neovim` | Neovim | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.editor.vscode` | VSCode | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.default.editor.cursor` | Cursor | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.default.editor.cursor` | Grok Build | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.editor.zed` | Zed | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.editor.sublime` | Sublime Text | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.default.editor.helix` | Helix | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -316,6 +272,7 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `setup.plugin.clone` | Clonar plugin | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `setup.plugin.remove` | Quitar plugin | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.security` | Seguridad | Grupo | Cubierto | Submenú navegable |
+| `setup.git` | Git | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `setup.config` | Configuración | Grupo | Cubierto | Submenú navegable |
 | `setup.security.fingerprint` | Huella digital | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.security.fido2` | Fido2 | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
@@ -323,12 +280,32 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `setup.security.ssh-agent` | Agente SSH | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.security.sudoless-docker` | Docker sin sudo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.security.passwordless-sudo` | Sudo sin contraseña | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `setup.config.git` | Git | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.security.passwordless-login` | Inicio de sesión sin contraseña | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.security.secure-boot` | Arranque seguro | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `setup.config.hyprland` | Hyprland | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `setup.config.hyprsunset` | Hyprsunset | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `setup.config.xcompose` | XCompose | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `setup.direct-boot` | Arranque directo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `setup.reset` | Restablecer computadora | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.keyboard` | Teclado | Grupo | Cubierto | Submenú navegable |
+| `setup.keyboard.keybindings` | Atajos de teclado | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.keyboard.inputs` | Entradas de teclado | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.keyboard.input-methods` | Métodos de entrada | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.input` | Entrada | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.region` | Región | Grupo | Cubierto | Submenú navegable |
+| `setup.region.language` | Idioma | Proveedor | Aplazado | Requiere proveedor propio; se oculta para no dejar una fila muerta |
+| `setup.region.formats` | Formatos | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.region.timezone` | Zona horaria | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.region.edition` | Edición | Grupo | Cubierto | Submenú navegable |
+| `setup.region.edition.global` | Global | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.region.edition.cn` | China | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.network` | Red | Grupo | Cubierto | Submenú navegable |
+| `setup.network.dns` | DNS | Grupo | Cubierto | Submenú navegable |
+| `setup.network.dns.dhcp` | DHCP | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.network.dns.cloudflare` | Cloudflare | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.network.dns.google` | Google | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.network.dns.alidns` | AliDNS | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.network.dns.custom` | Personalizado | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `setup.network.hostname` | Nombre del host | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `setup.network.qr` | Código QR | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 
 ### Instalar
 
@@ -337,12 +314,16 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `install` | Instalar | Grupo | Cubierto | Submenú navegable |
 | `install.package` | Paquete | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.ai` | IA | Grupo | Cubierto | Submenú navegable |
+| `install.cli` | CLI | Grupo | Cubierto | Submenú navegable |
+| `install.ai.desktop` | Escritorio | Grupo | Cubierto | Submenú navegable |
+| `install.ai.cli` | CLI | Grupo | Cubierto | Submenú navegable |
 | `install.service` | Servicio | Grupo | Cubierto | Submenú navegable |
 | `install.development` | Desarrollo | Grupo | Cubierto | Submenú navegable |
 | `install.editor` | Editor | Grupo | Cubierto | Submenú navegable |
 | `install.style` | Estilo | Grupo | Cubierto | Submenú navegable |
 | `install.style.theme` | Tema | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.style.background` | Fondo | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `install.style.icons` | Íconos | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.style.font` | Fuente | Grupo | Cubierto | Submenú navegable |
 | `install.style.font.cascadia` | Cascadia Mono | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.style.font.meslo` | Meslo LG Mono | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
@@ -350,6 +331,7 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `install.style.font.victor` | Victor Code | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.style.font.bitstream` | Bitstream Vera Mono | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.style.font.iosevka` | Iosevka | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `install.style.font.maple` | Maple Mono CN | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming` | Juegos | Grupo | Cubierto | Submenú navegable |
 | `install.browser` | Navegador | Grupo | Cubierto | Submenú navegable |
 | `install.webapp` | App web | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
@@ -358,26 +340,28 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `install.windows` | Windows | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.aur` | AUR | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.preinstalls` | Preinstalados | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.browser.chromium` | Chromium | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.browser.chrome` | Chrome | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.browser.edge` | Edge | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.browser.brave` | Brave | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.browser.brave-origin` | Brave Origin | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.browser.firefox` | Firefox | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.browser.zen` | Zen | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.browser.ladybird` | Ladybird | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.1password` | 1Password | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.bitwarden` | Bitwarden | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.service.chromium-account` | Cuenta de Chromium | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.dropbox` | Dropbox | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.service.dingtalk` | DingTalk | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.microsoft` | Microsoft | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.nordvpn` | NordVPN | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.notion` | Notion | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.once` | ONCE | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.signal` | Signal | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.slack` | Slack | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.service.spotify` | Spotify | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.service.tailscale` | Tailscale | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.service.wechat` | WeChat | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.editor.vscode` | VSCode | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.editor.cursor` | Cursor | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.editor.cursor` | Grok Build | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.editor.zed` | Zed | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.editor.sublime` | Sublime Text | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.editor.helix` | Helix | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -387,26 +371,57 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `install.terminal.foot` | Foot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.terminal.ghostty` | Ghostty | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.terminal.kitty` | Kitty | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.amp` | Amp Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.chatgpt` | ChatGPT Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.claude` | Claude Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.grok-bot` | Grok Bot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.hermes` | Hermes Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.lm-studio` | LM Studio | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.ollama` | Ollama | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.openclaw` | OpenClaw | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.perplexity` | Perplexity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.ai.t3-code` | T3 Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.amp` | Amp Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.antigravity` | Antigravity Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.chatgpt` | ChatGPT Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.claude` | Claude Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.grok-bot` | Grok Bot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.herdr` | Herdr Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.hermes` | Hermes Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.lm-studio` | LM Studio | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.claude` | Claude Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.codex` | Codex | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.opencode` | OpenCode | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.amp` | Amp | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.antigravity` | Antigravity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.copilot` | GitHub Copilot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.crush` | Crush | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.cursor` | Cursor CLI | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.deepseek` | DeepSeek Harness | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.devin` | Devin | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.freebuff` | Freebuff | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.grok` | Grok Build | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.kilo` | Kilo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.kimi` | Kimi Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.minimax` | MiniMax Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.muse` | Muse Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.oh-my-pi` | Oh My Pi | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.ori` | Ori | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.qwen` | Qwen Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.cli.ollama` | Ollama | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.cli.basecamp` | Basecamp | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.cli.cloudflare` | Cloudflare | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.cli.github` | GitHub | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.cli.hey` | HEY | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.cli.hunk` | Hunk | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.openclaw` | OpenClaw | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.opencode` | OpenCode Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.perplexity` | Perplexity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.ai.desktop.t3-code` | T3 Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.steam` | Steam | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.gaming.epic` | Epic Games | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.retroarch` | RetroArch | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.minecraft` | Minecraft | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.gaming.vibes` | Game Vibes | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.gaming.geforce-now` | NVIDIA GeForce NOW | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.xbox-cloud` | Xbox Cloud Gaming | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.xbox-controllers` | Controles Xbox | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.gaming.moonlight` | Moonlight | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.battlenet` | Battle.net | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.lutris` | Lutris | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `install.gaming.heroic` | Heroic (Epic Games) | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `install.gaming.heroic` | Heroic Launcher | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.gaming.retro-launcher` | Lanzador de juegos RetroArch | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `install.gaming.tools` | Herramientas gaming | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.development.rails` | Ruby on Rails | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `install.development.docker-dbs` | Docker DB | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `install.development.javascript` | JavaScript | Grupo | Cubierto | Submenú navegable |
@@ -437,10 +452,14 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `remove` | Quitar | Grupo | Cubierto | Submenú navegable |
 | `remove.package` | Paquete | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `remove.ai` | IA | Grupo | Cubierto | Submenú navegable |
+| `remove.cli` | CLI | Grupo | Cubierto | Submenú navegable |
+| `remove.ai.desktop` | Escritorio | Grupo | Cubierto | Submenú navegable |
+| `remove.ai.cli` | CLI | Grupo | Cubierto | Submenú navegable |
 | `remove.dictation` | Dictado | Grupo | Cubierto | Submenú navegable |
 | `remove.service` | Servicios | Grupo | Cubierto | Submenú navegable |
 | `remove.development` | Desarrollo | Grupo | Cubierto | Submenú navegable |
 | `remove.theme` | Tema | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `remove.icons` | Íconos | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `remove.gaming` | Juegos | Grupo | Cubierto | Submenú navegable |
 | `remove.browser` | Navegador | Grupo | Cubierto | Submenú navegable |
 | `remove.webapp` | App web | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -448,42 +467,76 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `remove.windows` | Windows | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.preinstalls` | Preinstalados | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.security` | Seguridad | Grupo | Cubierto | Submenú navegable |
+| `remove.factory-reset` | Restablecimiento de fábrica | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.security.fingerprint` | Huella digital | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.security.fido2` | Fido2 | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.security.sshd` | SSHD | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.security.sudoless-docker` | Docker sin sudo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.hermes` | Hermes Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.hermes` | Hermes Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.browser.chromium` | Chromium | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.browser.chrome` | Chrome | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.browser.edge` | Edge | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.browser.brave` | Brave | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.browser.brave-origin` | Brave Origin | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.browser.firefox` | Firefox | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.browser.zen` | Zen | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.browser.ladybird` | Ladybird | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.service.1password` | 1Password | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.service.dropbox` | Dropbox | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.service.tailscale` | Tailscale | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.service.microsoft` | Microsoft | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.service.ssh-agent` | Agente SSH | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.amp` | Amp Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.chatgpt` | ChatGPT Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.claude` | Claude Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.amp` | Amp Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.antigravity` | Antigravity Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.chatgpt` | ChatGPT Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.claude` | Claude Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.dictation.hex` | Hex | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.dictation.superwhisper` | Superwhisper | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.dictation.voxtype` | Voxtype | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.grok-bot` | Grok Bot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.lm-studio` | LM Studio | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.ollama` | Ollama | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.openclaw` | OpenClaw | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.perplexity` | Perplexity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.ai.t3-code` | T3 Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.grok-bot` | Grok Bot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.lm-studio` | LM Studio | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.claude` | Claude Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.codex` | Codex | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.opencode` | OpenCode | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.amp` | Amp | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.antigravity` | Antigravity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.copilot` | GitHub Copilot | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.crush` | Crush | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.cursor` | Cursor CLI | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.deepseek` | DeepSeek Harness | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.devin` | Devin | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.freebuff` | Freebuff | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.grok` | Grok Build | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.kilo` | Kilo | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.kimi` | Kimi Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.minimax` | MiniMax Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.muse` | Muse Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.oh-my-pi` | Oh My Pi | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.ori` | Ori | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.qwen` | Qwen Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.cli.ollama` | Ollama | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.cli.basecamp` | Basecamp | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.cli.cloudflare` | Cloudflare | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.cli.github` | GitHub | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.cli.hey` | HEY | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.cli.hunk` | Hunk | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.openclaw` | OpenClaw | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.opencode` | OpenCode Desktop | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.perplexity` | Perplexity | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.ai.desktop.t3-code` | T3 Code | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.steam` | Steam | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.gaming.epic` | Epic Games | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.retroarch` | RetroArch | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.minecraft` | Minecraft | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.geforce-now` | NVIDIA GeForce NOW | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.xbox-cloud` | Xbox Cloud Gaming | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.xbox-controllers` | Controles Xbox (󰂯) | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.gaming.moonlight` | Moonlight | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.battlenet` | Battle.net | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.gaming.lutris` | Lutris | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
-| `remove.gaming.heroic` | Heroic (Epic Games) | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.gaming.heroic` | Heroic Launcher | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.gaming.vibes` | Game Vibes Game | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `remove.gaming.tools` | Herramientas gaming | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.development.rails` | Ruby on Rails | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `remove.development.javascript` | JavaScript | Grupo | Cubierto | Submenú navegable |
 | `remove.development.go` | Go | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
@@ -516,47 +569,56 @@ enviando `mode`, `prompt`, `options`, `selected`, `multiple`,
 | `update.kernel` | Kernel | Proveedor | Aplazado | Requiere proveedor propio; se oculta para no dejar una fila muerta |
 | `update.config` | Configuración | Grupo | Cubierto | Submenú navegable |
 | `update.themes` | Temas extra | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `update.icons` | Íconos extra | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `update.games` | Game Vibes Games | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `update.process` | Proceso | Grupo | Cubierto | Submenú navegable |
 | `update.hardware` | Hardware | Grupo | Cubierto | Submenú navegable |
 | `update.firmware` | Firmware | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `update.password` | Contraseña | Grupo | Cubierto | Submenú navegable |
-| `update.timezone` | Zona horaria | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `update.password` | Contraseña | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.time` | Hora | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.channel.stable` | Estable | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `update.channel.rc` | RC | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `update.channel.edge` | Edge | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `update.channel.dev` | Dev | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
+| `update.process.browser` | Navegador | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.process.hyprsunset` | Hyprsunset | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.process.shell` | Shell | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.config.hyprland` | Hyprland | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.config.hyprsunset` | Hyprsunset | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `update.config.plymouth` | Plymouth | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.config.tmux` | Tmux | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.config.shell` | Shell | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `update.config.dock` | Dock | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.hardware.audio` | Audio | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.hardware.wifi` | Wi-Fi | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.hardware.bluetooth` | Bluetooth | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `update.hardware.trackpad` | Panel táctil | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `update.password.drive` | Cifrado de unidad | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
-| `update.password.user` | Usuario | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 
-### Acerca de
+### Aprender
 
 | ID | Etiqueta | Tipo | Estado | Decisión |
 |---|---|---|---|---|
-| `about` | Acerca de | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `learn` | Aprender | Grupo | Cubierto | Submenú navegable |
+| `learn.keybindings` | Atajos de teclado | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `learn.omarchy` | Omarchy | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `learn.hyprland` | Hyprland | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `learn.herdr-keybindings` | Herdr | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `learn.community` | Comunidad | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 
 ### Sistema
 
 | ID | Etiqueta | Tipo | Estado | Decisión |
 |---|---|---|---|---|
 | `system` | Sistema | Grupo | Cubierto | Submenú navegable |
+| `system.about` | Acerca de | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `system.screensaver` | Protector de pantalla | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `system.lock` | Bloquear | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 | `system.suspend` | Suspender | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `system.hibernate` | Hibernar | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `system.logout` | Cerrar sesión | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `system.snapshots` | Instantáneas | Proveedor | Aplazado | Requiere proveedor propio; se oculta para no dejar una fila muerta |
+| `system.snapshots.restore` | Restaurar esta instantánea | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `system.reboot` | Reiniciar | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
+| `system.firmware` | Reiniciar a BIOS | Acción | Parcial | Acción de Omarchy por hyprctl; condición no evaluada, se muestra siempre |
 | `system.shutdown` | Apagar | Acción | Cubierto | Acción de Omarchy por hyprctl dispatch exec |
 
 ## Cómo regenerar

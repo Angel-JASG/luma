@@ -103,12 +103,13 @@ node scripts/themes-index.js --check # galería sin Node: índice al día
   No usa `Commons.Translations` porque necesita el locale del sistema como respaldo.
 - **Recarga:** con el plugin enlazado por symlink, los cambios de QML no se recargan solos:
   `omarchy restart shell`. El namespace de blur cubre `luma` y `luma-settings`.
-- **Instalación:** `luma install` copia CLI, `luma-toggle` y shims a `~/.local/bin`, escribe un
-  bloque `o.rebind` en `~/.config/hypr/bindings.lua` y guarda backups con `sha256` en
-  `$XDG_STATE_HOME/luma/install`; `install-cli` sólo copia `bin/luma`. `luma update` actualiza
-  el plugin con `omarchy plugin update --yes` y refresca los binarios gestionados, sin tocar
-  keybind ni config. `uninstall`/`rollback` restauran el hash exacto. No toques
-  `~/.local/share/omarchy`.
+- **Instalación:** `luma install` copia CLI, `luma-toggle` y shims a `~/.local/bin`, guarda
+  backups con `sha256` en `$XDG_STATE_HOME/luma/install` y es idempotente. No toca
+  `~/.config/hypr/bindings.lua` ni `~/.config/luma/config.json`: el atajo lo pone el usuario
+  con `luma setup-keybind` o en `omarchy-menu.jsonc`. `install-cli` sólo copia `bin/luma`.
+  `luma update` usa `omarchy plugin update --yes`, copia los binarios del mismo checkout que
+  actualizó y termina sin error si no hay commits; no toca keybind ni config. `uninstall` y
+  `rollback` restauran los binarios desde el hash exacto. No toques `~/.local/share/omarchy`.
 - **Arranque:** el manifiesto usa `keepLoaded: false`; el overlay se carga bajo demanda y
   `bin/luma-toggle` consulta `omarchy plugin list --json`: si el plugin está desactivado o
   eliminado, abre `omarchy-menu` al instante; si está activo pero el shell tarda, espera su

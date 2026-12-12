@@ -64,7 +64,7 @@ cat /usr/share/omarchy/shell/services/PluginRegistry.qml
   "schemaVersion": 1,
   "id": "angel-jasg.luma",
   "name": "Luma",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "author": "Angel-JASG",
   "license": "MIT",
   "description": "…",
@@ -117,14 +117,17 @@ inyecta `omarchyPath`, `shell`, `manifest`, `pluginRegistry`, `barWidgetRegistry
 ### 2.4 Instalación, actualización, desinstalación
 
 ```bash
-omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
+omarchy plugin add https://github.com/Angel-JASG/luma.git --enable
 omarchy plugin update angel-jasg.luma      # fast-forward + diff + rollback si la validación falla
 ~/.config/omarchy/plugins/angel-jasg.luma/bin/luma update  # plugin + CLI/shims instalados
+~/.config/omarchy/plugins/angel-jasg.luma/bin/luma install # idempotente; sin atajos ni config
 omarchy plugin remove angel-jasg.luma      # deshabilita primero; backups si no es un checkout git
 ```
 
 - Se clona en `~/.config/omarchy/plugins/<id>/`, se valida y se hace fast-forward.
 - **Nunca** ejecuta nada del plugin, **nunca** ejecuta hooks de instalación, **nunca** pide sudo.
+- `luma install` no escribe keybindings ni `config.json`; el atajo se añade con
+  `luma setup-keybind` o a mano en la config de Hyprland.
 - Guardar un archivo bajo `~/.config/omarchy/plugins/` recarga el plugin en caliente;
   `omarchy-shell shell rescanPlugins` fuerza el rescaneo.
 

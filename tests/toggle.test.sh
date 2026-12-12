@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Wrapper de SUPER+SPACE: responde con Luma o cae a omarchy.menu sin dejar al
+# Wrapper del atajo elegido: responde con Luma o cae a omarchy.menu sin dejar al
 # usuario sin lanzador. Usa un omarchy-shell falso para no abrir nada.
 
 set -euo pipefail

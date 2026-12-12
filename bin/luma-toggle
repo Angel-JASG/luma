@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Atajo de SUPER+SPACE. Nunca deja al usuario sin lanzador: si el shell no
+# Se abre desde el atajo que elijas. Nunca deja al usuario sin lanzador: si el shell no
 # responde en 300 ms, abre omarchy.menu. Si Luma tarda en cargar, espera a que
 # aparezca su capa o a que responda ping; solo cae a Omarchy si no hay ninguna
 # de las dos. Nunca cierra una Luma que ya está visible.

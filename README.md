@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/luma%20themes.png" alt="Luma con cuatro temas: Hacker, Aurora Edge, Aurum y Pixel Art">
+  <img src="preview.png" alt="Luma con cuatro temas: Hacker, Aurora Edge, Aurum y Pixel Art">
 </p>
 
 <h1 align="center">Luma</h1>
@@ -7,7 +7,7 @@
 <p align="center"><strong>Lanzador de comandos para Omarchy.</strong><br>
 Se abre con un atajo. Escribes y Luma muestra lo que hará Enter.</p>
 
-<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.1</p>
+<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.3</p>
 
 Luma se abre en el centro de la pantalla con un atajo. La ventana es una caja de texto:
 escribes y aparece una vista previa de lo que hará Enter. Sirve para abrir aplicaciones y
@@ -16,45 +16,69 @@ y abrir los ajustes.
 
 ## Instalar
 
-Usa una de estas dos URLs:
+Añade el plugin desde su repositorio público de GitHub:
 
 ```bash
-# canónico
-omarchy plugin add https://git.alpyr.net/Angel-JASG/luma.git --enable
-
-# espejo en GitHub
 omarchy plugin add https://github.com/Angel-JASG/luma.git --enable
 ```
 
-Después instalas el CLI y el atajo:
+Revisa el repo antes de instalarlo. `--enable` lo activa sin preguntar; si lo quitas, Omarchy
+te preguntará al terminar. El desarrollo vive en [git.alpyr.net](https://git.alpyr.net/Angel-JASG/luma)
+y GitHub es un [espejo](https://github.com/Angel-JASG/luma) sincronizado, con el mismo id
+(`angel-jasg.luma`) y la misma configuración.
+
+Después, si quieres el CLI y los shims del menú en `~/.local/bin`:
 
 ```bash
 ~/.config/omarchy/plugins/angel-jasg.luma/bin/luma install
-omarchy restart shell
 ```
 
-`install` copia `luma`, `luma-toggle` y los shims del menú en `~/.local/bin` y añade
-SUPER + SPACE a `~/.config/hypr/bindings.lua`. El bloque lleva marcas y se puede quitar.
-Luma no ocupa la barra: solo aparece cuando lo abres. Necesitas `~/.local/bin` en el `PATH`.
-Si vienes de una versión que usaba widget de barra, habilita el plugin una vez:
-`omarchy plugin enable angel-jasg.luma`.
+`install` copia `luma`, `luma-toggle`, `omarchy-menu-select` y `omarchy-menu-input`. No toca
+tus keybindings ni tu configuración, y es idempotente: repetirlo solo refresca los binarios.
+Necesitas `~/.local/bin` en el `PATH`. Luma no ocupa la barra: aparece solo cuando la abres.
 
-Para actualizar, deshacer o retirar:
+### Tu atajo
+
+Luma no te quita SUPER + SPACE. Elige cómo abrirla:
 
 ```bash
-luma update           # muestra los commits y pregunta antes de aplicar
-luma update --yes     # sin pregunta, para scripts
-luma rollback         # vuelve al estado anterior y guarda el estado para auditar
-luma uninstall        # lo mismo y borra el estado
+luma setup-keybind "ALT + SPACE"   # bloque marcado en ~/.config/hypr/bindings.lua
+luma remove-keybind                # lo quita
 ```
 
-`update` te muestra los commits nuevos y espera a que confirmes. Después comprueba que se aplicó
-lo que viste. No toca tu config ni tu atajo. `uninstall` y `rollback` restauran los archivos
-desde backups con hash, incluidos los cambios que hiciste después de instalar.
+El bloque es tuyo: edítalo o bórralo cuando quieras, también con Luma instalada. Otra opción
+es añadir una fila en `~/.config/omarchy/extensions/omarchy-menu.jsonc` con
+`"action": "omarchy-shell shell toggle angel-jasg.luma"` para que Luma aparezca en el menú
+de Omarchy. Los shims `omarchy-menu-select` e `omarchy-menu-input` redirigen los scripts de
+Omarchy a Luma y vuelven al binario original si el plugin no está cargado.
 
-El desarrollo vive en [git.alpyr.net](https://git.alpyr.net/Angel-JASG/luma); GitHub es un
-[espejo](https://github.com/Angel-JASG/luma). El id del plugin (`angel-jasg.luma`) y tu
-configuración son los mismos en ambos.
+### Actualizar y desinstalar
+
+```bash
+omarchy plugin update angel-jasg.luma   # actualización de Omarchy
+luma update                             # muestra los commits y pregunta antes
+luma update --yes                       # sin pregunta, para scripts
+luma uninstall                          # retira binarios y estado
+luma rollback                           # restaura binarios y conserva el estado
+```
+
+`luma update` usa `omarchy plugin update --yes`, comprueba el commit aplicado y refresca los
+binarios gestionados, sin tocar tus atajos ni tu config. Si no hay commits nuevos termina con
+éxito y no pide confirmación. `uninstall` y `rollback` restauran los binarios desde backups con
+hash. Tu `~/.config/luma/config.json` y tus keybindings quedan como estén. Si Ajustes no
+muestra los temas nuevos tras actualizar: `omarchy restart shell`.
+
+## Dependencias
+
+`luma doctor` muestra las que tienes y las que faltan. Las básicas son `omarchy-shell`
+(IPC con el shell; sin él Luma no abre), `xdg-open` (abrir archivos y URLs), `timeout`
+(límite de búsquedas y procesos), `stat` y `head` (vistas previas). El resto habilita
+funciones concretas: `omarchy` (instalar y validar el plugin), `node` (temas propios y
+extensiones), `bwrap` (aislar extensiones), `fd` (búsqueda de archivos), `jq` (shims
+del menú), `curl` (divisas del BCE), `qrencode` (QR), `ffprobe` y `ffmpeg` (vídeo),
+`pdfinfo` (PDF) e `identify` de ImageMagick (dimensiones de imagen). Si falta una de
+las básicas el uso diario se rompe; si falta una de las otras, esa función no aparece
+o se degrada.
 
 ## Qué escribes y qué pasa
 
@@ -130,6 +154,9 @@ Todo es opcional y se guarda al instante en `~/.config/luma/config.json`:
 Escribe `ajustes` para abrir la ventana de Ajustes: temas, vista previa, foco y funciones.
 
 ## Seguridad y extensiones
+
+Luma corre sin sandbox dentro de `omarchy-shell` cuando está habilitado. Revisa su código,
+los comandos que ejecuta y su acceso a archivos y red antes de instalarlo.
 
 Las extensiones corren en otro proceso Node, dentro de `bwrap` sin red. Solo reciben los
 permisos que declaran (`files` o `process`). Los comandos que añadas tú son datos: se pasan
