@@ -7,6 +7,8 @@ UI se probó con una recarga real del shell.
 ## Antes de tocar
 
 - Lee [`AGENTS.md`](AGENTS.md): mapa del repo, reglas de seguridad y comandos de verificación.
+- El índice de docs está en [`docs/README.md`](docs/README.md); el plan vigente, en
+  [`docs/versionado.md`](docs/versionado.md).
 - Para temas, [`docs/theme-spec.md`](docs/theme-spec.md); para extensiones,
   [`docs/extensions.md`](docs/extensions.md).
 - Requisitos: Omarchy con Quickshell, `node`, `jq` y lo que marque `luma doctor`. No hay un

@@ -9,10 +9,17 @@ Se abre con un atajo. Escribes y Luma muestra lo que hará Enter.</p>
 
 <p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.4</p>
 
-Luma se abre en el centro de la pantalla con un atajo. La ventana es una caja de texto:
-escribes y aparece una vista previa de lo que hará Enter. Sirve para abrir aplicaciones y
-archivos, calcular, convertir divisas y unidades, ver la hora, buscar en la web, lanzar agentes
-y abrir los ajustes.
+Hoy funciona como plugin de `omarchy-shell`. El plan para hacerla aplicación
+independiente está en [`docs/versionado.md`](docs/versionado.md).
+
+- **Propósito**: instalar, usar y verificar Luma hoy.
+- **Estado**: vigente para 0.1.4.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./scripts/check.sh`.
+
+La ventana es una caja de texto en el centro de la pantalla. Sirve para abrir
+aplicaciones y archivos, calcular, convertir divisas y unidades, ver la hora,
+buscar en la web, lanzar agentes y abrir los ajustes.
 
 ## Instalar
 
@@ -202,12 +209,12 @@ omarchy restart shell
 
 ## Más documentación
 
-- [`docs/00-investigacion.md`](docs/00-investigacion.md): cómo funciona el shell de Omarchy.
-- [`docs/parity.md`](docs/parity.md): comparación con el menú de Omarchy y el protocolo dmenu.
-- [`docs/theme-spec.md`](docs/theme-spec.md) y [`docs/theme-guide.md`](docs/theme-guide.md): temas.
-- [`docs/extensions.md`](docs/extensions.md): extensiones y comandos propios.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) y [`SECURITY.md`](SECURITY.md): cómo contribuir y cómo
-  avisar de vulnerabilidades (mejor ahí que en un issue público).
-- [`CHANGELOG.md`](CHANGELOG.md) y [`docs/release.md`](docs/release.md): versiones y publicación.
+El índice de documentos está en [`docs/README.md`](docs/README.md). Para contribuir o
+avisar de una vulnerabilidad, abre [`CONTRIBUTING.md`](CONTRIBUTING.md) y
+[`SECURITY.md`](SECURITY.md). Las versiones están en [`CHANGELOG.md`](CHANGELOG.md).
 
-MIT © Angel-JASG
+## Licencia
+
+MIT © 2026 Angel-JASG. El texto completo está en [`LICENSE`](LICENSE).
+Las fuentes, logos y dependencias de terceros se listan en
+[`THIRD-PARTY.md`](THIRD-PARTY.md).

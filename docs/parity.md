@@ -1,8 +1,13 @@
 # Paridad con omarchy.menu
 
-Estado de la Fase 1. La fuente es el menú real de Omarchy instalado en
-`/usr/share/omarchy/default/omarchy/omarchy-menu.jsonc`, no una copia
-inventada. La tabla se regenera con `node scripts/parity.js > docs/parity.md`.
+Comparación de filas y protocolo dmenu contra el menú instalado en
+`/usr/share/omarchy/default/omarchy/omarchy-menu.jsonc`. Se regenera con
+`node scripts/parity.js > docs/parity.md`.
+
+- **Propósito**: registrar qué cubre Luma del menú de Omarchy.
+- **Estado**: vigente para el acoplamiento actual.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `node scripts/parity.js > docs/parity.md`.
 
 ## Resumen
 

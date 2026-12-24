@@ -9,7 +9,6 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   y las funciones del launcher. Las dos `PanelWindow` viven en `ui/LauncherWindow.qml` y
   `ui/SettingsWindow.qml`. Las hojas nuevas van a `ui/` y la lógica pura a `core/`, pero no lo
   dividas de golpe.
-- `Widget.qml`: referencia de un widget de barra que el manifiesto ya no expone; Luma no ocupa la barra.
 - `assets/`: icono del proyecto (`luma.svg` y `luma.png`, 512×512), la fuente pixel
   `fonts/Silkscreen-Regular.ttf` con su licencia OFL y los logos de agentes en
   `agents/` con su `NOTICE.md`.
@@ -25,9 +24,10 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `doctor`, `theme validate|import`, `setup-blur`/`remove-blur`,
   `setup-keybind`/`remove-keybind` y los shims `bin/omarchy-menu-*` con fallback.
 - `i18n/{en,es,es-MX}.json`: catálogos propios; `Strings.qml` resuelve exacto → base → inglés.
-- `docs/00-investigacion.md`: hechos del shell. `docs/01-arquitectura-y-plan.md` es una
-  **propuesta de fase 0** desfasada: menciona archivos que no existen (`Web.js`, `preview/`,
-  `ui/CommandPreview.qml`) y un `keepLoaded` que el manifiesto ya no usa. Manda el código.
+- `docs/README.md`: índice único de documentos. `docs/versionado.md` fija el plan vigente y
+  `docs/decisiones-seguridad.md` las decisiones de F0. `docs/00-investigacion.md` reúne hechos
+  del shell y `docs/historial/01-arquitectura-y-plan.md` es la propuesta desfasada de fase 0
+  (menciona archivos que no existen y un `keepLoaded` que el manifiesto ya no usa).
   `docs/parity.md` se regenera con `node scripts/parity.js`.
 - `themes/` trae **trece** temas JSONC con identidad propia. `docs/theme-spec.md` define el
   formato, `docs/theme-guide.md` es la guía práctica, `theme.schema.json` el esquema,
@@ -39,8 +39,10 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 - `core/Commands.js`, `core/Extensions.js`, `scripts/extensions-host.js`,
   `scripts/extension-runner.js`: comandos propios y extensiones con permisos. El host lanza un
   runner por extensión con `node --permission` dentro de
-  `bwrap --unshare-net --unshare-pid` (obligatorio); no hay eval en el shell ni red para las
-  extensiones.
+  `bwrap --unshare-net --unshare-pid --die-with-parent` (obligatorio); no hay eval en el shell
+  ni red para las extensiones.
+- `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.
+  `contract/README.md` fija la regla de congelación; F3 debe reproducirlos.
 - `examples/extensions/hello/`, `examples/commands.jsonc`: ejemplo funcional.
 
 ## Verificación (no hay CI)
@@ -49,6 +51,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 ./scripts/check.sh                  # gate completo: suite, qmllint, JSON, bash, espacios, guiones y manifest
 ./tests/run-all.sh                  # sólo la suite (también ejecuta omarchy plugin validate)
 node tests/router.test.js           # un solo test (scripts node, sin runner ni package.json)
+node contract/generate-vectors.js --check # vectores sin desfase
+node tests/vectors.test.js          # oráculo core/ contra contract/vectors/
 bash -n bin/luma                    # sólo sintaxis del CLI
 omarchy plugin validate .           # contrato del plugin
 omarchy-shell shell toggle angel-jasg.luma
@@ -60,9 +64,8 @@ node scripts/themes-index.js --check # galería sin Node: índice al día
 - `check.sh` exige `jq` y `omarchy`; `run-all.sh` llama a `omarchy plugin validate .`, así que
   falla sin `omarchy`. `qmllint` se busca en `PATH` y luego en `/usr/lib/qt6/bin`; sin él sólo
   avisa. `shellcheck` no está: el CLI se valida con `bash -n`.
-- `check.sh` rechaza espacios finales y guiones largos en `AGENTS.md`, `docs/parity.md`,
-  `docs/theme-spec.md` y `docs/extensions.md`; no los metas al editar. También corre
-  `git diff --check`.
+- `check.sh` rechaza espacios finales y guiones largos en los documentos listados en
+  `strict_docs` (`scripts/check.sh`); no los metas al editar. También corre `git diff --check`.
 - `run-all.sh` ya incluye todos los `tests/*.test.js`. Al añadir uno, regístralo ahí a mano: no
   hay runner que los descubra.
 - `qmllint` no valida la carga real: confírmala con `omarchy restart shell` y el journal.

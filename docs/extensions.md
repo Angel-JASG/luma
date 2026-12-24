@@ -1,5 +1,13 @@
 # Extensiones y comandos propios
 
+Contrato de `commands.jsonc` y de las extensiones con permisos en 0.1.4,
+incluido el host aislado.
+
+- **Propósito**: documentar el formato y el aislamiento de ambos mecanismos.
+- **Estado**: vigente.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./scripts/check.sh`.
+
 Luma acepta dos formas de ampliar el lanzador sin tocar su QML:
 
 - `commands.jsonc`: comandos declarativos, sin código.

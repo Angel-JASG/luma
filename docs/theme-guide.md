@@ -1,14 +1,18 @@
 # Guía para crear temas de Luma
 
-Esta guía es para diseñar temas completos, probarlos e importarlos. El formato
-técnico completo está en [`theme-spec.md`](theme-spec.md); aquí está el flujo
-práctico y un prompt listo para pedirle un tema a un modelo como GPT.
+Flujo práctico para diseñar, probar e importar un tema. El formato técnico
+completo está en [`theme-spec.md`](theme-spec.md); aquí hay un prompt listo.
+
+- **Propósito**: guiar la creación y validación de temas de usuario.
+- **Estado**: vigente.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./scripts/check.sh`.
 
 ## 1. Qué es un tema
 
-Un tema es una carpeta con un `theme.jsonc`. Es declarativo: no ejecuta código,
-no abre archivos por su cuenta y no toca la red. Luma lo valida, lo guarda como
-una tarjeta en Ajustes › Apariencia y lo aplica al instante.
+Un tema es una carpeta con un `theme.jsonc` declarativo, sin código ni red.
+Luma lo valida, lo muestra como tarjeta en Ajustes y lo aplica al instante.
+La definición de claves y límites está en [`theme-spec.md`](theme-spec.md).
 
 ```
 mi-tema/

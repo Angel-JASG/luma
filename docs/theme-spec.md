@@ -1,6 +1,12 @@
 # Formato de temas de Luma
 
-Guía práctica y prompt para GPT: [`theme-guide.md`](theme-guide.md).
+Contrato del `theme.jsonc`: claves, tokens, assets y validación. Para el flujo
+práctico y el prompt, abre [`theme-guide.md`](theme-guide.md).
+
+- **Propósito**: fijar el esquema que interpretan `core/ThemeSpec.js` y `theme.schema.json`.
+- **Estado**: vigente.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./bin/luma theme validate --repo`.
 
 Un tema es un archivo `theme.jsonc` declarativo. No ejecuta código, no abre
 archivos por su cuenta y no toca la red. Si el archivo es inválido, Luma lo

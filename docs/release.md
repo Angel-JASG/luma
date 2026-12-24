@@ -1,5 +1,13 @@
 # Publicar una versión
 
+Checklist local para sacar una versión y sincronizar el espejo. Sin CI ni tags
+automáticos; la estrategia de versiones está en [`versionado.md`](versionado.md).
+
+- **Propósito**: fijar los pasos y comprobaciones antes de etiquetar.
+- **Estado**: vigente.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./scripts/check.sh`.
+
 Luma no tiene CI ni runners. El release se hace en local, con el árbol limpio y la suite en
 verde. El remoto canónico es `origin` (`git.alpyr.net`); GitHub es un espejo para quien llega
 desde allí. Este documento es la lista de comprobación; no ejecuta nada por sí solo.
