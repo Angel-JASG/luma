@@ -1,0 +1,73 @@
+# Decisiones de seguridad de F0
+
+Decisiones sobre las excepciones de shell, `commands.jsonc` y rutas, más el
+estado de la revisión de F0. Los cambios que dependen de F1 quedan documentados,
+no implementados.
+
+- **Propósito**: dejar por escrito el modelo de riesgo vigente y sus límites.
+- **Estado**: vigente para 0.1.4; pendiente F1 para las excepciones de shell.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./scripts/check.sh`.
+
+## Dos excepciones de shell
+
+El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
+
+- **Escape `>`**: `Luma.qml:1679` lanza `bash -c "<texto>; exec bash -i"` en
+  una terminal. Lo teclea la persona con la preview delante.
+  Riesgo: puede encadenar comandos. Mitigación en F1: confirmar o usar argv.
+- **Acciones del menú de Omarchy**: `Luma.qml:1216` ejecuta `bash -lc` con
+  `row.action`, leído de `omarchy-menu.jsonc`.
+  Nunca viene de la consulta del usuario. Riesgo: shell externo arbitrario.
+  Mitigación: retirar el camino al eliminar el acoplamiento en F1.
+
+## `commands.jsonc` y symlinks
+
+- `core/Commands.js:4-24` valida `keyword`, `title` y `argv`: hasta 32
+  elementos, cada uno de 1 a 4096 caracteres.
+  `Luma.qml:1187` pasa el argv a `runLater` sin shell (`Luma.qml:1505-1519`).
+  La preview muestra `argv` unido (`core/Commands.js:59`). No hay `sh -c`.
+- `bin/luma:30,37` exige `$XDG_STATE_HOME` absoluto. Los backups con `sha256`
+  van a `$XDG_STATE_HOME/luma/install` (`bin/luma:409,454,586,628`).
+  `bin/luma:912,916,991,995` fija `0700` en el directorio dmenu y `0600` en
+  `selection`. `done` se escribe por `Luma.qml:2252-2257` con umask.
+- `core/Dmenu.js:80-92` y `Luma.qml:768` solo aceptan rutas
+  `<prefijo><token>/selection` o `/done`, con el mismo token.
+  En temas, `scripts/theme-file.js:31,62` rechaza symlinks de shaders y fondo;
+  `scripts/theme-import.js:62,97` los rechaza al importar.
+  El host rechaza symlinks en `scripts/extensions-host.js:71,75,80,94,106`.
+
+## Checklist de F0
+
+| Punto | Estado | Evidencia | Acción propuesta |
+|---|---|---|---|
+| Escape `>` (`bash -c`) | riesgo | `Luma.qml:1679` | Confirmación visible en F1; hoy lo teclea y confirma la persona |
+| Acciones menú Omarchy (`bash -lc`) | pendiente F1 | `Luma.qml:1216` | Retirar con el acoplamiento a `omarchy-menu.jsonc` en F1 |
+| `commands.jsonc`: argv y preview | ok | `core/Commands.js:4-24,59`, `Luma.qml:1187,1505-1519` | Mantener argv separado; seguir fuera de `bwrap` |
+| Symlinks y rutas | ok | `core/Dmenu.js:80-92`, `bin/luma:409,454,586,628` | Mantener token y hash; fijar `0600` en `done` en F1 |
+| Host de extensiones | ok | `scripts/extensions-host.js:18-19,157,214-215` | Mantener `bwrap`, `--permission`, 6 s y tope de salida |
+| Red de divisas | riesgo | `core/Currency.js:39-50`, `Luma.qml:1890,1904` | Fijar `0700/0600` en caché y revisar hosts al pasar a F1 |
+| Preview y escape HTML | ok | `core/Preview.js:7`, `core/Highlight.js:65-70`, `ui/ActionPreview.qml:85,97,115,134` | Mantener 64 KB y `Text.PlainText` |
+| IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
+| Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
+
+## Detalle de los puntos en riesgo
+
+La consulta de divisas sale a `https://api.frankfurter.dev/v1/latest` o a
+`https://open.er-api.com/v6/latest/`. `Luma.qml:1904` lanza `curl` con
+`--max-time 6 --max-filesize 65536`.
+
+Solo viajan la moneda base y los códigos de la canasta (`core/Currency.js:39-50`).
+La respuesta se cachea por hash en `~/.cache/luma/rates-<hash>.json`
+(`Luma.qml:1888-1890`). No se envía la consulta ni lista de archivos.
+El directorio y el archivo de caché usan el umask del sistema.
+
+El host de extensiones lanza `node --permission` dentro de
+`bwrap --unshare-net --unshare-pid --die-with-parent`, sin `--allow-net`.
+Aplica timeout de 6 s y `maxBuffer` de 1 MiB
+(`scripts/extensions-host.js:18-19,157,214-215`).
+
+`scripts/extension-runner.js:13` limita el texto a 64 KB.
+`scripts/extensions-host.js:170-180` monta `$HOME` vacío incluso con `process`.
+Sin `bwrap`, no se ejecuta ninguna extensión
+(`scripts/extensions-host.js:134`).

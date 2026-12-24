@@ -1,10 +1,11 @@
 # Seguridad
 
-Luma es un lanzador local. No tiene telemetría y no abre puertos. Luma no hace peticiones de red
-propias salvo la consulta HTTPS a Frankfurter para las divisas; los binarios y comandos que
-delegas (agentes, `omarchy update/install`, `commands.jsonc`) sí pueden usar red. Las
-extensiones corren en un proceso Node aparte, sin red, y los comandos del usuario se ejecutan
-por argv separado.
+Luma es un lanzador local. No tiene telemetría ni abre puertos. Solo sale a la
+red para consultar divisas por HTTPS (Frankfurter u open.er-api).
+
+Los binarios que delegas sí pueden usar red: agentes, `omarchy update/install` y
+`commands.jsonc`. Las extensiones corren en Node aparte, sin red. Los comandos
+del usuario se ejecutan por argv separado.
 
 ## Versiones soportadas
 
