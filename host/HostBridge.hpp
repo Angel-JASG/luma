@@ -19,6 +19,7 @@ class HostBridge : public QObject {
   Q_INVOKABLE QString cacheHome() const;
   Q_INVOKABLE QString stateHome() const;
   Q_INVOKABLE QString runtimeDir() const;
+  Q_INVOKABLE QStringList searchRoots() const;
 
   Q_INVOKABLE QVariantMap run(const QStringList &argv,
                               int timeoutMs = 6000,
@@ -37,6 +38,7 @@ class HostBridge : public QObject {
   QStringList allowedRoots() const;
   QStringList previewRoots() const;
   bool pathAllowed(const QString &path, QString *canonical = nullptr) const;
+  bool readPathAllowed(const QString &path, QString *canonical = nullptr) const;
 };
 
 #endif  // LUMA_HOST_BRIDGE_HPP

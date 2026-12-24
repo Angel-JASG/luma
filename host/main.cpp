@@ -110,7 +110,14 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   if (checkQml) {
-    std::cout << "luma-host: QML ok\n";
+    QVariant integrated = false;
+    if (!QMetaObject::invokeMethod(window, "integrationCheck",
+                                   Q_RETURN_ARG(QVariant, integrated))
+        || !integrated.toBool()) {
+      qCritical() << "integración QML falló: búsqueda o preview";
+      return 1;
+    }
+    std::cout << "luma-host: QML ok (búsqueda y preview)\n";
     return 0;
   }
   if (!configureLayerShell(window)) return 1;

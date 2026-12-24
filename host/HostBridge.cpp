@@ -130,7 +130,7 @@ bool validArgs(const QString &prog, const QStringList &a, const QStringList &roo
            && a[7] == QStringLiteral("default=noprint_wrappers=1")
            && previewPathOk(a[8], roots);
   if (prog == QStringLiteral("fd")) {
-    if (a.size() < 10 || a.size() > 31
+    if (a.size() < 10 || a.size() > 40
         || a[0] != QStringLiteral("--color=never")
         || a[1] != QStringLiteral("--no-ignore")
         || a[2] != QStringLiteral("--type=f") || a[3] != QStringLiteral("--type=d")
@@ -218,6 +218,21 @@ QStringList HostBridge::allowedRoots() const {
   };
 }
 
+QStringList HostBridge::searchRoots() const {
+  const QString home = env(QStringLiteral("HOME"));
+  QStringList out;
+  const QStringList dirs = {
+    home + QStringLiteral("/Documents"), home + QStringLiteral("/Downloads"),
+    home + QStringLiteral("/Pictures"), home + QStringLiteral("/Videos"),
+    home + QStringLiteral("/Desktop")
+  };
+  for (const QString &dir : dirs) {
+    const QFileInfo info(dir);
+    if (info.isDir() && !hasSymLink(dir) && rootUsable(dir)) out << dir;
+  }
+  return out;
+}
+
 QStringList HostBridge::previewRoots() const {
   const QString home = env(QStringLiteral("HOME"));
   return {
@@ -236,7 +251,25 @@ bool HostBridge::pathAllowed(const QString &path, QString *canonical) const {
   const QFileInfo info(path);
   const QString resolved = info.canonicalFilePath();
   const QString target = resolved.isEmpty() ? QDir::cleanPath(path) : resolved;
-  for (const QString &root : allowedRoots()) {
+  const QStringList roots = allowedRoots();
+  for (const QString &root : roots) {
+    const QString cleanRoot = QDir::cleanPath(root);
+    if (!rootUsable(cleanRoot)) continue;
+    if (target.startsWith(cleanRoot + QChar('/'))) {
+      if (canonical) *canonical = target;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool HostBridge::readPathAllowed(const QString &path, QString *canonical) const {
+  if (path.isEmpty() || !path.startsWith(QChar('/'))) return false;
+  if (hasSymLink(path)) return false;
+  const QFileInfo info(path);
+  const QString resolved = info.canonicalFilePath();
+  const QString target = resolved.isEmpty() ? QDir::cleanPath(path) : resolved;
+  for (const QString &root : previewRoots()) {
     const QString cleanRoot = QDir::cleanPath(root);
     if (!rootUsable(cleanRoot)) continue;
     if (target.startsWith(cleanRoot + QChar('/'))) {
@@ -248,7 +281,7 @@ bool HostBridge::pathAllowed(const QString &path, QString *canonical) const {
 }
 
 QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes) const {
-  if (argv.isEmpty() || argv.size() > 32) return fail(QStringLiteral("argv inválido"));
+  if (argv.isEmpty() || argv.size() > 40) return fail(QStringLiteral("argv inválido"));
   for (const QString &item : argv) {
     if (item.isEmpty() || item.size() > 4096) return fail(QStringLiteral("argv inválido"));
   }
@@ -314,7 +347,7 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
 
 QVariantMap HostBridge::readText(const QString &path, int maxBytes) const {
   QString safe;
-  if (!pathAllowed(path, &safe)) return fail(QStringLiteral("ruta no permitida"));
+  if (!readPathAllowed(path, &safe)) return fail(QStringLiteral("ruta no permitida"));
   if (maxBytes < 1 || maxBytes > 65536) return fail(QStringLiteral("tope inválido"));
   const int fd = ::open(safe.toUtf8().constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
   if (fd < 0) return fail(QStringLiteral("no se pudo abrir"));
@@ -435,6 +468,10 @@ int HostBridge::selfTest() {
   const QString home = b.env(QStringLiteral("HOME"));
   const QString docDir = home + QStringLiteral("/Documents");
   QDir().mkpath(docDir);
+  check("searchRoots limitado a directorios del usuario",
+        b.searchRoots().contains(docDir)
+        && !b.searchRoots().contains(home)
+        && !b.searchRoots().contains(home + QStringLiteral("/.ssh")));
   const QString sample = docDir + QStringLiteral("/probe.txt");
   {
     QFile probe(sample);
@@ -450,6 +487,10 @@ int HostBridge::selfTest() {
   check("run permite head en Documents", headOk.value(QStringLiteral("ok")).toBool()
                                          && headOk.value(QStringLiteral("stdout")).toString()
                                             == QStringLiteral("hola"));
+  const auto previewRead = b.readText(sample);
+  check("readText permite Documents", previewRead.value(QStringLiteral("ok")).toBool()
+                                      && previewRead.value(QStringLiteral("text")).toString()
+                                         == QStringLiteral("hola"));
   check("run rechaza head sin tope", !b.run({QStringLiteral("head"), QStringLiteral("-c"),
                                              QStringLiteral("70000"), sample})
                                       .value(QStringLiteral("ok")).toBool());
@@ -468,6 +509,17 @@ int HostBridge::selfTest() {
     QStringLiteral(".git"), QStringLiteral("--"), QStringLiteral("."), docDir
   };
   check("run permite fd acotado", b.run(fdValid).value(QStringLiteral("ok")).toBool());
+  QStringList fdFull = {
+    QStringLiteral("fd"), QStringLiteral("--color=never"), QStringLiteral("--no-ignore"),
+    QStringLiteral("--type=f"), QStringLiteral("--type=d"), QStringLiteral("--max-results"),
+    QStringLiteral("300"), QStringLiteral("--fixed-strings")
+  };
+  for (int i = 0; i < 13; ++i) {
+    fdFull << QStringLiteral("--exclude") << QStringLiteral("dir") + QString::number(i);
+  }
+  fdFull << QStringLiteral("--") << QStringLiteral(".") << docDir;
+  check("run acepta argv completo de Files.buildArgv",
+        fdFull.size() == 37 && b.run(fdFull).value(QStringLiteral("ok")).toBool());
   QStringList fdHome = fdValid;
   fdHome.last() = home;
   check("run rechaza fd sobre HOME completo",

@@ -27,6 +27,9 @@ if ! cmake -S host -B "$build" >/dev/null; then
 fi
 
 cmake --build "$build" >/dev/null
+mkdir -p "$build/Documents"
+printf 'luma-qml-probe\n' > "$build/Documents/probe.txt"
 "$build/luma-host" --version
-"$build/luma-host" --check-qml
+HOME="$build" XDG_CONFIG_HOME="$build/.config" XDG_CACHE_HOME="$build/.cache" \
+  XDG_STATE_HOME="$build/.local/state" "$build/luma-host" --check-qml
 "$build/luma-host" --self-test

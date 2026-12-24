@@ -47,7 +47,7 @@ if [ -n "$qml_lint" ]; then
   ln -s "$omarchy_shell/Commons" "$qml_imports/qs/Commons"
   ln -s "$omarchy_shell/Ui" "$qml_imports/qs/Ui"
   if "$qml_lint" -I "$qml_imports" -I /usr/lib/qt6/qml \
-    Luma.qml Strings.qml ui/*.qml host/qml/Main.qml >/tmp/luma-check-qml 2>&1; then
+    Luma.qml Strings.qml ui/*.qml host/qml/*.qml >/tmp/luma-check-qml 2>&1; then
     ok "qmllint"
   else
     bad "qmllint"
