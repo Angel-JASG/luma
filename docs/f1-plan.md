@@ -15,7 +15,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Primer corte: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni
   imports de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml`
-  y `--self-test` (51 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  y `--self-test` (54 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  `--check-qml` ejecuta además una integración real de búsqueda y preview.
 
 ## Entorno verificado en esta máquina
 
@@ -45,10 +46,13 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)`
    con argumentos validados por programa (`fd`, `stat`, `head`, `identify`,
    `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep`) y lectura o escritura
-   acotada sin symlinks. El root de dmenu en `XDG_RUNTIME_DIR` queda fuera
-   hasta validar token y propietario. Quedan `appLibrary` y el IPC.
-3. **Dividir `Luma.qml`**: sacar estado, búsqueda, preview y acciones a hojas
-   o módulos, sin cambiar el comportamiento cubierto por los 136 vectores.
+   acotada sin symlinks. `host/qml/` ya ejecuta el primer flujo: búsqueda `fd`
+   y preview de texto con `core/Files.js` y `core/Preview.js`. El root de dmenu
+   en `XDG_RUNTIME_DIR` queda fuera hasta validar token y propietario.
+3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,TextPreview}.qml` cubren
+   búsqueda con debounce y preview de texto; Enter solo emite `picked` y las
+   acciones aún no están conectadas. Faltan ajustes y el resto de previews.
+   Sin cambiar el comportamiento cubierto por los 136 vectores.
 4. **Defaults y limpieza**: como máximo tres features activas, cero imports de
    Omarchy y retirada de `bash -lc` y del espejo del menú.
 5. **Cierre**: verificación local y versión `0.2.0` al terminar F1.

@@ -51,7 +51,7 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
 | Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
 | Anfitrión F1 (QML y entorno Qt) | riesgo | `host/main.cpp:19-45,47-67,85-98` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; limpiar `QT_*`/`QML*` en el wrapper de arranque |
-| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-24,82-175,217-290` | argv validado por programa, sondas limitadas a `previewRoots`, `curl` a dos hosts HTTPS, entorno limpio, grupo de procesos, `setrlimit` (128 MiB, 6 s, 64 KB), `0700/0600` y `O_NOFOLLOW` en hoja; pendiente `O_NOFOLLOW` en padres y pasar fd o `bwrap` a las sondas |
+| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-24,82-190,221-310` | argv validado por programa, lectura y sondas limitadas a `previewRoots`, escritura a roots de config, `curl` a dos hosts HTTPS, entorno limpio, grupo de procesos, `setrlimit` (128 MiB, 6 s, 64 KB), `0700/0600` y `O_NOFOLLOW` en hoja; pendiente `O_NOFOLLOW` en padres y pasar fd o `bwrap` a las sondas |
 
 ## Detalle de los puntos en riesgo
 
