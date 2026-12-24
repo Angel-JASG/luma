@@ -11,6 +11,7 @@ conviene abrirlo. Las decisiones del plan maestro están en `versionado.md`.
 ## Vigente
 
 - [`versionado.md`](versionado.md): SemVer, estrategia de versiones y alcance de 0.2.0.
+- [`f1-plan.md`](f1-plan.md): corte propuesto de F1 y decisiones abiertas (borrador).
 - [`decisiones-seguridad.md`](decisiones-seguridad.md): shell, `commands.jsonc`,
   rutas y checklist de F0.
 - [`00-investigacion.md`](00-investigacion.md): hechos medidos del shell de Omarchy.

@@ -50,6 +50,7 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | Preview y escape HTML | ok | `core/Preview.js:7`, `core/Highlight.js:65-70`, `ui/ActionPreview.qml:85,97,115,134` | Mantener 64 KB y `Text.PlainText` |
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
 | Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
+| Anfitrión F1 (QML y entorno Qt) | riesgo | `host/main.cpp:19-45,47-67,85-98` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; limpiar `QT_*`/`QML*` en el wrapper de arranque |
 
 ## Detalle de los puntos en riesgo
 

@@ -1,0 +1,68 @@
+# Plan de F1: anfitrión Linux independiente
+
+F1 saca Luma de `omarchy-shell` y la deja corriendo por su cuenta en Wayland.
+Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto.
+
+- **Propósito**: delimitar el corte de F1 y sus decisiones abiertas.
+- **Estado**: borrador.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: `./scripts/check.sh` (sin cambios de código).
+
+## Decisiones tomadas
+
+- Anfitrión: binario C++ con `QGuiApplication`, `QQmlApplicationEngine` y
+  `LayerShellQt::Window`.
+- Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
+- Primer corte: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni
+  imports de Omarchy; `tests/host.test.sh` comprueba `--version` y `--check-qml`.
+
+## Entorno verificado en esta máquina
+
+- `qmake6` y `pkg-config Qt6Quick` están presentes.
+- `/usr/lib/qt6/qml/org/kde/layershell` existe: módulo QML de layer-shell-qt.
+- No están `qml`, `qmlscene` ni `q6launch`.
+- `Quickshell` y `qs.Commons`/`qs.Ui` viven en `/usr/lib/qt6/qml` y
+  `/usr/share/omarchy/shell`.
+- `/usr/share/omarchy/bin/omarchy-shell` sigue instalado.
+
+## Acoplamiento actual a Omarchy
+
+- `Luma.qml` importa `Quickshell`, `Quickshell.Hyprland`, `Quickshell.Io`,
+  `Quickshell.Wayland`, `qs.Commons` y `qs.Ui`.
+- Las hojas de `ui/` importan `qs.Commons`; varias importan `Quickshell`.
+- El shell aporta `appLibrary`, IPC `shell toggle|summon|hide`, tema global,
+  idioma y el namespace de blur de Hyprland.
+- `core/OmarchyMenu.js`, `bin/omarchy-menu-*` y `docs/parity.md` espejan el
+  menú de Omarchy.
+- `Luma.qml:1216` ejecuta `bash -lc` sobre acciones del menú de Omarchy.
+- `core/Config.js:7` deja las 15 features activas por defecto.
+
+## Corte propuesto
+
+1. **Anfitrión mínimo**: binario C++ con LayerShellQt y QML propio, sin tocar
+   `core/`. El blur sin Hyprland llega en un corte posterior.
+2. **Servicios propios**: reemplazar `Process`, `FileView`, `Quickshell.env`,
+   `appLibrary` y el IPC por equivalentes del anfitrión. Todo por argv
+   separado.
+3. **Dividir `Luma.qml`**: sacar estado, búsqueda, preview y acciones a hojas
+   o módulos, sin cambiar el comportamiento cubierto por los 136 vectores.
+4. **Defaults y limpieza**: como máximo tres features activas, cero imports de
+   Omarchy y retirada de `bash -lc` y del espejo del menú.
+5. **Cierre**: verificación local y versión `0.2.0` al terminar F1.
+
+## Decisiones abiertas
+
+- Empaquetado y arranque: script, service de usuario o paquete; comprobar
+  `layer-shell-qt` en la máquina destino antes de fijarlo.
+- Configuración: mantener `~/.config/luma/config.json` y migrar sin borrar la
+  del usuario.
+- Transición: conservar el plugin 0.1.4 instalado hasta publicar 0.2.0.
+
+## Gate de F1
+
+Sin CI. `./scripts/check.sh` (incluye `bash tests/host.test.sh`),
+`node contract/generate-vectors.js --check`, los 136 vectores de
+`contract/vectors/` y arranque real en Wayland.
+Presupuestos: frío ≤300 ms (límite 400), caliente ≤120 ms, PSS idle ≤40 MiB,
+tecla a acción p95 ≤10 ms. El alcance de 0.2.0 está en
+[`versionado.md`](versionado.md).

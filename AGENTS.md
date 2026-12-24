@@ -41,6 +41,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   runner por extensión con `node --permission` dentro de
   `bwrap --unshare-net --unshare-pid --die-with-parent` (obligatorio); no hay eval en el shell
   ni red para las extensiones.
+- `host/`: anfitrión F1 en C++ (`main.cpp`, `CMakeLists.txt`) con LayerShellQt y
+  `host/qml/Main.qml` sin Quickshell ni imports de Omarchy. 0.1.4 sigue en
+  `main` hasta 0.2.0; el corte está en [`docs/f1-plan.md`](docs/f1-plan.md).
 - `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.
   `contract/README.md` fija la regla de congelación; F3 debe reproducirlos.
 - `examples/extensions/hello/`, `examples/commands.jsonc`: ejemplo funcional.
@@ -53,6 +56,7 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
 node tests/router.test.js           # un solo test (scripts node, sin runner ni package.json)
 node contract/generate-vectors.js --check # vectores sin desfase
 node tests/vectors.test.js          # oráculo core/ contra contract/vectors/
+bash tests/host.test.sh             # compila host/ y comprueba --version y --check-qml
 bash -n bin/luma                    # sólo sintaxis del CLI
 omarchy plugin validate .           # contrato del plugin
 omarchy-shell shell toggle angel-jasg.luma
@@ -69,6 +73,8 @@ node scripts/themes-index.js --check # galería sin Node: índice al día
 - `run-all.sh` ya incluye todos los `tests/*.test.js`. Al añadir uno, regístralo ahí a mano: no
   hay runner que los descubra.
 - `qmllint` no valida la carga real: confírmala con `omarchy restart shell` y el journal.
+- `tests/host.test.sh` avisa y omite la compilación si faltan `cmake`, `g++` o
+  `LayerShellQtConfig.cmake`; si están, un fallo de build o de carga QML rompe el gate.
 - `tests/harness.js` evalúa `core/*.js` en un `vm`. Mantén esos módulos sin imports QML ni APIs de
   Quickshell; los tests sí pueden usar JS moderno.
 
