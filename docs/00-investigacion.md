@@ -1,11 +1,17 @@
-# Fase 0: Investigación y requisitos
+# Investigación del shell de Omarchy
 
-> Documento de trabajo de Luma (Angel-JASG). Todo lo que aquí se afirma se verificó en esta
-> máquina el 2026-12-01 o se cita con su fuente. Lo que no se midió, se dice que no se midió.
->
-> Entorno auditado: **Omarchy 4.5.0-3**, **Hyprland 0.56.2** (configuración en Lua),
-> **Quickshell 0.3.2** (distribuido por Omarchy), **Qt 6.12**, `LANG=es_MX.UTF-8`,
-> `~/.config/omarchy/language` ausente (Omarchy cae a inglés por ahora).
+Hechos medidos en esta máquina el 2026-12-01, con fuente cuando no se midieron.
+Sirven de base para el acoplamiento actual; el plan vigente está en
+[`versionado.md`](versionado.md) y el índice en [`README.md`](README.md).
+
+- **Propósito**: registrar cómo funciona `omarchy-shell` y Omarchy Find.
+- **Estado**: vigente como referencia de hechos; describe la versión auditada.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: n/a (auditoría de 2026-12-01).
+
+Entorno auditado: **Omarchy 4.5.0-3**, **Hyprland 0.56.2** (configuración en Lua),
+**Quickshell 0.3.2** (distribuido por Omarchy), **Qt 6.12**, `LANG=es_MX.UTF-8`,
+`~/.config/omarchy/language` ausente (Omarchy cae a inglés por ahora).
 
 ## 0. Resumen ejecutivo
 
@@ -208,7 +214,7 @@ sistema. Tampoco `chafa`, `viu` ni `glow`.
 | `ai/AiAdapters.js` | 614 | Un adaptador por CLI (agy, opencode, claude, codex, pi) |
 | `ai/AiBackend.js` | 508 | Ciclo de vida del proceso, streaming, handoff a terminal |
 | `ai/AiConfig.js` | 173 | `~/.config/omarchy-find/ai.json` (nunca lo crea ni lo reescribe) |
-| `Widget.qml` + `bin/omarchy-find` | 67 + ~120 | Widget de barra y wrapper bash de IPC |
+| widget de barra + `bin/omarchy-find` | 67 + ~120 | Widget de barra y wrapper bash de IPC |
 | `tests/*.js` | ~1.900 | Unitarios **node** sobre el JS de QML (`vm` + strip de `.pragma library`) |
 
 Manifest: `kinds: ["overlay","bar-widget"]`, `keepLoaded: true`. Licencia MIT.
@@ -247,7 +253,9 @@ cuando el sistema ya sabe qué es un `.png`.
 
 ## 5. Conflictos entre el brief y las convenciones de Omarchy
 
-Estos conflictos son reales y cada uno cambia el plan. Se resuelven en `01-arquitectura-y-plan.md`.
+Estos conflictos son reales y cada uno cambia el plan. La resolución histórica
+está en [`historial/01-arquitectura-y-plan.md`](historial/01-arquitectura-y-plan.md);
+el plan vigente está en [`versionado.md`](versionado.md).
 
 | # | El brief pide | La documentación/entorno impone | Resolución propuesta |
 |---|---|---|---|

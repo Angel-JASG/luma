@@ -28,7 +28,7 @@ while IFS= read -r file; do
   else
     bad "sintaxis: $file"
   fi
-done < <(find core tests scripts -name '*.js' -type f 2>/dev/null | sort)
+done < <(find core tests scripts contract -name '*.js' -type f 2>/dev/null | sort)
 
 step "sintaxis de QML"
 # Qt5 y Qt6 instalan binarios con el mismo nombre. El de Qt5 no entiende los
@@ -47,7 +47,7 @@ if [ -n "$qml_lint" ]; then
   ln -s "$omarchy_shell/Commons" "$qml_imports/qs/Commons"
   ln -s "$omarchy_shell/Ui" "$qml_imports/qs/Ui"
   if "$qml_lint" -I "$qml_imports" -I /usr/lib/qt6/qml \
-    Luma.qml Widget.qml Strings.qml ui/*.qml >/tmp/luma-check-qml 2>&1; then
+    Luma.qml Strings.qml ui/*.qml >/tmp/luma-check-qml 2>&1; then
     ok "qmllint"
   else
     bad "qmllint"
@@ -76,7 +76,7 @@ else
 fi
 
 step "JSON válido"
-for file in manifest.json docs/config.example.json theme.schema.json themes/index.json i18n/*.json; do
+for file in manifest.json docs/config.example.json theme.schema.json themes/index.json i18n/*.json contract/vectors/*.json; do
   [ -f "$file" ] || continue
   if jq empty "$file" >/dev/null 2>&1; then
     :
@@ -104,7 +104,7 @@ else
 fi
 
 step "guiones largos"
-strict_docs=(AGENTS.md docs/parity.md docs/theme-spec.md docs/extensions.md)
+strict_docs=(AGENTS.md THIRD-PARTY.md contract/README.md docs/README.md docs/decisiones-seguridad.md docs/versionado.md docs/parity.md docs/theme-spec.md docs/extensions.md)
 for file in "${strict_docs[@]}"; do
   [ -f "$file" ] || continue
   if grep -n '—' "$file" >/tmp/luma-check-dash 2>/dev/null; then

@@ -1,8 +1,17 @@
-# Fase 0: Arquitectura y plan de Luma
+# Arquitectura y plan de Luma (histórico)
 
-> Documento **histórico** de la fase 0. La implementación real vive en `Luma.qml`, `core/` y
-> `ui/`; los nombres de módulos de abajo no son un mapa actual. Complementa a
-> [`00-investigacion.md`](00-investigacion.md), que contiene los hechos y fuentes.
+Propuesta de la fase 0. Describe un plugin de `omarchy-shell`; el plan vigente
+lleva Luma a aplicación independiente. No uses este mapa para programar.
+
+- **Propósito**: registrar las decisiones iniciales y sus razones.
+- **Estado**: histórico.
+- **Última revisión**: 2026-12-24.
+- **Verificación**: n/a (documento histórico).
+
+> La implementación real vive en `Luma.qml`, `core/` y `ui/`. Los nombres de
+> módulos de abajo no son un mapa actual. Los hechos del shell están en
+> [`../00-investigacion.md`](../00-investigacion.md). El plan vigente está en
+> [`../versionado.md`](../versionado.md) y el índice en [`../README.md`](../README.md).
 
 ## 1. Forma del proyecto: plugin de shell, no aplicación
 
@@ -169,7 +178,7 @@ Ausente el socket, Luma funciona en modo básico con JS y lo dice en la preview.
 luma/
 ├── manifest.json
 ├── Luma.qml                  # entrada overlay (kind menu + overlay)
-├── Widget.qml                # entrada bar-widget
+├── [widget de barra]          # entrada bar-widget (retirado)
 ├── ui/
 │   ├── GlassSurface.qml      # material de vidrio (filo, bisel, especular, barrido)
 │   ├── AnimatedBorder.qml    # cometa que recorre el perímetro
