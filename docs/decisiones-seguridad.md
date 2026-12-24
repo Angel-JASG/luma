@@ -51,7 +51,7 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
 | Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
 | Anfitrión F1 (QML y entorno Qt) | riesgo | `host/main.cpp:19-45,47-67,85-98` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; limpiar `QT_*`/`QML*` en el wrapper de arranque |
-| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-39,82-210,235-330` | argv validado por programa (`xdg-open` en `previewRoots` y extensiones pasivas, `wl-copy --` sin controles), lectura y sondas limitadas a `previewRoots`, escritura a roots de config, `curl` a dos hosts HTTPS, entorno limpio salvo variables de sesión sólo para `xdg-open`/`wl-copy`, grupo de procesos, `setrlimit` (128 MiB, 6 s, 64 KB), `0700/0600` y `O_NOFOLLOW` en hoja; pendiente `O_NOFOLLOW` en padres y pasar fd o `bwrap` a sondas y acciones |
+| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-335` | argv validado por programa (`xdg-open` en `previewRoots` y extensiones pasivas, `wl-copy --` sin controles), lectura y sondas limitadas a `previewRoots`, escritura y `config()` a roots de config con claves booleanas conocidas, `curl` a dos hosts HTTPS, entorno limpio salvo variables de sesión sólo para `xdg-open`/`wl-copy`, grupo de procesos, `setrlimit` (128 MiB, 6 s, 64 KB), `0700/0600` y `O_NOFOLLOW` en hoja; pendiente `openat` con `O_NOFOLLOW` en padres y pasar fd o `bwrap` a sondas y acciones |
 
 ## Detalle de los puntos en riesgo
 
@@ -85,4 +85,6 @@ sistema sigue siendo externo: una asociación modificada por el usuario en
 `mimeapps.list` puede lanzar un `Exec` propio. Sólo `xdg-open` y
 `wl-copy` reciben `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`,
 `DBUS_SESSION_BUS_ADDRESS` y `XDG_CURRENT_DESKTOP`; el resto de programas
-corren con entorno limpio.
+corren con entorno limpio. `writeText` crea directorios con `mkpath` antes de
+fijar `0700` y reemplaza con `::rename`, por lo que sigue expuesto a la ventana
+de carrera en padres hasta migrar a `openat`/`renameat` con `O_NOFOLLOW`.
