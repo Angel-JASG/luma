@@ -6,7 +6,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - **Propósito**: delimitar el corte de F1 y sus decisiones abiertas.
 - **Estado**: borrador.
 - **Última revisión**: 2026-12-24.
-- **Verificación**: `./scripts/check.sh` (sin cambios de código).
+- **Verificación**: `./scripts/check.sh`.
 
 ## Decisiones tomadas
 
@@ -14,7 +14,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
   `LayerShellQt::Window`.
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Primer corte: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni
-  imports de Omarchy; `tests/host.test.sh` comprueba `--version` y `--check-qml`.
+  imports de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml`
+  y `--self-test` (36 aserciones de `HostBridge`, con `umask 022`).
 
 ## Entorno verificado en esta máquina
 
@@ -41,9 +42,10 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 
 1. **Anfitrión mínimo**: binario C++ con LayerShellQt y QML propio, sin tocar
    `core/`. El blur sin Hyprland llega en un corte posterior.
-2. **Servicios propios**: reemplazar `Process`, `FileView`, `Quickshell.env`,
-   `appLibrary` y el IPC por equivalentes del anfitrión. Todo por argv
-   separado.
+2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)` y
+   lectura o escritura acotada sin symlinks. El root de dmenu en
+   `XDG_RUNTIME_DIR` queda fuera hasta validar token y propietario. Quedan
+   `appLibrary` y el IPC.
 3. **Dividir `Luma.qml`**: sacar estado, búsqueda, preview y acciones a hojas
    o módulos, sin cambiar el comportamiento cubierto por los 136 vectores.
 4. **Defaults y limpieza**: como máximo tres features activas, cero imports de
