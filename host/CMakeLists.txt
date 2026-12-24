@@ -3,11 +3,12 @@ project(luma_host LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
 find_package(LayerShellQt REQUIRED)
 
-add_executable(luma-host main.cpp)
+add_executable(luma-host main.cpp HostBridge.cpp HostBridge.hpp)
 target_link_libraries(luma-host PRIVATE
   Qt6::Core
   Qt6::Gui

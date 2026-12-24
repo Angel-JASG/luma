@@ -8,11 +8,14 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
 #include <QUrl>
 #include <QtDebug>
 #include <iostream>
 
 #include <LayerShellQt/Window>
+
+#include "HostBridge.hpp"
 
 namespace {
 
@@ -76,6 +79,7 @@ int main(int argc, char *argv[]) {
       std::cout << "luma-host 0.2.0-dev\n";
       return 0;
     }
+    if (arg == "--self-test") return HostBridge::selfTest();
     if (arg == "--check-qml") checkQml = true;
   }
 
@@ -92,7 +96,9 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
+  HostBridge bridge;
   QQmlApplicationEngine engine;
+  engine.rootContext()->setContextProperty(QStringLiteral("LumaHost"), &bridge);
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                    []() { QCoreApplication::exit(1); }, Qt::QueuedConnection);
   engine.load(QUrl::fromLocalFile(path));

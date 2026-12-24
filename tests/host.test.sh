@@ -16,7 +16,8 @@ if ! find /usr/lib /usr/local/lib -name LayerShellQtConfig.cmake -print -quit 2>
   exit 0
 fi
 
-umask 077
+# umask 022 prueba que 0700/0600 se fijan en código, no por herencia.
+umask 022
 build="$(mktemp -d /tmp/opencode/luma-host.XXXXXX)"
 trap 'rm -rf -- "$build"' EXIT
 
@@ -28,3 +29,4 @@ fi
 cmake --build "$build" >/dev/null
 "$build/luma-host" --version
 "$build/luma-host" --check-qml
+"$build/luma-host" --self-test
