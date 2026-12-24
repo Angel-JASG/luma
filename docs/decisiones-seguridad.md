@@ -51,7 +51,7 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
 | Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
 | Anfitrión F1 (QML y entorno Qt) | riesgo | `host/main.cpp:19-45,47-67,85-98` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; limpiar `QT_*`/`QML*` en el wrapper de arranque |
-| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-24,85-263` | Sólo `echo`, `sleep` y `jq -r -n` con argumentos validados, entorno limpio, grupo de procesos, 6 s, 64 KB, `0700/0600` y `O_NOFOLLOW` en hoja; pendiente `O_NOFOLLOW` en padres y validar más programas al conectar la UI |
+| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-24,82-175,217-290` | argv validado por programa, sondas limitadas a `previewRoots`, `curl` a dos hosts HTTPS, entorno limpio, grupo de procesos, `setrlimit` (128 MiB, 6 s, 64 KB), `0700/0600` y `O_NOFOLLOW` en hoja; pendiente `O_NOFOLLOW` en padres y pasar fd o `bwrap` a las sondas |
 
 ## Detalle de los puntos en riesgo
 
@@ -73,3 +73,10 @@ Aplica timeout de 6 s y `maxBuffer` de 1 MiB
 `scripts/extensions-host.js:170-180` monta `$HOME` vacío incluso con `process`.
 Sin `bwrap`, no se ejecuta ninguna extensión
 (`scripts/extensions-host.js:134`).
+
+Las sondas de `HostBridge.run` validan la ruta antes de lanzar el hijo, que la
+reabre por nombre. Queda una ventana TOCTOU si otro proceso sustituye un
+directorio por un symlink. `ffprobe` usa `-protocol_whitelist file`, así que un
+playlist puede referenciar rutas externas. Hasta conectar la UI, el cierre
+previsto es pasar un fd abierto con `O_NOFOLLOW` o ejecutar las sondas bajo
+`bwrap` con `$HOME` acotado.
