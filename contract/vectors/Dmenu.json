@@ -1,0 +1,207 @@
+{
+  "module": "core/Dmenu.js",
+  "cases": [
+    {
+      "name": "ruta selection válida",
+      "fn": "filePath",
+      "args": [
+        "/tmp/luma-menu-abc12/selection",
+        "/tmp/luma-menu-"
+      ],
+      "expect": "/tmp/luma-menu-abc12/selection"
+    },
+    {
+      "name": "ruta done válida",
+      "fn": "filePath",
+      "args": [
+        "/tmp/luma-menu-abc12/done",
+        "/tmp/luma-menu-"
+      ],
+      "expect": "/tmp/luma-menu-abc12/done"
+    },
+    {
+      "name": "rechaza traversal",
+      "fn": "filePath",
+      "args": [
+        "/tmp/luma-menu-abc12/../selection",
+        "/tmp/luma-menu-"
+      ],
+      "expect": ""
+    },
+    {
+      "name": "rechaza prefijo ajeno",
+      "fn": "filePath",
+      "args": [
+        "/home/user/.bashrc",
+        "/tmp/luma-menu-"
+      ],
+      "expect": ""
+    },
+    {
+      "name": "rechaza nombre extraño",
+      "fn": "filePath",
+      "args": [
+        "/tmp/luma-menu-a.b/selection",
+        "/tmp/luma-menu-"
+      ],
+      "expect": ""
+    },
+    {
+      "name": "token compartido",
+      "fn": "token",
+      "args": [
+        "/tmp/luma-menu-abc12/selection"
+      ],
+      "expect": "abc12"
+    },
+    {
+      "name": "token del archivo done",
+      "fn": "token",
+      "args": [
+        "/tmp/luma-menu-abc12/done"
+      ],
+      "expect": "abc12"
+    },
+    {
+      "name": "argv válido",
+      "fn": "argv",
+      "args": [
+        [
+          "printf",
+          "%s",
+          "hola"
+        ]
+      ],
+      "expect": [
+        "printf",
+        "%s",
+        "hola"
+      ]
+    },
+    {
+      "name": "argv con elemento vacío",
+      "fn": "argv",
+      "args": [
+        [
+          "printf",
+          ""
+        ]
+      ],
+      "expect": []
+    },
+    {
+      "name": "selección JSON",
+      "fn": "selection",
+      "args": [
+        [
+          "uno",
+          "dos"
+        ]
+      ],
+      "expect": "[\"uno\",\"dos\"]"
+    },
+    {
+      "name": "filtro por etiqueta",
+      "fn": "filter",
+      "args": [
+        [
+          "uno\tprimero",
+          "dos\tsegundo"
+        ],
+        "seg"
+      ],
+      "expect": [
+        {
+          "icon": "dos",
+          "label": "segundo",
+          "detail": "",
+          "value": "segundo",
+          "index": 1
+        }
+      ]
+    },
+    {
+      "name": "selección preserva orden",
+      "fn": "selected",
+      "args": [
+        [
+          "uno",
+          "dos"
+        ],
+        [
+          "dos",
+          "uno"
+        ],
+        true
+      ],
+      "expect": [
+        "dos",
+        "uno"
+      ]
+    },
+    {
+      "name": "request con token compartido",
+      "fn": "request",
+      "args": [
+        {
+          "mode": "select",
+          "multiple": true,
+          "options": [
+            "uno\tdetalle",
+            "dos\tdetalle"
+          ],
+          "selected": [
+            "detalle"
+          ],
+          "selectionFile": "/tmp/luma-menu-abc12/selection",
+          "doneFile": "/tmp/luma-menu-abc12/done"
+        },
+        [
+          "/tmp/luma-menu-"
+        ],
+        {
+          "$mock": "strings"
+        }
+      ],
+      "expect": {
+        "mode": "select",
+        "prompt": "dmenu.selectPrompt",
+        "options": [
+          "uno\tdetalle",
+          "dos\tdetalle"
+        ],
+        "multiple": true,
+        "selectionPath": "/tmp/luma-menu-abc12/selection",
+        "donePath": "/tmp/luma-menu-abc12/done",
+        "onChange": [],
+        "selected": [
+          "detalle"
+        ],
+        "saved": [
+          "detalle"
+        ]
+      }
+    },
+    {
+      "name": "request rechaza tokens dispares",
+      "fn": "request",
+      "args": [
+        {
+          "mode": "select",
+          "options": [
+            "uno"
+          ],
+          "selectionFile": "/tmp/luma-menu-abc12/selection",
+          "doneFile": "/tmp/luma-menu-xyz99/done"
+        },
+        [
+          "/tmp/luma-menu-"
+        ],
+        {
+          "$mock": "strings"
+        }
+      ],
+      "expect": null
+    }
+  ]
+}

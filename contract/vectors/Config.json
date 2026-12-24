@@ -1,0 +1,213 @@
+{
+  "module": "core/Config.js",
+  "cases": [
+    {
+      "name": "lista de features",
+      "fn": "FEATURES",
+      "args": [],
+      "expect": [
+        "files",
+        "previews",
+        "calc",
+        "currency",
+        "units",
+        "time",
+        "quicklinks",
+        "shell",
+        "qr",
+        "color",
+        "web",
+        "agents",
+        "system",
+        "extensions",
+        "commands"
+      ]
+    },
+    {
+      "name": "defaults deja todas activas",
+      "fn": "defaults",
+      "args": [],
+      "expect": {
+        "theme": "glass",
+        "preview": "expand",
+        "animations": true,
+        "focusLine": true,
+        "agent": "default",
+        "browser": "",
+        "displayName": "",
+        "resultOrder": [
+          "apps",
+          "config",
+          "files"
+        ],
+        "themes": {},
+        "quicklinks": {},
+        "features": {
+          "files": true,
+          "previews": true,
+          "calc": true,
+          "currency": true,
+          "units": true,
+          "time": true,
+          "quicklinks": true,
+          "shell": true,
+          "qr": true,
+          "color": true,
+          "web": true,
+          "agents": true,
+          "system": true,
+          "extensions": true,
+          "commands": true
+        }
+      }
+    },
+    {
+      "name": "merge conserva y reemplaza",
+      "fn": "merge",
+      "args": [
+        "{\"theme\":\"hacker\",\"preview\":\"fixed\",\"features\":{\"calc\":false}}"
+      ],
+      "expect": {
+        "theme": "hacker",
+        "preview": "fixed",
+        "animations": true,
+        "focusLine": true,
+        "agent": "default",
+        "browser": "",
+        "displayName": "",
+        "resultOrder": [
+          "apps",
+          "config",
+          "files"
+        ],
+        "themes": {},
+        "quicklinks": {},
+        "features": {
+          "files": true,
+          "previews": true,
+          "calc": false,
+          "currency": true,
+          "units": true,
+          "time": true,
+          "quicklinks": true,
+          "shell": true,
+          "qr": true,
+          "color": true,
+          "web": true,
+          "agents": true,
+          "system": true,
+          "extensions": true,
+          "commands": true
+        }
+      }
+    },
+    {
+      "name": "merge con JSON inválido cae a defaults",
+      "fn": "merge",
+      "args": [
+        "{ roto"
+      ],
+      "expect": {
+        "theme": "glass",
+        "preview": "expand",
+        "animations": true,
+        "focusLine": true,
+        "agent": "default",
+        "browser": "",
+        "displayName": "",
+        "resultOrder": [
+          "apps",
+          "config",
+          "files"
+        ],
+        "themes": {},
+        "quicklinks": {},
+        "features": {
+          "files": true,
+          "previews": true,
+          "calc": true,
+          "currency": true,
+          "units": true,
+          "time": true,
+          "quicklinks": true,
+          "shell": true,
+          "qr": true,
+          "color": true,
+          "web": true,
+          "agents": true,
+          "system": true,
+          "extensions": true,
+          "commands": true
+        }
+      }
+    },
+    {
+      "name": "feature apagada",
+      "fn": "enabled",
+      "args": [
+        {
+          "features": {
+            "calc": false
+          }
+        },
+        "calc"
+      ],
+      "expect": false
+    },
+    {
+      "name": "orden de grupos por defecto",
+      "fn": "resultOrder",
+      "args": [
+        null
+      ],
+      "expect": [
+        "apps",
+        "config",
+        "files"
+      ]
+    },
+    {
+      "name": "orden de grupos inválido",
+      "fn": "resultOrder",
+      "args": [
+        [
+          "files",
+          "files",
+          "apps"
+        ]
+      ],
+      "expect": [
+        "apps",
+        "config",
+        "files"
+      ]
+    },
+    {
+      "name": "ordena cubetas",
+      "fn": "arrangeGroups",
+      "args": [
+        {
+          "files": [
+            "f"
+          ],
+          "apps": [
+            "a"
+          ],
+          "config": [
+            "c"
+          ]
+        },
+        [
+          "files",
+          "apps",
+          "config"
+        ]
+      ],
+      "expect": [
+        "f",
+        "a",
+        "c"
+      ]
+    }
+  ]
+}

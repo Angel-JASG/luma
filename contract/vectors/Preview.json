@@ -1,0 +1,91 @@
+{
+  "module": "core/Preview.js",
+  "cases": [
+    {
+      "name": "extensión",
+      "fn": "extensionOf",
+      "args": [
+        "/tmp/main.py"
+      ],
+      "expect": "py"
+    },
+    {
+      "name": "tipo de código",
+      "fn": "kindFor",
+      "args": [
+        "main.py"
+      ],
+      "expect": "code"
+    },
+    {
+      "name": "tipo de imagen",
+      "fn": "kindFor",
+      "args": [
+        "foto.webp"
+      ],
+      "expect": "image"
+    },
+    {
+      "name": "lenguaje",
+      "fn": "languageFor",
+      "args": [
+        "main.rs"
+      ],
+      "expect": "Rust"
+    },
+    {
+      "name": "tamaño legible",
+      "fn": "humanSize",
+      "args": [
+        1536
+      ],
+      "expect": "1.5 KB"
+    },
+    {
+      "name": "tamaño pequeño",
+      "fn": "humanSize",
+      "args": [
+        512
+      ],
+      "expect": "512 B"
+    },
+    {
+      "name": "sanitiza caracteres de control",
+      "fn": "sanitizeText",
+      "args": [
+        "a\u0000b\nc"
+      ],
+      "expect": "ab\nc"
+    },
+    {
+      "name": "corta a 140 líneas",
+      "fn": "clipText",
+      "args": [
+        "x\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx",
+        140
+      ],
+      "expect": {
+        "text": "x\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx",
+        "shown": 140,
+        "total": 150,
+        "clipped": true
+      }
+    },
+    {
+      "name": "páginas de PDF",
+      "fn": "parsePdfInfo",
+      "args": [
+        "Pages:          12\n"
+      ],
+      "expect": 12
+    },
+    {
+      "name": "duración",
+      "fn": "formatDuration",
+      "args": [
+        3661
+      ],
+      "expect": "1:01:01"
+    }
+  ]
+}

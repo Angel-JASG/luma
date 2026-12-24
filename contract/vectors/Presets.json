@@ -1,0 +1,72 @@
+{
+  "module": "core/Presets.js",
+  "cases": [
+    {
+      "name": "siguiente nombre libre",
+      "fn": "nextName",
+      "args": [
+        [
+          "Mi tema",
+          "Mi tema 2"
+        ]
+      ],
+      "expect": "preset-3"
+    },
+    {
+      "name": "aplica un preset",
+      "fn": "apply",
+      "args": [
+        {
+          "theme": "glass",
+          "themes": {
+            "a": {
+              "base": "glass"
+            }
+          }
+        },
+        "a",
+        {
+          "$lib": "core/Config.js",
+          "$fn": "merge"
+        }
+      ],
+      "expect": {
+        "theme": "a",
+        "preview": "expand",
+        "animations": true,
+        "focusLine": true,
+        "agent": "default",
+        "browser": "",
+        "displayName": "",
+        "resultOrder": [
+          "apps",
+          "config",
+          "files"
+        ],
+        "themes": {
+          "a": {
+            "base": "glass"
+          }
+        },
+        "quicklinks": {},
+        "features": {
+          "files": true,
+          "previews": true,
+          "calc": true,
+          "currency": true,
+          "units": true,
+          "time": true,
+          "quicklinks": true,
+          "shell": true,
+          "qr": true,
+          "color": true,
+          "web": true,
+          "agents": true,
+          "system": true,
+          "extensions": true,
+          "commands": true
+        }
+      }
+    }
+  ]
+}

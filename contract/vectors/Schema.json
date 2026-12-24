@@ -1,0 +1,70 @@
+{
+  "module": "core/Schema.js",
+  "cases": [
+    {
+      "name": "tipo de valor",
+      "fn": "typeOf",
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expect": "array"
+    },
+    {
+      "name": "objeto válido",
+      "fn": "validate",
+      "args": [
+        {
+          "id": "hacker",
+          "enabled": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "errors": [],
+        "error": ""
+      }
+    },
+    {
+      "name": "falta campo obligatorio",
+      "fn": "validate",
+      "args": [
+        {},
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "errors": [
+          "$: falta id"
+        ],
+        "error": "$: falta id"
+      }
+    }
+  ]
+}

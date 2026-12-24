@@ -39,6 +39,8 @@ node tests/omarchy-menu.test.js
 node tests/units.test.js
 node tests/duration.test.js
 node tests/timezones.test.js
+node contract/generate-vectors.js --check
+node tests/vectors.test.js
 bash tests/cli.test.sh
 bash tests/doctor.test.sh
 bash tests/toggle.test.sh

@@ -1,0 +1,235 @@
+{
+  "module": "core/Calc.js",
+  "cases": [
+    {
+      "name": "suma",
+      "fn": "evaluate",
+      "args": [
+        "10 + 10"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 20,
+        "text": "20"
+      }
+    },
+    {
+      "name": "precedencia",
+      "fn": "evaluate",
+      "args": [
+        "2 + 3 * 4"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 14,
+        "text": "14"
+      }
+    },
+    {
+      "name": "paréntesis",
+      "fn": "evaluate",
+      "args": [
+        "(2 + 3) * 4"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 20,
+        "text": "20"
+      }
+    },
+    {
+      "name": "potencia asociativa a la derecha",
+      "fn": "evaluate",
+      "args": [
+        "2^3^2"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 512,
+        "text": "512"
+      }
+    },
+    {
+      "name": "signo antes que potencia",
+      "fn": "evaluate",
+      "args": [
+        "-2^2"
+      ],
+      "expect": {
+        "ok": true,
+        "value": -4,
+        "text": "-4"
+      }
+    },
+    {
+      "name": "porcentaje postfijo",
+      "fn": "evaluate",
+      "args": [
+        "200 * 10%"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 20,
+        "text": "20"
+      }
+    },
+    {
+      "name": "módulo explícito",
+      "fn": "evaluate",
+      "args": [
+        "mod(10, 3)"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 1,
+        "text": "1"
+      }
+    },
+    {
+      "name": "raíz",
+      "fn": "evaluate",
+      "args": [
+        "sqrt(144)"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 12,
+        "text": "12"
+      }
+    },
+    {
+      "name": "trigonometría en grados",
+      "fn": "evaluate",
+      "args": [
+        "sin(90 deg)"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 1,
+        "text": "1"
+      }
+    },
+    {
+      "name": "logaritmo base 10",
+      "fn": "evaluate",
+      "args": [
+        "log(100)"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 2,
+        "text": "2"
+      }
+    },
+    {
+      "name": "constante pi",
+      "fn": "evaluate",
+      "args": [
+        "pi"
+      ],
+      "expect": {
+        "ok": true,
+        "value": 3.141592653589793,
+        "text": "3.14159265359"
+      }
+    },
+    {
+      "name": "texto no es cálculo",
+      "fn": "evaluate",
+      "args": [
+        "main.py"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "no parece una operación"
+      }
+    },
+    {
+      "name": "división entre cero",
+      "fn": "evaluate",
+      "args": [
+        "1/0"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "división entre cero"
+      }
+    },
+    {
+      "name": "expresión incompleta",
+      "fn": "evaluate",
+      "args": [
+        "2 +"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "expresión incompleta"
+      }
+    },
+    {
+      "name": "función desconocida",
+      "fn": "evaluate",
+      "args": [
+        "nope(3)"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "no conozco 'nope'"
+      }
+    },
+    {
+      "name": "longitud acotada",
+      "fn": "evaluate",
+      "args": [
+        "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "expresión demasiado larga"
+      }
+    },
+    {
+      "name": "magnitud acotada",
+      "fn": "evaluate",
+      "args": [
+        "99999999999999999999"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "resultado fuera de rango"
+      }
+    },
+    {
+      "name": "formato entero",
+      "fn": "format",
+      "args": [
+        20
+      ],
+      "expect": "20"
+    },
+    {
+      "name": "formato decimal",
+      "fn": "format",
+      "args": [
+        1234.5
+      ],
+      "expect": "1234.5"
+    },
+    {
+      "name": "parece expresión",
+      "fn": "looksLikeExpression",
+      "args": [
+        "10 + 10"
+      ],
+      "expect": true
+    },
+    {
+      "name": "no parece expresión",
+      "fn": "looksLikeExpression",
+      "args": [
+        "analiza esto"
+      ],
+      "expect": false
+    }
+  ]
+}

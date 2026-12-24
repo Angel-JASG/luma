@@ -1,0 +1,89 @@
+{
+  "module": "core/Units.js",
+  "cases": [
+    {
+      "name": "longitud",
+      "fn": "parse",
+      "args": [
+        "5 km to miles"
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 5,
+        "from": "km",
+        "to": "miles",
+        "value": 3.1068559611866697
+      }
+    },
+    {
+      "name": "temperatura",
+      "fn": "parse",
+      "args": [
+        "100 F to C"
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 100,
+        "from": "f",
+        "to": "c",
+        "value": 37.77777777777777
+      }
+    },
+    {
+      "name": "decimal con coma",
+      "fn": "parse",
+      "args": [
+        "1,5 km a m"
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 1.5,
+        "from": "km",
+        "to": "m",
+        "value": 1500
+      }
+    },
+    {
+      "name": "unidades distintas",
+      "fn": "convert",
+      "args": [
+        5,
+        "km",
+        "s"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "unidad desconocida"
+      }
+    },
+    {
+      "name": "unidad desconocida",
+      "fn": "convert",
+      "args": [
+        5,
+        "zzz",
+        "m"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "unidad desconocida"
+      }
+    },
+    {
+      "name": "texto libre",
+      "fn": "parse",
+      "args": [
+        "analiza este proyecto"
+      ],
+      "expect": null
+    },
+    {
+      "name": "formato",
+      "fn": "format",
+      "args": [
+        3.1068559611866697
+      ],
+      "expect": "3.10686"
+    }
+  ]
+}

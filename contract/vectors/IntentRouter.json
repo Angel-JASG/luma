@@ -1,0 +1,333 @@
+{
+  "module": "core/IntentRouter.js",
+  "cases": [
+    {
+      "name": "alias de agente gana",
+      "fn": "classify",
+      "args": [
+        "%o analiza esto",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "ai",
+        "agent": "opencode",
+        "prompt": "analiza esto"
+      }
+    },
+    {
+      "name": "escape de shell",
+      "fn": "classify",
+      "args": [
+        "> neofetch",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "shell",
+        "command": "neofetch"
+      }
+    },
+    {
+      "name": "quicklink",
+      "fn": "classify",
+      "args": [
+        "@gh alpyr",
+        {
+          "$lib": "core/Calc.js"
+        },
+        {
+          "quicklinks": {
+            "@gh": "https://github.com/"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "quicklink",
+        "alias": "@gh",
+        "url": "https://github.com/",
+        "rest": "alpyr"
+      }
+    },
+    {
+      "name": "QR",
+      "fn": "classify",
+      "args": [
+        "qr https://alpyr.net",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "qr",
+        "payload": "https://alpyr.net"
+      }
+    },
+    {
+      "name": "color",
+      "fn": "classify",
+      "args": [
+        "color",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "color"
+      }
+    },
+    {
+      "name": "captura",
+      "fn": "classify",
+      "args": [
+        "captura",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "screenshot"
+      }
+    },
+    {
+      "name": "web",
+      "fn": "classify",
+      "args": [
+        "!b youtube",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "web",
+        "provider": "brave",
+        "providerName": "Brave Search",
+        "url": "https://search.brave.com/search?q=youtube",
+        "query": "youtube",
+        "private": false
+      }
+    },
+    {
+      "name": "web privada",
+      "fn": "classify",
+      "args": [
+        "!n youtube",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "web",
+        "provider": "private",
+        "providerName": "DuckDuckGo (privado)",
+        "url": "https://duckduckgo.com/?q=youtube",
+        "query": "youtube",
+        "private": true
+      }
+    },
+    {
+      "name": "unidades sin parser cae a apps",
+      "fn": "classify",
+      "args": [
+        "5 km to miles",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "apps",
+        "query": "5 km to miles"
+      }
+    },
+    {
+      "name": "unidades con parser",
+      "fn": "classify",
+      "args": [
+        "5 km to miles",
+        {
+          "$lib": "core/Calc.js"
+        },
+        {
+          "units": {
+            "$lib": "core/Units.js"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 5,
+        "from": "km",
+        "to": "miles",
+        "value": 3.1068559611866697
+      }
+    },
+    {
+      "name": "hora sin parser cae a apps",
+      "fn": "classify",
+      "args": [
+        "time Tokyo",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "apps",
+        "query": "time Tokyo"
+      }
+    },
+    {
+      "name": "hora con parser",
+      "fn": "classify",
+      "args": [
+        "time Tokyo",
+        {
+          "$lib": "core/Calc.js"
+        },
+        {
+          "time": {
+            "$lib": "core/Timezones.js"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "time",
+        "city": "Tokyo",
+        "zone": "Asia/Tokyo"
+      }
+    },
+    {
+      "name": "divisas",
+      "fn": "classify",
+      "args": [
+        "10 MXN a USD",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "currency",
+        "amount": 10,
+        "terms": [
+          {
+            "amount": 10,
+            "code": "MXN",
+            "sign": 1
+          }
+        ],
+        "from": "MXN",
+        "to": "USD"
+      }
+    },
+    {
+      "name": "divisas con expresión",
+      "fn": "classify",
+      "args": [
+        "10 USD + 20 EUR + 10 ARG to MXN",
+        {
+          "$lib": "core/Calc.js"
+        },
+        {
+          "currency": {
+            "$lib": "core/CurrencyExpression.js"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "currency",
+        "terms": [
+          {
+            "amount": 10,
+            "code": "USD",
+            "sign": 1
+          },
+          {
+            "amount": 20,
+            "code": "EUR",
+            "sign": 1
+          },
+          {
+            "amount": 10,
+            "code": "ARS",
+            "sign": 1
+          }
+        ],
+        "to": "MXN"
+      }
+    },
+    {
+      "name": "calculadora",
+      "fn": "classify",
+      "args": [
+        "200 * 10%",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "calc",
+        "expression": "200 * 10%",
+        "value": 20,
+        "text": "20"
+      }
+    },
+    {
+      "name": "ruta cae a apps",
+      "fn": "classify",
+      "args": [
+        "/home/angel/main.py",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "apps",
+        "query": "/home/angel/main.py"
+      }
+    },
+    {
+      "name": "texto libre nunca ejecuta",
+      "fn": "classify",
+      "args": [
+        "rm -rf /",
+        {
+          "$lib": "core/Calc.js"
+        }
+      ],
+      "expect": {
+        "kind": "apps",
+        "query": "rm -rf /"
+      }
+    },
+    {
+      "name": "classify no aplica gating de features",
+      "fn": "classify",
+      "args": [
+        "10 + 10",
+        {
+          "$lib": "core/Calc.js"
+        },
+        {
+          "features": {
+            "calc": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "calc",
+        "expression": "10 + 10",
+        "value": 20,
+        "text": "20"
+      }
+    },
+    {
+      "name": "clave de feature para ai",
+      "fn": "featureKey",
+      "args": [
+        "ai"
+      ],
+      "expect": "agents"
+    }
+  ]
+}

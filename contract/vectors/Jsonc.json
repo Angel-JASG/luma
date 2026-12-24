@@ -1,0 +1,42 @@
+{
+  "module": "core/Jsonc.js",
+  "cases": [
+    {
+      "name": "comentarios y coma final",
+      "fn": "parse",
+      "args": [
+        "{\n  // hola\n  \"a\": 1, /* fin */\n}"
+      ],
+      "expect": {
+        "ok": true,
+        "value": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "name": "cadena con //",
+      "fn": "parse",
+      "args": [
+        "{\"url\": \"https://x\"}"
+      ],
+      "expect": {
+        "ok": true,
+        "value": {
+          "url": "https://x"
+        }
+      }
+    },
+    {
+      "name": "JSON inválido",
+      "fn": "parse",
+      "args": [
+        "{ a: 1 }"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "Expected property name or '}' in JSON at position 2 (line 1 column 3)"
+      }
+    }
+  ]
+}

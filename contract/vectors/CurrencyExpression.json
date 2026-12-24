@@ -1,0 +1,150 @@
+{
+  "module": "core/CurrencyExpression.js",
+  "cases": [
+    {
+      "name": "alias ARG a ARS",
+      "fn": "normalizeCode",
+      "args": [
+        "arg"
+      ],
+      "expect": "ARS"
+    },
+    {
+      "name": "suma con resta",
+      "fn": "parse",
+      "args": [
+        "10 USD + 20 EUR - 5 USD a MXN"
+      ],
+      "expect": {
+        "ok": true,
+        "terms": [
+          {
+            "amount": 10,
+            "code": "USD",
+            "sign": 1
+          },
+          {
+            "amount": 20,
+            "code": "EUR",
+            "sign": 1
+          },
+          {
+            "amount": 5,
+            "code": "USD",
+            "sign": -1
+          }
+        ],
+        "to": "MXN",
+        "text": "10 USD + 20 EUR - 5 USD a MXN"
+      }
+    },
+    {
+      "name": "sin operador entre términos",
+      "fn": "parse",
+      "args": [
+        "10 USD 20 EUR a MXN"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "operador"
+      }
+    },
+    {
+      "name": "más de seis términos",
+      "fn": "parse",
+      "args": [
+        "1 USD + 1 USD + 1 USD + 1 USD + 1 USD + 1 USD + 1 USD a MXN"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "limite"
+      }
+    },
+    {
+      "name": "códigos ordenados",
+      "fn": "codes",
+      "args": [
+        [
+          {
+            "amount": 10,
+            "code": "eur",
+            "sign": 1
+          },
+          {
+            "amount": 5,
+            "code": "USD",
+            "sign": -1
+          }
+        ],
+        "mxn"
+      ],
+      "expect": [
+        "EUR",
+        "MXN",
+        "USD"
+      ]
+    },
+    {
+      "name": "conversión con tipos del BCE",
+      "fn": "convert",
+      "args": [
+        [
+          {
+            "amount": 10,
+            "code": "USD",
+            "sign": 1
+          },
+          {
+            "amount": 20,
+            "code": "EUR",
+            "sign": -1
+          }
+        ],
+        {
+          "USD": 17,
+          "EUR": 18
+        },
+        "MXN"
+      ],
+      "expect": {
+        "ok": true,
+        "total": -0.5228758169934641,
+        "lines": [
+          {
+            "amount": 10,
+            "code": "USD",
+            "sign": 1,
+            "value": 0.5882352941176471
+          },
+          {
+            "amount": 20,
+            "code": "EUR",
+            "sign": -1,
+            "value": 1.1111111111111112
+          }
+        ],
+        "to": "MXN"
+      }
+    },
+    {
+      "name": "falta una tasa",
+      "fn": "convert",
+      "args": [
+        [
+          {
+            "amount": 10,
+            "code": "XXX",
+            "sign": 1
+          }
+        ],
+        {},
+        "MXN"
+      ],
+      "expect": {
+        "ok": false,
+        "error": "rate",
+        "code": "XXX"
+      }
+    }
+  ]
+}

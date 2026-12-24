@@ -1,0 +1,51 @@
+{
+  "module": "core/Locale.js",
+  "cases": [
+    {
+      "name": "normaliza locale",
+      "fn": "normalize",
+      "args": [
+        "es_MX.UTF-8"
+      ],
+      "expect": "es-MX"
+    },
+    {
+      "name": "idioma base",
+      "fn": "baseCode",
+      "args": [
+        "es-MX"
+      ],
+      "expect": "es"
+    },
+    {
+      "name": "fallback a inglés",
+      "fn": "baseCode",
+      "args": [
+        ""
+      ],
+      "expect": "en"
+    },
+    {
+      "name": "prioridad de Omarchy",
+      "fn": "pickLanguage",
+      "args": [
+        "es-MX",
+        "en_US.UTF-8",
+        "",
+        ""
+      ],
+      "expect": "es-MX"
+    },
+    {
+      "name": "fallback a LANG",
+      "fn": "pickLanguage",
+      "args": [
+        "",
+        "es_MX.UTF-8",
+        "",
+        ""
+      ],
+      "expect": "es-MX"
+    }
+  ]
+}

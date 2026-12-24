@@ -1,0 +1,77 @@
+{
+  "module": "core/Settings.js",
+  "cases": [
+    {
+      "name": "ids de tarjetas sin duplicar",
+      "fn": "themeCardIds",
+      "args": [
+        [
+          "glass",
+          "omarchy"
+        ],
+        [
+          "hacker",
+          "glass"
+        ]
+      ],
+      "expect": [
+        "glass",
+        "omarchy",
+        "hacker"
+      ]
+    },
+    {
+      "name": "apaga una feature",
+      "fn": "toggleFeature",
+      "args": [
+        {
+          "features": {
+            "calc": true
+          }
+        },
+        "calc",
+        {
+          "$lib": "core/Config.js",
+          "$fn": "merge"
+        },
+        {
+          "$lib": "core/Config.js",
+          "$fn": "enabled"
+        }
+      ],
+      "expect": {
+        "theme": "glass",
+        "preview": "expand",
+        "animations": true,
+        "focusLine": true,
+        "agent": "default",
+        "browser": "",
+        "displayName": "",
+        "resultOrder": [
+          "apps",
+          "config",
+          "files"
+        ],
+        "themes": {},
+        "quicklinks": {},
+        "features": {
+          "files": true,
+          "previews": true,
+          "calc": false,
+          "currency": true,
+          "units": true,
+          "time": true,
+          "quicklinks": true,
+          "shell": true,
+          "qr": true,
+          "color": true,
+          "web": true,
+          "agents": true,
+          "system": true,
+          "extensions": true,
+          "commands": true
+        }
+      }
+    }
+  ]
+}

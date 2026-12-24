@@ -1,0 +1,169 @@
+{
+  "module": "core/Commands.js",
+  "cases": [
+    {
+      "name": "keyword válido",
+      "fn": "validateCommand",
+      "args": [
+        {
+          "keyword": "fecha",
+          "title": "Fecha",
+          "argv": [
+            "date"
+          ]
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "error": ""
+      }
+    },
+    {
+      "name": "keyword con espacio",
+      "fn": "validateCommand",
+      "args": [
+        {
+          "keyword": "mi fecha",
+          "title": "Fecha",
+          "argv": [
+            "date"
+          ]
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": "keyword inválido"
+      }
+    },
+    {
+      "name": "argv vacío",
+      "fn": "validateCommand",
+      "args": [
+        {
+          "keyword": "fecha",
+          "title": "Fecha",
+          "argv": []
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": "argv inválido"
+      }
+    },
+    {
+      "name": "demasiados argumentos",
+      "fn": "validArgv",
+      "args": [
+        [
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x",
+          "x"
+        ]
+      ],
+      "expect": false
+    },
+    {
+      "name": "parseo de archivo",
+      "fn": "parse",
+      "args": [
+        {
+          "commands": [
+            {
+              "keyword": "fecha",
+              "title": "Fecha",
+              "argv": [
+                "date",
+                "-u"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "error": "",
+        "commands": [
+          {
+            "keyword": "fecha",
+            "title": "Fecha",
+            "argv": [
+              "date",
+              "-u"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "match por keyword",
+      "fn": "match",
+      "args": [
+        [
+          {
+            "keyword": "fecha",
+            "title": "Fecha",
+            "argv": [
+              "date"
+            ],
+            "subtext": "date",
+            "glyph": "❯"
+          }
+        ],
+        "fecha"
+      ],
+      "expect": [
+        {
+          "kind": "command",
+          "id": "command:fecha",
+          "name": "Fecha",
+          "subtext": "date",
+          "icon": "",
+          "glyph": "❯",
+          "keyword": "fecha",
+          "argv": [
+            "date"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "match sin coincidencia",
+      "fn": "match",
+      "args": [
+        [],
+        "otra"
+      ],
+      "expect": []
+    }
+  ]
+}

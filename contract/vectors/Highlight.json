@@ -1,0 +1,57 @@
+{
+  "module": "core/Highlight.js",
+  "cases": [
+    {
+      "name": "escape HTML",
+      "fn": "escapeHtml",
+      "args": [
+        "<script>&\"x\"</script>"
+      ],
+      "expect": "&lt;script&gt;&amp;&quot;x&quot;&lt;/script&gt;"
+    },
+    {
+      "name": "familia por extensión",
+      "fn": "familyFor",
+      "args": [
+        "rs"
+      ],
+      "expect": "clike"
+    },
+    {
+      "name": "familia desconocida",
+      "fn": "familyFor",
+      "args": [
+        "xyz"
+      ],
+      "expect": "other"
+    },
+    {
+      "name": "resalta una línea",
+      "fn": "highlightLine",
+      "args": [
+        "var x = 42 // ok",
+        "js"
+      ],
+      "expect": [
+        {
+          "type": "plain",
+          "text": "var x = "
+        },
+        {
+          "type": "number",
+          "text": "42"
+        },
+        {
+          "type": "plain",
+          "text": " // ok"
+        }
+      ]
+    },
+    {
+      "name": "máximo de líneas",
+      "fn": "MAX_LINES",
+      "args": [],
+      "expect": 140
+    }
+  ]
+}

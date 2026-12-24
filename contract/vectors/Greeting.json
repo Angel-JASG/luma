@@ -1,0 +1,23 @@
+{
+  "module": "core/Greeting.js",
+  "cases": [
+    {
+      "name": "reemplaza nombre",
+      "fn": "greetingText",
+      "args": [
+        "Buenos días, %1",
+        "Angel"
+      ],
+      "expect": "Buenos días, Angel"
+    },
+    {
+      "name": "sin nombre",
+      "fn": "greetingText",
+      "args": [
+        "Buenos días, %1",
+        ""
+      ],
+      "expect": "Buenos días"
+    }
+  ]
+}

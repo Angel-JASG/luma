@@ -1,0 +1,37 @@
+{
+  "module": "core/Timezones.js",
+  "cases": [
+    {
+      "name": "zona en inglés",
+      "fn": "parse",
+      "args": [
+        "time Tokyo"
+      ],
+      "expect": {
+        "kind": "time",
+        "city": "Tokyo",
+        "zone": "Asia/Tokyo"
+      }
+    },
+    {
+      "name": "alias en español",
+      "fn": "parse",
+      "args": [
+        "hora cdmx"
+      ],
+      "expect": {
+        "kind": "time",
+        "city": "cdmx",
+        "zone": "America/Mexico_City"
+      }
+    },
+    {
+      "name": "ciudad desconocida",
+      "fn": "parse",
+      "args": [
+        "time Atlantis"
+      ],
+      "expect": null
+    }
+  ]
+}

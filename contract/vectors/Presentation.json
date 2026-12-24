@@ -1,0 +1,45 @@
+{
+  "module": "core/Presentation.js",
+  "cases": [
+    {
+      "name": "glifo de intención",
+      "fn": "intentGlyph",
+      "args": [
+        "calc"
+      ],
+      "expect": "󰃬"
+    },
+    {
+      "name": "etiqueta de tipo",
+      "fn": "kindLabel",
+      "args": [
+        "code",
+        "main.py",
+        {
+          "$mock": "strings"
+        },
+        {
+          "$lib": "core/Preview.js",
+          "$fn": "languageFor"
+        }
+      ],
+      "expect": "preview.code · Python"
+    },
+    {
+      "name": "subtítulo de calculadora",
+      "fn": "previewSubtitle",
+      "args": [
+        {
+          "kind": "calc",
+          "text": "10 + 10"
+        },
+        {
+          "strings": {
+            "$mock": "strings"
+          }
+        }
+      ],
+      "expect": "intent.calculator · intent.enterCopies"
+    }
+  ]
+}

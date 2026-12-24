@@ -1,0 +1,106 @@
+{
+  "module": "core/Color.js",
+  "cases": [
+    {
+      "name": "hex de 6 dígitos",
+      "fn": "parse",
+      "args": [
+        "#ff8800"
+      ],
+      "expect": {
+        "r": 1,
+        "g": 0.5333333333333333,
+        "b": 0,
+        "a": 1
+      }
+    },
+    {
+      "name": "hex de 3 dígitos",
+      "fn": "parse",
+      "args": [
+        "#f80"
+      ],
+      "expect": {
+        "r": 1,
+        "g": 0.5333333333333333,
+        "b": 0,
+        "a": 1
+      }
+    },
+    {
+      "name": "hex de 8 dígitos",
+      "fn": "parse",
+      "args": [
+        "#80ff8800"
+      ],
+      "expect": {
+        "r": 1,
+        "g": 0.5333333333333333,
+        "b": 0,
+        "a": 0.5019607843137255
+      }
+    },
+    {
+      "name": "rgba",
+      "fn": "parse",
+      "args": [
+        "rgba(255, 136, 0, 0.5)"
+      ],
+      "expect": {
+        "r": 1,
+        "g": 0.5333333333333333,
+        "b": 0,
+        "a": 0.5
+      }
+    },
+    {
+      "name": "texto inválido",
+      "fn": "parse",
+      "args": [
+        "no-color"
+      ],
+      "expect": null
+    },
+    {
+      "name": "formato",
+      "fn": "format",
+      "args": [
+        {
+          "r": 1,
+          "g": 0.5333333333333333,
+          "b": 0,
+          "a": 0.5
+        }
+      ],
+      "expect": "#80ff8800"
+    },
+    {
+      "name": "mezcla",
+      "fn": "mix",
+      "args": [
+        "#000000",
+        "#ffffff",
+        0.5
+      ],
+      "expect": "#808080"
+    },
+    {
+      "name": "aclarar",
+      "fn": "lighten",
+      "args": [
+        "#333333",
+        0.5
+      ],
+      "expect": "#999999"
+    },
+    {
+      "name": "oscurecer",
+      "fn": "darken",
+      "args": [
+        "#cccccc",
+        0.5
+      ],
+      "expect": "#666666"
+    }
+  ]
+}

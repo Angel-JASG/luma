@@ -1,0 +1,71 @@
+{
+  "module": "core/Duration.js",
+  "cases": [
+    {
+      "name": "segundos a minutos",
+      "fn": "parse",
+      "args": [
+        "120s a min"
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 120,
+        "from": "s",
+        "to": "min",
+        "value": 2
+      }
+    },
+    {
+      "name": "compuesto",
+      "fn": "parse",
+      "args": [
+        "1h30m a min"
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 5400,
+        "from": "s",
+        "to": "min",
+        "value": 90
+      }
+    },
+    {
+      "name": "horas en inglés",
+      "fn": "parse",
+      "args": [
+        "2h to min"
+      ],
+      "expect": {
+        "kind": "units",
+        "amount": 2,
+        "from": "h",
+        "to": "min",
+        "value": 120
+      }
+    },
+    {
+      "name": "destino inválido",
+      "fn": "parse",
+      "args": [
+        "120s a zzz"
+      ],
+      "expect": null
+    },
+    {
+      "name": "sin preposición",
+      "fn": "parse",
+      "args": [
+        "120s"
+      ],
+      "expect": null
+    },
+    {
+      "name": "entrada demasiado larga",
+      "fn": "parse",
+      "args": [
+        "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111s a min"
+      ],
+      "expect": null
+    }
+  ]
+}
