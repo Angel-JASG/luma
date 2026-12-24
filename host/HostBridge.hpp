@@ -32,7 +32,10 @@ class HostBridge : public QObject {
   static int selfTest();
 
  private:
+  static bool checkArgs(const QString &prog, const QStringList &args,
+                        const QStringList &roots);
   QStringList allowedRoots() const;
+  QStringList previewRoots() const;
   bool pathAllowed(const QString &path, QString *canonical = nullptr) const;
 };
 

@@ -8,17 +8,21 @@
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
+#include <QUrl>
 #include <fcntl.h>
 #include <signal.h>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <iostream>
 
 namespace {
 
-// Sólo tres sondas sin E/S de archivos. El resto entra con validación de
-// argumentos por programa cuando se conecte la UI de F1.
+// Sondas de lectura y búsqueda con argumentos validados por programa.
 const QStringList ALLOWED_PROGRAMS = {
-  QStringLiteral("echo"), QStringLiteral("sleep"), QStringLiteral("jq")
+  QStringLiteral("echo"), QStringLiteral("sleep"), QStringLiteral("jq"),
+  QStringLiteral("fd"), QStringLiteral("stat"), QStringLiteral("head"),
+  QStringLiteral("identify"), QStringLiteral("pdfinfo"),
+  QStringLiteral("ffprobe"), QStringLiteral("curl")
 };
 
 const QStringList ALLOWED_ENV = {
@@ -58,9 +62,9 @@ bool rootUsable(const QString &root) {
   return ownedByUser(current) && !hasSymLink(current);
 }
 
-QProcessEnvironment cleanEnvironment() {
+QProcessEnvironment cleanEnvironment(const QString &home) {
   QProcessEnvironment env;
-  env.insert(QStringLiteral("HOME"), QDir::homePath());
+  env.insert(QStringLiteral("HOME"), home);
   env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/bin:/bin"));
   const QByteArray lang = qgetenv("LANG");
   if (!lang.isEmpty()) env.insert(QStringLiteral("LANG"), QString::fromLocal8Bit(lang));
@@ -76,9 +80,106 @@ void killGroup(QProcess &proc) {
   proc.waitForFinished(1000);
 }
 
+bool previewPathOk(const QString &path, const QStringList &roots) {
+  if (path.isEmpty() || !path.startsWith(QChar('/'))) return false;
+  if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
+    return false;
+  if (hasSymLink(path)) return false;
+  const QFileInfo info(path);
+  const QString resolved = info.canonicalFilePath();
+  const QString target = resolved.isEmpty() ? QDir::cleanPath(path) : resolved;
+  for (const QString &root : roots) {
+    const QString clean = QDir::cleanPath(root);
+    if (!ownedByUser(clean) || hasSymLink(clean)) continue;
+    if (target == clean || target.startsWith(clean + QChar('/'))) return true;
+  }
+  return false;
+}
+
+bool validArgs(const QString &prog, const QStringList &a, const QStringList &roots) {
+  const auto number = [](const QString &text, int max) {
+    return !text.isEmpty() && text.size() <= 8
+           && QRegularExpression(QStringLiteral("^[0-9]+$")).match(text).hasMatch()
+           && text.toInt() <= max;
+  };
+  if (prog == QStringLiteral("echo")) return a.size() <= 31;
+  if (prog == QStringLiteral("sleep"))
+    return a.size() == 1 && number(a[0], 30);
+  if (prog == QStringLiteral("jq"))
+    return a.size() == 3 && a[0] == QStringLiteral("-r")
+           && a[1] == QStringLiteral("-n") && a[2].size() <= 512;
+  if (prog == QStringLiteral("stat"))
+    return a.size() == 3 && a[0] == QStringLiteral("-c") && a[1] == QStringLiteral("%s")
+           && previewPathOk(a[2], roots);
+  if (prog == QStringLiteral("head"))
+    return a.size() == 3 && a[0] == QStringLiteral("-c") && number(a[1], 65536)
+           && previewPathOk(a[2], roots);
+  if (prog == QStringLiteral("identify"))
+    return a.size() == 4 && a[0] == QStringLiteral("-ping")
+           && a[1] == QStringLiteral("-format") && a[2] == QStringLiteral("%wx%h")
+           && previewPathOk(a[3], roots);
+  if (prog == QStringLiteral("pdfinfo"))
+    return a.size() == 1 && previewPathOk(a[0], roots);
+  if (prog == QStringLiteral("ffprobe"))
+    return a.size() == 9
+           && a[0] == QStringLiteral("-v") && a[1] == QStringLiteral("error")
+           && a[2] == QStringLiteral("-protocol_whitelist") && a[3] == QStringLiteral("file")
+           && a[4] == QStringLiteral("-show_entries")
+           && a[5] == QStringLiteral("stream=width,height:format=duration")
+           && a[6] == QStringLiteral("-of")
+           && a[7] == QStringLiteral("default=noprint_wrappers=1")
+           && previewPathOk(a[8], roots);
+  if (prog == QStringLiteral("fd")) {
+    if (a.size() < 10 || a.size() > 31
+        || a[0] != QStringLiteral("--color=never")
+        || a[1] != QStringLiteral("--no-ignore")
+        || a[2] != QStringLiteral("--type=f") || a[3] != QStringLiteral("--type=d")
+        || a[4] != QStringLiteral("--max-results") || !number(a[5], 500)
+        || a[6] != QStringLiteral("--fixed-strings")) return false;
+    int i = 7;
+    while (i + 1 < a.size() && a[i] == QStringLiteral("--exclude")) i += 2;
+    if (i + 3 != a.size() || a[i] != QStringLiteral("--")) return false;
+    const QString &pattern = a[i + 1];
+    const QString &root = a[i + 2];
+    if (pattern.contains(QChar('\0')) || pattern.size() > 256) return false;
+    return previewPathOk(root, roots);
+  }
+  if (prog == QStringLiteral("curl")) {
+    if (a.size() != 7 || a[0] != QStringLiteral("-q") || a[1] != QStringLiteral("-fsS")
+        || a[2] != QStringLiteral("--max-time") || a[3] != QStringLiteral("6")
+        || a[4] != QStringLiteral("--max-filesize") || a[5] != QStringLiteral("65536"))
+      return false;
+    const QString &raw = a[6];
+    if (raw.size() > 256 || raw.contains(QChar('@')) || raw.contains(QStringLiteral("..")))
+      return false;
+    for (const QChar ch : raw) {
+      if (ch.unicode() < 0x20 || ch.unicode() == 0x7f) return false;
+    }
+    if (raw.contains(QStringLiteral("%0d"), Qt::CaseInsensitive)
+        || raw.contains(QStringLiteral("%0a"), Qt::CaseInsensitive)
+        || raw.contains(QStringLiteral("%09"), Qt::CaseInsensitive)) return false;
+    const QUrl url(raw);
+    if (!url.isValid() || url.scheme() != QStringLiteral("https")
+        || !url.userInfo().isEmpty() || !url.fragment().isEmpty()
+        || (url.port() != -1 && url.port() != 443)) return false;
+    if (url.host() == QStringLiteral("api.frankfurter.dev"))
+      return url.path() == QStringLiteral("/v1/latest");
+    if (url.host() == QStringLiteral("open.er-api.com"))
+      return QRegularExpression(QStringLiteral("^/v6/latest/[A-Z]{3}$"))
+        .match(url.path()).hasMatch();
+    return false;
+  }
+  return false;
+}
+
 }  // namespace
 
 HostBridge::HostBridge(QObject *parent) : QObject(parent) {}
+
+bool HostBridge::checkArgs(const QString &prog, const QStringList &args,
+                           const QStringList &roots) {
+  return validArgs(prog, args, roots);
+}
 
 QString HostBridge::env(const QString &name) const {
   if (!ALLOWED_ENV.contains(name)) return QString();
@@ -117,6 +218,18 @@ QStringList HostBridge::allowedRoots() const {
   };
 }
 
+QStringList HostBridge::previewRoots() const {
+  const QString home = env(QStringLiteral("HOME"));
+  return {
+    home + QStringLiteral("/Documents"),
+    home + QStringLiteral("/Downloads"),
+    home + QStringLiteral("/Pictures"),
+    home + QStringLiteral("/Videos"),
+    home + QStringLiteral("/Desktop"),
+    allowedRoots()[0], allowedRoots()[1], allowedRoots()[2]
+  };
+}
+
 bool HostBridge::pathAllowed(const QString &path, QString *canonical) const {
   if (path.isEmpty() || !path.startsWith(QChar('/'))) return false;
   if (hasSymLink(path)) return false;
@@ -141,27 +254,31 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
   }
   if (argv.first().contains(QChar('/')) || !ALLOWED_PROGRAMS.contains(argv.first()))
     return fail(QStringLiteral("programa no permitido"));
-  if (argv.first() == QStringLiteral("jq")
-      && (argv.size() < 3 || argv.size() > 4
-          || argv[1] != QStringLiteral("-r") || argv[2] != QStringLiteral("-n")))
-    return fail(QStringLiteral("argumentos jq no permitidos"));
-  if (argv.first() == QStringLiteral("sleep")
-      && (argv.size() != 2
-          || !QRegularExpression(QStringLiteral("^[0-9]+$")).match(argv[1]).hasMatch()
-          || argv[1].toInt() > 30))
-    return fail(QStringLiteral("argumentos sleep no permitidos"));
+  const QString home = env(QStringLiteral("HOME"));
+  if (!checkArgs(argv.first(), argv.mid(1), previewRoots()))
+    return fail(QStringLiteral("argumentos no permitidos"));
   if (timeoutMs < 1 || timeoutMs > 6000) return fail(QStringLiteral("timeout inválido"));
   if (maxBytes < 1 || maxBytes > 65536) return fail(QStringLiteral("tope inválido"));
 
   QProcess proc;
   proc.setProgram(argv.first());
   proc.setArguments(argv.mid(1));
-  proc.setProcessEnvironment(cleanEnvironment());
-  proc.setWorkingDirectory(QDir::homePath());
+  proc.setProcessEnvironment(cleanEnvironment(home));
+  proc.setWorkingDirectory(home);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
   proc.setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
 #else
   return fail(QStringLiteral("Qt sin grupos de procesos"));
+#endif
+#if defined(Q_OS_UNIX)
+  proc.setChildProcessModifier([]() {
+    const rlimit mem{128ULL * 1024 * 1024, 128ULL * 1024 * 1024};
+    const rlimit cpu{6, 7};
+    const rlimit fsize{65536, 65536};
+    ::setrlimit(RLIMIT_AS, &mem);
+    ::setrlimit(RLIMIT_CPU, &cpu);
+    ::setrlimit(RLIMIT_FSIZE, &fsize);
+  });
 #endif
   proc.start();
   if (!proc.waitForStarted(1000)) return fail(QStringLiteral("no se pudo iniciar"));
@@ -258,6 +375,13 @@ int HostBridge::selfTest() {
     std::cerr << "host-bridge: no se pudo crear directorio aislado\n";
     return 1;
   }
+  const QByteArray oldHome = qgetenv("HOME");
+  const QByteArray oldConfig = qgetenv("XDG_CONFIG_HOME");
+  const QByteArray oldCache = qgetenv("XDG_CACHE_HOME");
+  const QByteArray oldState = qgetenv("XDG_STATE_HOME");
+  const QByteArray oldRuntime = qgetenv("XDG_RUNTIME_DIR");
+  const QByteArray oldSentinel = qgetenv("LUMA_SENTINEL");
+  qputenv("HOME", isolated.path().toUtf8());
   qputenv("XDG_CONFIG_HOME", isolated.path().toUtf8());
   qputenv("XDG_CACHE_HOME", isolated.path().toUtf8());
   qputenv("XDG_STATE_HOME", isolated.path().toUtf8());
@@ -305,13 +429,92 @@ int HostBridge::selfTest() {
   check("run topa salida a 64 KB", !flood.value(QStringLiteral("ok")).toBool()
                                    && flood.value(QStringLiteral("error")).toString()
                                       == QStringLiteral("salida demasiado grande"));
-  check("run rechaza fd", !b.run({QStringLiteral("fd"), QStringLiteral("."),
-                                  QStringLiteral("/tmp")}).value(QStringLiteral("ok")).toBool());
-  check("allowlist sin intérpretes ni red",
+  const auto oom = b.run({QStringLiteral("jq"), QStringLiteral("-r"), QStringLiteral("-n"),
+    QStringLiteral("[range(100000000)]")});
+  check("run acota memoria del hijo", !oom.value(QStringLiteral("ok")).toBool());
+  const QString home = b.env(QStringLiteral("HOME"));
+  const QString docDir = home + QStringLiteral("/Documents");
+  QDir().mkpath(docDir);
+  const QString sample = docDir + QStringLiteral("/probe.txt");
+  {
+    QFile probe(sample);
+    if (probe.open(QIODevice::WriteOnly)) probe.write("hola");
+  }
+  const auto statOk = b.run({QStringLiteral("stat"), QStringLiteral("-c"),
+                             QStringLiteral("%s"), sample});
+  check("run permite stat en Documents", statOk.value(QStringLiteral("ok")).toBool()
+                                         && statOk.value(QStringLiteral("stdout")).toString().trimmed()
+                                            == QStringLiteral("4"));
+  const auto headOk = b.run({QStringLiteral("head"), QStringLiteral("-c"),
+                             QStringLiteral("65536"), sample});
+  check("run permite head en Documents", headOk.value(QStringLiteral("ok")).toBool()
+                                         && headOk.value(QStringLiteral("stdout")).toString()
+                                            == QStringLiteral("hola"));
+  check("run rechaza head sin tope", !b.run({QStringLiteral("head"), QStringLiteral("-c"),
+                                             QStringLiteral("70000"), sample})
+                                      .value(QStringLiteral("ok")).toBool());
+  check("run rechaza stat fuera de roots",
+        !b.run({QStringLiteral("stat"), QStringLiteral("-c"), QStringLiteral("%s"),
+                home + QStringLiteral("/.ssh/id_rsa")}).value(QStringLiteral("ok")).toBool());
+  const QString sampleLink = docDir + QStringLiteral("/link.txt");
+  check("crea symlink de sonda", QFile::link(sample, sampleLink));
+  check("run rechaza symlink en sonda",
+        !b.run({QStringLiteral("head"), QStringLiteral("-c"), QStringLiteral("65536"),
+                sampleLink}).value(QStringLiteral("ok")).toBool());
+  const QStringList fdValid = {
+    QStringLiteral("fd"), QStringLiteral("--color=never"), QStringLiteral("--no-ignore"),
+    QStringLiteral("--type=f"), QStringLiteral("--type=d"), QStringLiteral("--max-results"),
+    QStringLiteral("100"), QStringLiteral("--fixed-strings"), QStringLiteral("--exclude"),
+    QStringLiteral(".git"), QStringLiteral("--"), QStringLiteral("."), docDir
+  };
+  check("run permite fd acotado", b.run(fdValid).value(QStringLiteral("ok")).toBool());
+  QStringList fdHome = fdValid;
+  fdHome.last() = home;
+  check("run rechaza fd sobre HOME completo",
+        !b.run(fdHome).value(QStringLiteral("ok")).toBool());
+  QStringList fdExec = fdValid;
+  fdExec.insert(7, QStringLiteral("-x"));
+  fdExec.insert(8, QStringLiteral("sh"));
+  check("run rechaza fd -x", !b.run(fdExec).value(QStringLiteral("ok")).toBool());
+  const QStringList curlPrefix = {
+    QStringLiteral("curl"), QStringLiteral("-q"), QStringLiteral("-fsS"),
+    QStringLiteral("--max-time"), QStringLiteral("6"),
+    QStringLiteral("--max-filesize"), QStringLiteral("65536")
+  };
+  QStringList curlOk = curlPrefix;
+  curlOk << QStringLiteral("https://api.frankfurter.dev/v1/latest?base=MXN&symbols=USD");
+  QStringList curlBadHost = curlPrefix;
+  curlBadHost << QStringLiteral("https://example.com/x");
+  QStringList curlOut = {QStringLiteral("curl"), QStringLiteral("-q"), QStringLiteral("-o"),
+                         QStringLiteral("/tmp/x")};
+  check("run rechaza curl a otro host", !b.run(curlBadHost).value(QStringLiteral("ok")).toBool());
+  check("run rechaza curl -o", !b.run(curlOut).value(QStringLiteral("ok")).toBool());
+  check("validArgs acepta curl del BCE",
+        HostBridge::checkArgs(QStringLiteral("curl"), curlOk.mid(1), b.previewRoots()));
+  QStringList curlCrlf = curlOk;
+  curlCrlf.last() += QStringLiteral("%0d%0aA: x");
+  check("validArgs rechaza CRLF en curl",
+        !HostBridge::checkArgs(QStringLiteral("curl"), curlCrlf.mid(1), b.previewRoots()));
+  check("validArgs acepta sondas de preview",
+        HostBridge::checkArgs(QStringLiteral("identify"),
+          {QStringLiteral("-ping"), QStringLiteral("-format"), QStringLiteral("%wx%h"), sample},
+          b.previewRoots())
+        && HostBridge::checkArgs(QStringLiteral("pdfinfo"), {sample}, b.previewRoots())
+        && HostBridge::checkArgs(QStringLiteral("ffprobe"),
+          {QStringLiteral("-v"), QStringLiteral("error"),
+           QStringLiteral("-protocol_whitelist"), QStringLiteral("file"),
+           QStringLiteral("-show_entries"), QStringLiteral("stream=width,height:format=duration"),
+           QStringLiteral("-of"), QStringLiteral("default=noprint_wrappers=1"), sample},
+          b.previewRoots()));
+  check("validArgs rechaza jq con archivo extra",
+        !HostBridge::checkArgs(QStringLiteral("jq"),
+          {QStringLiteral("-r"), QStringLiteral("-n"), QStringLiteral("."), sample},
+          b.previewRoots()));
+  check("allowlist sin intérpretes",
         !ALLOWED_PROGRAMS.contains(QStringLiteral("node"))
-        && !ALLOWED_PROGRAMS.contains(QStringLiteral("curl"))
         && !ALLOWED_PROGRAMS.contains(QStringLiteral("bwrap"))
-        && !ALLOWED_PROGRAMS.contains(QStringLiteral("fd")));
+        && !ALLOWED_PROGRAMS.contains(QStringLiteral("sh"))
+        && !ALLOWED_PROGRAMS.contains(QStringLiteral("timeout")));
   check("allowlist de entorno acotada",
         ALLOWED_ENV.size() == 7 && !ALLOWED_ENV.contains(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"))
         && !ALLOWED_ENV.contains(QStringLiteral("WAYLAND_DISPLAY")));
@@ -369,6 +572,13 @@ int HostBridge::selfTest() {
                                      .value(QStringLiteral("ok")).toBool());
   check("readText rechaza symlink en padre",
         !b.readText(linkDir + QStringLiteral("/self-test.txt")).value(QStringLiteral("ok")).toBool());
+
+  qputenv("HOME", oldHome);
+  qputenv("XDG_CONFIG_HOME", oldConfig);
+  qputenv("XDG_CACHE_HOME", oldCache);
+  qputenv("XDG_STATE_HOME", oldState);
+  qputenv("XDG_RUNTIME_DIR", oldRuntime);
+  qputenv("LUMA_SENTINEL", oldSentinel);
 
   std::cout << "\nhost-bridge: " << passed << " passed, " << failed << " failed\n";
   return failed > 0 ? 1 : 0;
