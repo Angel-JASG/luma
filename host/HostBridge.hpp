@@ -20,6 +20,7 @@ class HostBridge : public QObject {
   Q_INVOKABLE QString stateHome() const;
   Q_INVOKABLE QString runtimeDir() const;
   Q_INVOKABLE QStringList searchRoots() const;
+  Q_INVOKABLE QVariantMap config() const;
 
   Q_INVOKABLE QVariantMap run(const QStringList &argv,
                               int timeoutMs = 6000,

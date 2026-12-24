@@ -2,6 +2,8 @@
 
 #include <QDir>
 #include <QElapsedTimer>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -9,6 +11,7 @@
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QUrl>
+#include <cstdio>
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/resource.h>
@@ -35,6 +38,20 @@ const QStringList SAFE_OPEN_EXTS = {
   QStringLiteral("ogg"), QStringLiteral("wav"), QStringLiteral("txt"),
   QStringLiteral("md"), QStringLiteral("markdown"), QStringLiteral("csv"),
   QStringLiteral("json"), QStringLiteral("jsonc"), QStringLiteral("log")
+};
+
+// Copia de `core/Config.js:FEATURES` en la capa del anfitrión. `core/` queda
+// congelado como oráculo para 0.1.4; F1 activa tres features por defecto.
+const QStringList ALL_FEATURES = {
+  QStringLiteral("files"), QStringLiteral("previews"), QStringLiteral("calc"),
+  QStringLiteral("currency"), QStringLiteral("units"), QStringLiteral("time"),
+  QStringLiteral("quicklinks"), QStringLiteral("shell"), QStringLiteral("qr"),
+  QStringLiteral("color"), QStringLiteral("web"), QStringLiteral("agents"),
+  QStringLiteral("system"), QStringLiteral("extensions"), QStringLiteral("commands")
+};
+
+const QStringList DEFAULT_FEATURES = {
+  QStringLiteral("files"), QStringLiteral("previews"), QStringLiteral("calc")
 };
 
 const QStringList ALLOWED_ENV = {
@@ -265,6 +282,37 @@ QStringList HostBridge::searchRoots() const {
   return out;
 }
 
+QVariantMap HostBridge::config() const {
+  QVariantMap features;
+  for (const QString &key : ALL_FEATURES) features.insert(key, false);
+  for (const QString &key : DEFAULT_FEATURES) features.insert(key, true);
+
+  QVariantMap out;
+  out.insert(QStringLiteral("features"), features);
+  out.insert(QStringLiteral("source"), QStringLiteral("defaults"));
+
+  const QString path = configHome() + QStringLiteral("/luma/config.json");
+  const auto read = readText(path, 65536);
+  if (!read.value(QStringLiteral("ok")).toBool()) return out;
+
+  const QJsonDocument doc = QJsonDocument::fromJson(read.value(QStringLiteral("text")).toString().toUtf8());
+  if (!doc.isObject()) return out;
+  const QJsonObject root = doc.object();
+  if (!root.contains(QStringLiteral("features")) || !root.value(QStringLiteral("features")).isObject())
+    return out;
+
+  const QJsonObject saved = root.value(QStringLiteral("features")).toObject();
+  bool applied = false;
+  for (const QString &key : ALL_FEATURES) {
+    if (!saved.contains(key) || !saved.value(key).isBool()) continue;
+    features.insert(key, saved.value(key).toBool());
+    applied = true;
+  }
+  out.insert(QStringLiteral("features"), features);
+  if (applied) out.insert(QStringLiteral("source"), QStringLiteral("user"));
+  return out;
+}
+
 QStringList HostBridge::previewRoots() const {
   const QString home = env(QStringLiteral("HOME"));
   return {
@@ -279,6 +327,8 @@ QStringList HostBridge::previewRoots() const {
 
 bool HostBridge::pathAllowed(const QString &path, QString *canonical) const {
   if (path.isEmpty() || !path.startsWith(QChar('/'))) return false;
+  if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
+    return false;
   if (hasSymLink(path)) return false;
   const QFileInfo info(path);
   const QString resolved = info.canonicalFilePath();
@@ -297,6 +347,8 @@ bool HostBridge::pathAllowed(const QString &path, QString *canonical) const {
 
 bool HostBridge::readPathAllowed(const QString &path, QString *canonical) const {
   if (path.isEmpty() || !path.startsWith(QChar('/'))) return false;
+  if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
+    return false;
   if (hasSymLink(path)) return false;
   const QFileInfo info(path);
   const QString resolved = info.canonicalFilePath();
@@ -431,7 +483,10 @@ QVariantMap HostBridge::writeText(const QString &path, const QString &text) cons
   if (!tmp.open()) return fail(QStringLiteral("no se pudo crear temporal"));
   if (tmp.write(bytes) != bytes.size() || !tmp.flush()) return fail(QStringLiteral("escritura fallida"));
   tmp.close();
-  if (!tmp.rename(safe)) return fail(QStringLiteral("no se pudo reemplazar el destino"));
+  const QByteArray from = tmp.fileName().toUtf8();
+  const QByteArray to = safe.toUtf8();
+  if (::rename(from.constData(), to.constData()) != 0)
+    return fail(QStringLiteral("no se pudo reemplazar el destino"));
   tmp.setAutoRemove(false);
   return QVariantMap{{QStringLiteral("ok"), true}};
 }
@@ -688,6 +743,44 @@ int HostBridge::selfTest() {
                                      .value(QStringLiteral("ok")).toBool());
   check("readText rechaza symlink en padre",
         !b.readText(linkDir + QStringLiteral("/self-test.txt")).value(QStringLiteral("ok")).toBool());
+
+  const auto defaults = b.config();
+  const QVariantMap defaultFeatures = defaults.value(QStringLiteral("features")).toMap();
+  int defaultOn = 0;
+  for (const QString &key : ALL_FEATURES) {
+    if (defaultFeatures.value(key).toBool()) ++defaultOn;
+  }
+  check("config por defecto activa 3 features",
+        defaultFeatures.size() == 15 && defaultOn == 3
+        && defaultFeatures.value(QStringLiteral("files")).toBool()
+        && defaultFeatures.value(QStringLiteral("previews")).toBool()
+        && defaultFeatures.value(QStringLiteral("calc")).toBool()
+        && defaults.value(QStringLiteral("source")).toString() == QStringLiteral("defaults"));
+
+  const QString configPath = dir + QStringLiteral("/config.json");
+  check("writeText de config de usuario",
+        b.writeText(configPath,
+          QStringLiteral("{\"features\":{\"calc\":false,\"web\":true,\"unknown\":true}}"))
+         .value(QStringLiteral("ok")).toBool());
+  const auto userCfg = b.config();
+  const QVariantMap userFeatures = userCfg.value(QStringLiteral("features")).toMap();
+  check("config de usuario mergea y descarta claves desconocidas",
+        userFeatures.value(QStringLiteral("files")).toBool()
+        && !userFeatures.value(QStringLiteral("calc")).toBool()
+        && userFeatures.value(QStringLiteral("web")).toBool()
+        && !userFeatures.contains(QStringLiteral("unknown"))
+        && userFeatures.size() == 15
+        && userCfg.value(QStringLiteral("source")).toString() == QStringLiteral("user"));
+  check("config sin claves conocidas sigue en defaults",
+        b.writeText(configPath, QStringLiteral("{\"features\":{\"unknown\":true}}"))
+          .value(QStringLiteral("ok")).toBool()
+        && b.config().value(QStringLiteral("source")).toString() == QStringLiteral("defaults"));
+  check("writeText rechaza NUL en la ruta",
+        !b.writeText(dir + QStringLiteral("/a\0b.txt"), QStringLiteral("x"))
+          .value(QStringLiteral("ok")).toBool());
+  check("config inválido cae a defaults",
+        b.writeText(configPath, QStringLiteral("{ roto")).value(QStringLiteral("ok")).toBool()
+        && b.config().value(QStringLiteral("source")).toString() == QStringLiteral("defaults"));
 
   qputenv("HOME", oldHome);
   qputenv("XDG_CONFIG_HOME", oldConfig);

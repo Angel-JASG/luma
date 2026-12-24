@@ -8,6 +8,7 @@ Item {
   property string query: ""
   property var rows: []
   property int limit: 40
+  property bool searchEnabled: true
 
   Timer {
     id: debounce
@@ -20,6 +21,10 @@ Item {
   }
 
   function refresh() {
+    if (!root.searchEnabled) {
+      root.rows = []
+      return
+    }
     var text = String(root.query || "").trim()
     if (text.length === 0) {
       root.rows = []

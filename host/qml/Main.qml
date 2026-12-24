@@ -11,10 +11,14 @@ Window {
 
   property string selectedPath: ""
   property int selectedIndex: 0
+  property var hostConfig: LumaHost.config()
+  property bool filesEnabled: Boolean(hostConfig.features && hostConfig.features.files)
+  property bool previewsEnabled: Boolean(hostConfig.features && hostConfig.features.previews)
 
   // Comprobación de integración para --check-qml; no se expone a la UI.
   function integrationCheck() {
     if (LumaHost.searchRoots().length === 0) return false
+    search.searchEnabled = true
     search.query = "probe"
     search.refresh()
     var path = ""
@@ -22,6 +26,7 @@ Window {
       if (search.rows[i].name === "probe.txt") { path = search.rows[i].path; break }
     }
     if (path.length === 0) return false
+    preview.previewEnabled = true
     preview.path = path
     preview.refresh()
     return preview.info.length === 0
@@ -30,6 +35,7 @@ Window {
 
   Search {
     id: search
+    searchEnabled: root.filesEnabled
     query: input.text
     onRowsChanged: {
       root.selectedIndex = 0
@@ -42,7 +48,7 @@ Window {
   }
 
   function activate(shift) {
-    if (root.selectedPath.length === 0) return
+    if (!root.filesEnabled || root.selectedPath.length === 0) return
     if (shift) {
       LumaHost.run(["wl-copy", "--", root.selectedPath], 6000, 65536)
       Qt.quit()
@@ -56,6 +62,7 @@ Window {
 
   TextPreview {
     id: preview
+    previewEnabled: root.previewsEnabled
     path: root.selectedPath
   }
 

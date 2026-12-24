@@ -7,9 +7,10 @@ Item {
   property string path: ""
   property string text: ""
   property string info: ""
+  property bool previewEnabled: true
 
   function refresh() {
-    if (root.path.length === 0) {
+    if (!root.previewEnabled || root.path.length === 0) {
       root.text = ""
       root.info = ""
       return
