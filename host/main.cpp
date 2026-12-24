@@ -1,0 +1,113 @@
+// Anfitrión independiente de Luma para Linux Wayland.
+// Carga QML propio sin Quickshell ni módulos de Omarchy y crea una superficie
+// layer-shell con LayerShellQt. 0.1.4 sigue viviendo en el plugin.
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QQuickWindow>
+#include <QQmlApplicationEngine>
+#include <QUrl>
+#include <QtDebug>
+#include <iostream>
+
+#include <LayerShellQt/Window>
+
+namespace {
+
+bool hasSymLinkInPath(const QString &path) {
+  const QStringList parts = path.split(QChar('/'), Qt::SkipEmptyParts);
+  QString current;
+  if (path.startsWith(QChar('/'))) current = QStringLiteral("/");
+  for (const QString &part : parts) {
+    if (current == QStringLiteral("/")) current += part;
+    else if (current.isEmpty()) current = part;
+    else current += QChar('/') + part;
+    if (QFileInfo(current).isSymLink()) return true;
+  }
+  return false;
+}
+
+QString qmlMainPath() {
+  const QDir binDir(QCoreApplication::applicationDirPath());
+  const QStringList candidates = {
+    binDir.filePath(QStringLiteral("../share/luma/qml/Main.qml")),
+    binDir.filePath(QStringLiteral("../host/qml/Main.qml")),
+    QStringLiteral(LUMA_QML_MAIN)
+  };
+  for (const QString &candidate : candidates) {
+    const QFileInfo info(candidate);
+    if (info.exists() && !hasSymLinkInPath(candidate))
+      return info.canonicalFilePath();
+  }
+  return QString();
+}
+
+bool configureLayerShell(QQuickWindow *window) {
+  LayerShellQt::Window *shell = LayerShellQt::Window::get(window);
+  if (!shell) {
+    qCritical() << "LayerShellQt no disponible: se aborta en vez de abrir una"
+                << "ventana invisible a pantalla completa";
+    return false;
+  }
+  LayerShellQt::Window::Anchors anchors;
+  anchors |= LayerShellQt::Window::AnchorTop;
+  anchors |= LayerShellQt::Window::AnchorBottom;
+  anchors |= LayerShellQt::Window::AnchorLeft;
+  anchors |= LayerShellQt::Window::AnchorRight;
+  shell->setAnchors(anchors);
+  shell->setLayer(LayerShellQt::Window::LayerTop);
+  shell->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+  shell->setActivateOnShow(false);
+  shell->setScope(QStringLiteral("luma"));
+  shell->setExclusiveZone(0);
+  shell->setDesiredSize(window->size());
+  return true;
+}
+
+}  // namespace
+
+int main(int argc, char *argv[]) {
+  bool checkQml = false;
+  for (int i = 1; i < argc; ++i) {
+    const QByteArray arg(argv[i]);
+    if (arg == "--version") {
+      std::cout << "luma-host 0.2.0-dev\n";
+      return 0;
+    }
+    if (arg == "--check-qml") checkQml = true;
+  }
+
+  if (checkQml && qgetenv("QT_QPA_PLATFORM").isEmpty())
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+
+  QGuiApplication app(argc, argv);
+  app.setOrganizationName(QStringLiteral("Angel-JASG"));
+  app.setApplicationName(QStringLiteral("Luma"));
+
+  const QString path = qmlMainPath();
+  if (path.isEmpty()) {
+    qCritical() << "no se encontró host/qml/Main.qml (sin symlinks)";
+    return 1;
+  }
+
+  QQmlApplicationEngine engine;
+  QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                   []() { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+  engine.load(QUrl::fromLocalFile(path));
+  if (engine.rootObjects().isEmpty()) return 1;
+
+  auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+  if (!window) {
+    qCritical() << "la raíz QML no es una Window";
+    return 1;
+  }
+  if (checkQml) {
+    std::cout << "luma-host: QML ok\n";
+    return 0;
+  }
+  if (!configureLayerShell(window)) return 1;
+  window->show();
+  return app.exec();
+}

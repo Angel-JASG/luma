@@ -47,7 +47,7 @@ if [ -n "$qml_lint" ]; then
   ln -s "$omarchy_shell/Commons" "$qml_imports/qs/Commons"
   ln -s "$omarchy_shell/Ui" "$qml_imports/qs/Ui"
   if "$qml_lint" -I "$qml_imports" -I /usr/lib/qt6/qml \
-    Luma.qml Strings.qml ui/*.qml >/tmp/luma-check-qml 2>&1; then
+    Luma.qml Strings.qml ui/*.qml host/qml/Main.qml >/tmp/luma-check-qml 2>&1; then
     ok "qmllint"
   else
     bad "qmllint"
@@ -86,7 +86,7 @@ for file in manifest.json docs/config.example.json theme.schema.json themes/inde
 done
 
 step "sintaxis de bash"
-for file in bin/luma bin/luma-toggle bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh tests/cli.test.sh tests/doctor.test.sh tests/toggle.test.sh tests/install.test.sh tests/update.test.sh tests/theme-validate.test.sh tests/themes-import.test.sh; do
+for file in bin/luma bin/luma-toggle bin/omarchy-menu-select bin/omarchy-menu-input scripts/check.sh tests/host.test.sh tests/cli.test.sh tests/doctor.test.sh tests/toggle.test.sh tests/install.test.sh tests/update.test.sh tests/theme-validate.test.sh tests/themes-import.test.sh; do
   [ -f "$file" ] || continue
   if bash -n "$file"; then
     :
@@ -104,7 +104,7 @@ else
 fi
 
 step "guiones largos"
-strict_docs=(AGENTS.md THIRD-PARTY.md contract/README.md docs/README.md docs/decisiones-seguridad.md docs/versionado.md docs/parity.md docs/theme-spec.md docs/extensions.md)
+strict_docs=(AGENTS.md THIRD-PARTY.md contract/README.md docs/README.md docs/decisiones-seguridad.md docs/f1-plan.md docs/versionado.md docs/parity.md docs/theme-spec.md docs/extensions.md)
 for file in "${strict_docs[@]}"; do
   [ -f "$file" ] || continue
   if grep -n '—' "$file" >/tmp/luma-check-dash 2>/dev/null; then
