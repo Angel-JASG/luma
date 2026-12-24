@@ -35,6 +35,20 @@ Window {
       root.selectedIndex = 0
       root.selectedPath = search.rows.length > 0 ? search.rows[0].path : ""
     }
+    onPicked: {
+      var result = LumaHost.run(["xdg-open", path], 6000, 65536)
+      if (result.ok) Qt.quit()
+    }
+  }
+
+  function activate(shift) {
+    if (root.selectedPath.length === 0) return
+    if (shift) {
+      LumaHost.run(["wl-copy", "--", root.selectedPath], 6000, 65536)
+      Qt.quit()
+    } else {
+      search.picked(root.selectedPath)
+    }
   }
 
   onSelectedIndexChanged: if (search.rows.length > 0)
@@ -73,8 +87,8 @@ Window {
         root.selectedIndex = (root.selectedIndex - 1 + search.rows.length) % search.rows.length
         root.selectedPath = search.rows[root.selectedIndex].path
       }
-      // Las acciones aún no están conectadas; Enter solo emite picked.
-      Keys.onReturnPressed: if (root.selectedPath.length > 0) search.picked(root.selectedPath)
+      Keys.onReturnPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
+      Keys.onEnterPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
     }
   }
 

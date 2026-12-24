@@ -22,7 +22,19 @@ const QStringList ALLOWED_PROGRAMS = {
   QStringLiteral("echo"), QStringLiteral("sleep"), QStringLiteral("jq"),
   QStringLiteral("fd"), QStringLiteral("stat"), QStringLiteral("head"),
   QStringLiteral("identify"), QStringLiteral("pdfinfo"),
-  QStringLiteral("ffprobe"), QStringLiteral("curl")
+  QStringLiteral("ffprobe"), QStringLiteral("curl"),
+  QStringLiteral("xdg-open"), QStringLiteral("wl-copy")
+};
+
+// Sólo tipos pasivos: sin .desktop, .svg, HTML ni scripts ejecutables.
+const QStringList SAFE_OPEN_EXTS = {
+  QStringLiteral("pdf"), QStringLiteral("png"), QStringLiteral("jpg"),
+  QStringLiteral("jpeg"), QStringLiteral("gif"), QStringLiteral("webp"),
+  QStringLiteral("bmp"), QStringLiteral("mp4"), QStringLiteral("mkv"),
+  QStringLiteral("webm"), QStringLiteral("mp3"), QStringLiteral("flac"),
+  QStringLiteral("ogg"), QStringLiteral("wav"), QStringLiteral("txt"),
+  QStringLiteral("md"), QStringLiteral("markdown"), QStringLiteral("csv"),
+  QStringLiteral("json"), QStringLiteral("jsonc"), QStringLiteral("log")
 };
 
 const QStringList ALLOWED_ENV = {
@@ -62,7 +74,7 @@ bool rootUsable(const QString &root) {
   return ownedByUser(current) && !hasSymLink(current);
 }
 
-QProcessEnvironment cleanEnvironment(const QString &home) {
+QProcessEnvironment cleanEnvironment(const QString &home, bool withSession) {
   QProcessEnvironment env;
   env.insert(QStringLiteral("HOME"), home);
   env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/bin:/bin"));
@@ -70,6 +82,15 @@ QProcessEnvironment cleanEnvironment(const QString &home) {
   if (!lang.isEmpty()) env.insert(QStringLiteral("LANG"), QString::fromLocal8Bit(lang));
   const QByteArray lcAll = qgetenv("LC_ALL");
   if (!lcAll.isEmpty()) env.insert(QStringLiteral("LC_ALL"), QString::fromLocal8Bit(lcAll));
+  if (withSession) {
+    const char *names[] = {
+      "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "XDG_CURRENT_DESKTOP"
+    };
+    for (const char *name : names) {
+      const QByteArray value = qgetenv(name);
+      if (!value.isEmpty()) env.insert(QString::fromLatin1(name), QString::fromLocal8Bit(value));
+    }
+  }
   return env;
 }
 
@@ -168,6 +189,17 @@ bool validArgs(const QString &prog, const QStringList &a, const QStringList &roo
       return QRegularExpression(QStringLiteral("^/v6/latest/[A-Z]{3}$"))
         .match(url.path()).hasMatch();
     return false;
+  }
+  if (prog == QStringLiteral("xdg-open"))
+    return a.size() == 1 && previewPathOk(a[0], roots)
+           && SAFE_OPEN_EXTS.contains(QFileInfo(a[0]).suffix().toLower());
+  if (prog == QStringLiteral("wl-copy")) {
+    if (a.size() != 2 || a[0] != QStringLiteral("--") || a[1].size() > 4096) return false;
+    for (const QChar ch : a[1]) {
+      const ushort code = ch.unicode();
+      if (code < 0x20 || code == 0x7f || (code >= 0x80 && code <= 0x9f)) return false;
+    }
+    return true;
   }
   return false;
 }
@@ -296,7 +328,9 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
   QProcess proc;
   proc.setProgram(argv.first());
   proc.setArguments(argv.mid(1));
-  proc.setProcessEnvironment(cleanEnvironment(home));
+  const bool needsSession = argv.first() == QStringLiteral("xdg-open")
+                            || argv.first() == QStringLiteral("wl-copy");
+  proc.setProcessEnvironment(cleanEnvironment(home, needsSession));
   proc.setWorkingDirectory(home);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
   proc.setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
@@ -414,12 +448,18 @@ int HostBridge::selfTest() {
   const QByteArray oldState = qgetenv("XDG_STATE_HOME");
   const QByteArray oldRuntime = qgetenv("XDG_RUNTIME_DIR");
   const QByteArray oldSentinel = qgetenv("LUMA_SENTINEL");
+  const QByteArray oldWayland = qgetenv("WAYLAND_DISPLAY");
+  const QByteArray oldDbus = qgetenv("DBUS_SESSION_BUS_ADDRESS");
+  const QByteArray oldDesktop = qgetenv("XDG_CURRENT_DESKTOP");
   qputenv("HOME", isolated.path().toUtf8());
   qputenv("XDG_CONFIG_HOME", isolated.path().toUtf8());
   qputenv("XDG_CACHE_HOME", isolated.path().toUtf8());
   qputenv("XDG_STATE_HOME", isolated.path().toUtf8());
   qputenv("XDG_RUNTIME_DIR", isolated.path().toUtf8());
   qputenv("LUMA_SENTINEL", QStringLiteral("no-debe-filtrarse").toUtf8());
+  qputenv("WAYLAND_DISPLAY", QStringLiteral("luma-fake-wayland").toUtf8());
+  qputenv("DBUS_SESSION_BUS_ADDRESS", QStringLiteral("unix:path=/tmp/luma-fake-bus").toUtf8());
+  qputenv("XDG_CURRENT_DESKTOP", QStringLiteral("luma-fake").toUtf8());
 
   const HostBridge b;
   int passed = 0;
@@ -453,7 +493,9 @@ int HostBridge::selfTest() {
   check("run limita timeout a 6 s", !b.run({QStringLiteral("echo"), QStringLiteral("x")}, 9000)
                                      .value(QStringLiteral("ok")).toBool());
   const auto envProbe = b.run({QStringLiteral("jq"), QStringLiteral("-r"), QStringLiteral("-n"),
-    QStringLiteral("env.LUMA_SENTINEL // \"limpio\"")});
+    QStringLiteral("env.LUMA_SENTINEL // env.WAYLAND_DISPLAY // env.XDG_RUNTIME_DIR"
+                   " // env.DBUS_SESSION_BUS_ADDRESS // env.XDG_CURRENT_DESKTOP"
+                   " // \"limpio\"")});
   check("run limpia entorno", envProbe.value(QStringLiteral("ok")).toBool()
                               && envProbe.value(QStringLiteral("stdout")).toString().trimmed()
                                  == QStringLiteral("limpio"));
@@ -502,6 +544,28 @@ int HostBridge::selfTest() {
   check("run rechaza symlink en sonda",
         !b.run({QStringLiteral("head"), QStringLiteral("-c"), QStringLiteral("65536"),
                 sampleLink}).value(QStringLiteral("ok")).toBool());
+  check("validArgs acepta xdg-open en Documents",
+        HostBridge::checkArgs(QStringLiteral("xdg-open"), {sample}, b.previewRoots()));
+  check("validArgs rechaza xdg-open fuera de roots o symlink",
+        !HostBridge::checkArgs(QStringLiteral("xdg-open"), {QStringLiteral("/etc/passwd")},
+                               b.previewRoots())
+        && !HostBridge::checkArgs(QStringLiteral("xdg-open"), {sampleLink}, b.previewRoots()));
+  const QString desktop = docDir + QStringLiteral("/factura.desktop");
+  check("validArgs rechaza xdg-open de tipos activos",
+        !HostBridge::checkArgs(QStringLiteral("xdg-open"), {desktop}, b.previewRoots())
+        && !HostBridge::checkArgs(QStringLiteral("xdg-open"),
+          {docDir + QStringLiteral("/x.html")}, b.previewRoots())
+        && !HostBridge::checkArgs(QStringLiteral("xdg-open"),
+          {docDir + QStringLiteral("/run.sh")}, b.previewRoots()));
+  check("validArgs acepta wl-copy tras -- y rechaza opciones y controles",
+        HostBridge::checkArgs(QStringLiteral("wl-copy"),
+          {QStringLiteral("--"), sample}, b.previewRoots())
+        && !HostBridge::checkArgs(QStringLiteral("wl-copy"),
+          {QStringLiteral("--clear")}, b.previewRoots())
+        && !HostBridge::checkArgs(QStringLiteral("wl-copy"),
+          {QStringLiteral("--"), QStringLiteral("a\nb")}, b.previewRoots())
+        && !HostBridge::checkArgs(QStringLiteral("wl-copy"),
+          {QStringLiteral("--"), QString(QChar(0x9b))}, b.previewRoots()));
   const QStringList fdValid = {
     QStringLiteral("fd"), QStringLiteral("--color=never"), QStringLiteral("--no-ignore"),
     QStringLiteral("--type=f"), QStringLiteral("--type=d"), QStringLiteral("--max-results"),
@@ -631,6 +695,9 @@ int HostBridge::selfTest() {
   qputenv("XDG_STATE_HOME", oldState);
   qputenv("XDG_RUNTIME_DIR", oldRuntime);
   qputenv("LUMA_SENTINEL", oldSentinel);
+  qputenv("WAYLAND_DISPLAY", oldWayland);
+  qputenv("DBUS_SESSION_BUS_ADDRESS", oldDbus);
+  qputenv("XDG_CURRENT_DESKTOP", oldDesktop);
 
   std::cout << "\nhost-bridge: " << passed << " passed, " << failed << " failed\n";
   return failed > 0 ? 1 : 0;
