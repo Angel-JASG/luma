@@ -134,6 +134,12 @@ int main(int argc, char *argv[]) {
       QDir().mkpath(docs);
       QFile probe(docs + QStringLiteral("/probe.txt"));
       if (probe.open(QIODevice::WriteOnly)) probe.write("luma-qml-probe\n");
+      QFile image(docs + QStringLiteral("/probe.png"));
+      if (image.open(QIODevice::WriteOnly)) {
+        image.write(QByteArray::fromHex(
+          "89504e470d0a1a0a0000000d4948445200000002000000030802000000368849d6"
+          "0000000d49444154789c63f8cfc08086003ed405fb913349ec0000000049454e44ae426082"));
+      }
     }
   }
 

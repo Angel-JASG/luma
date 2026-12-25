@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Window
 import "../DesktopApps.js" as DesktopApps
 
-// Raíz del anfitrión F1: búsqueda y preview de texto sin Quickshell ni Omarchy.
+// Raíz del anfitrión F1: búsqueda y preview de archivos sin Quickshell ni Omarchy.
 Window {
   id: root
   width: 900
@@ -32,8 +32,13 @@ Window {
     preview.previewEnabled = true
     preview.path = path
     preview.refresh()
-    var okFlow = preview.info.length === 0
+    var okFlow = preview.info.length > 0
       && preview.text.indexOf("luma-qml-probe") !== -1
+    var png = LumaHost.searchRoots()[0] + "/probe.png"
+    var imgProbe = LumaHost.run(["identify", "-ping", "-format", "%wx%h", png], 6000, 65536)
+    preview.path = png
+    var okImage = !imgProbe.ok || preview.info.indexOf("2x3") !== -1
+    preview.path = path
     var okSettings = settings.setFeature("web", true)
       && LumaHost.config().features.web === true
       && settings.setFeature("web", false)
@@ -41,7 +46,7 @@ Window {
     var okApps = DesktopApps.toRows(search.apps, "Probe", 5).length === 1
       && LumaHost.launchApp("luma-qml.desktop")
       && !LumaHost.launchApp("no-existe.desktop")
-    return okFlow && okSettings && okApps
+    return okFlow && okImage && okSettings && okApps
   }
 
   Search {
@@ -77,7 +82,7 @@ Window {
   onSelectedIndexChanged: if (search.rows.length > 0)
     list.positionViewAtIndex(root.selectedIndex, ListView.Contain)
 
-  TextPreview {
+  FilePreview {
     id: preview
     previewEnabled: root.previewsEnabled
     path: root.selectedPath
