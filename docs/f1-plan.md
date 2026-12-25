@@ -43,11 +43,14 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 ## Corte propuesto
 
 1. **Anfitrión mínimo**: binario C++ con LayerShellQt y QML propio, sin tocar
-   `core/`. La superficie se ancla arriba con márgenes centrados (900×420) y
-   aplica los tokens del tema activo con `host/Theme.js` sobre el oráculo puro
-   de `core/`: JSONC de usuario, catálogo curado, presets `{base, overrides}` y
-   built-ins, incluida la fuente pixel si el tema la pide. El blur sin
-   Hyprland llega después.
+   `core/`. La superficie cuelga del 22 % de la altura con ancho de tarjeta
+   según `Luma.qml`, anclada arriba y centrada. `host/qml/GlassSurface.qml`
+   dibuja el material con `borderStyle`, `stripe`, `specular`, `volume`,
+   `bevel`, `sheen`, `sweep`, `borderGradient`, halos y efectos `scanlines` o
+   `matrix`; `host/Theme.js` resuelve JSONC de usuario, catálogo curado,
+   presets `{base, overrides}` y built-ins sobre `core/` con `cleanValue`
+   (rangos y enums acotados). Quedan `borderKeyframes`, FX por acción,
+   imágenes de `background` y el blur sin Hyprland.
 2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)`
    con argumentos validados por programa (`fd`, `stat`, `head`, `identify`,
    `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep` y `wl-copy`)
