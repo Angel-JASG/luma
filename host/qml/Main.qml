@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import "../DesktopApps.js" as DesktopApps
+import "../Icons.js" as Icons
 import "../Theme.js" as Theme
 import "../../core/Color.js" as Color
 import "../../core/Jsonc.js" as Jsonc
@@ -67,9 +68,12 @@ Window {
   readonly property int listGap: 6
   readonly property int columnGap: 12
   readonly property int cardWidth: Math.max(320, Math.min(980, Math.round(Screen.width * 0.64)))
-  readonly property bool showPreview: instant.text.length > 0
-    || (!settingsOpen && root.selectedPath.length > 0)
-  readonly property bool twoPane: cardWidth >= 620 && showPreview
+  readonly property bool actionVisible: instant.text.length > 0 && !settingsOpen
+  readonly property bool hasRows: search.rows.length > 0 && !actionVisible && !settingsOpen
+  readonly property bool filePreviewVisible: hasRows && root.selectedPath.length > 0
+    && root.previewsEnabled
+  readonly property bool twoPane: filePreviewVisible && cardWidth >= 620
+  readonly property int previewHeight: Math.min(236, root.bodyHeight)
   readonly property int previewWidth: Math.max(220, Math.min(360,
     cardWidth - padding * 2 - columnGap - 240))
   readonly property int listWidth: twoPane
@@ -77,9 +81,11 @@ Window {
     : cardWidth - padding * 2
   readonly property int maxRows: Math.max(3, Math.min(10,
     Math.floor(Screen.height * 0.52 / rowHeight)))
-  readonly property int listRowsHeight: search.rows.length > 0
-    ? Math.min(search.rows.length, maxRows) * rowHeight : 0
-  readonly property int bodyHeight: Math.max(listRowsHeight, showPreview ? 220 : 0)
+  readonly property int listRowsHeight: hasRows
+    ? Math.max(rowHeight, Math.min(search.rows.length, maxRows) * rowHeight - rowGap) : 0
+  readonly property int bodyHeight: Math.max(
+    actionVisible ? rowHeight : 0,
+    hasRows ? Math.max(listRowsHeight, filePreviewVisible ? 236 : 0) : 0)
   readonly property int cardHeight: Math.max(
     padding * 2 + fieldHeight + (bodyHeight > 0 ? listGap + bodyHeight : 0),
     settingsOpen ? 420 : 0)
@@ -161,8 +167,10 @@ Window {
     instant.calcEnabled = true
     instant.query = "2+3*4"
     instant.refresh()
-    var okCalc = instant.text === "14" && root.bodyHeight > 0
-      && root.cardHeight > root.fieldHeight + root.padding * 2
+    var okCalc = instant.text === "14" && root.actionVisible
+      && root.bodyHeight === root.rowHeight
+      && root.cardHeight === root.padding * 2 + root.fieldHeight
+        + root.listGap + root.rowHeight
     var ratesUrl = "https://api.frankfurter.dev/v1/latest?base=MXN&symbols=USD"
     var cacheOk = LumaHost.writeText(instant.cachePath("frankfurter", "MXN"), JSON.stringify({
       url: ratesUrl,
@@ -303,14 +311,14 @@ Window {
           }
         }
         Keys.onDownPressed: {
-          if (search.rows.length === 0) return
+          if (root.actionVisible || search.rows.length === 0) return
           root.selectedIndex = (root.selectedIndex + 1) % search.rows.length
           var item = search.rows[root.selectedIndex]
           root.selectedAppId = item.kind === "app" ? item.id : ""
           root.selectedPath = item.kind !== "app" ? item.path : ""
         }
         Keys.onUpPressed: {
-          if (search.rows.length === 0) return
+          if (root.actionVisible || search.rows.length === 0) return
           root.selectedIndex = (root.selectedIndex - 1 + search.rows.length) % search.rows.length
           var item = search.rows[root.selectedIndex]
           root.selectedAppId = item.kind === "app" ? item.id : ""
@@ -376,6 +384,11 @@ Window {
       }
 
       function activate(shift) {
+        if (root.actionVisible) {
+          LumaHost.run(["wl-copy", "--", instant.text], 6000, 65536)
+          Qt.quit()
+          return
+        }
         if (!root.filesEnabled) return
         if (root.selectedAppId.length > 0) {
           if (!shift && LumaHost.launchApp(root.selectedAppId)) Qt.quit()
@@ -390,14 +403,42 @@ Window {
         }
       }
 
+      ActionPreview {
+        id: action
+        visible: root.actionVisible
+        anchors.top: fieldSurface.bottom
+        anchors.topMargin: root.listGap
+        anchors.left: parent.left
+        width: root.cardWidth - root.padding * 2
+        height: root.rowHeight
+        title: input.text
+        subtitle: instant.info.indexOf("calc") === 0
+          ? "CALCULADORA · ENTER COPIA"
+          : "DIVISAS · " + instant.info + " · ENTER COPIA"
+        value: "= " + instant.text
+        icon: instant.info.indexOf("calc") === 0 ? "calc" : "currency"
+        accent: root.accent
+        ink: root.selectedInk
+        muted: part("row.selected", "muted", root.muted)
+        background: root.selectedBg
+        border: root.selectedBorder
+        borderWidth: root.selectedBorderWidth
+        radius: root.rowRadius
+        fontFamily: root.fontFamily
+        textEffect: root.textEffect
+        effectColor: root.effectColor
+        textSize: root.bodySize
+        onActivated: body.activate(false)
+      }
+
       Item {
         id: listPane
         anchors.top: fieldSurface.bottom
         anchors.topMargin: root.listGap
         anchors.left: parent.left
         width: root.listWidth
-        height: root.bodyHeight
-        visible: root.bodyHeight > 0 && (root.twoPane || !root.showPreview)
+        height: root.listRowsHeight
+        visible: root.hasRows && (root.twoPane || !root.filePreviewVisible)
 
         GlassSurface {
           anchors.fill: parent
@@ -424,9 +465,20 @@ Window {
             border.width: index === root.selectedIndex
               ? root.selectedBorderWidth : partBorder("row", "width", 0)
 
+            Image {
+              x: 10
+              anchors.verticalCenter: parent.verticalCenter
+              width: 16
+              height: 16
+              source: Icons.uri(Icons.forRow(modelData),
+                index === root.selectedIndex ? root.selectedInk : root.accent)
+              visible: status === Image.Ready
+              asynchronous: true
+            }
+
             Text {
               anchors.fill: parent
-              anchors.leftMargin: 10
+              anchors.leftMargin: 34
               anchors.rightMargin: 10
               text: modelData.kind === "app" ? modelData.name : modelData.relative
               color: index === root.selectedIndex ? root.selectedInk : root.rowText
@@ -455,18 +507,18 @@ Window {
         x: root.listWidth + root.columnGap / 2
         y: fieldSurface.bottom + root.listGap
         width: 1
-        height: root.bodyHeight
+        height: root.twoPane ? root.previewHeight : 0
         color: root.ink
         opacity: 0.10
       }
 
       Item {
         id: previewBlock
-        visible: root.showPreview
+        visible: root.filePreviewVisible
         x: root.twoPane ? root.listWidth + root.columnGap : 0
         y: fieldSurface.bottom + root.listGap
         width: root.twoPane ? root.previewWidth : root.listWidth
-        height: root.bodyHeight
+        height: root.previewHeight
 
         GlassSurface {
           anchors.fill: parent
@@ -486,17 +538,32 @@ Window {
             width: parent.width
             spacing: 8
 
-            Text {
-              visible: instant.text.length > 0
+            Row {
               width: parent.width
-              text: instant.text
-              color: root.accent
-              font.family: root.fontFamily
-              font.pixelSize: root.titleSize + 4
-              style: root.textEffect
-              styleColor: root.effectColor
-              wrapMode: Text.WrapAnywhere
-              textFormat: Text.PlainText
+              spacing: 8
+              Image {
+                width: 18
+                height: 18
+                anchors.verticalCenter: parent.verticalCenter
+                source: Icons.uri(Icons.forPath(root.selectedPath), root.accent)
+                visible: status === Image.Ready
+                asynchronous: true
+              }
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 26
+                text: {
+                  var slash = root.selectedPath.lastIndexOf("/")
+                  return slash === -1 ? root.selectedPath : root.selectedPath.slice(slash + 1)
+                }
+                color: root.ink
+                font.family: root.fontFamily
+                font.pixelSize: root.bodySize
+                style: root.textEffect
+                styleColor: root.effectColor
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+              }
             }
 
             Text {

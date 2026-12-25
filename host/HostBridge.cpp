@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QImageReader>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -1455,6 +1456,11 @@ int HostBridge::selfTest() {
   check("allowlist de entorno acotada",
         ALLOWED_ENV.size() == 8 && !ALLOWED_ENV.contains(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"))
         && !ALLOWED_ENV.contains(QStringLiteral("WAYLAND_DISPLAY")));
+  bool hasSvg = false;
+  for (const QByteArray &format : QImageReader::supportedImageFormats()) {
+    if (format.compare("svg", Qt::CaseInsensitive) == 0) { hasSvg = true; break; }
+  }
+  check("Qt incluye plugin SVG para los iconos", hasSvg);
   const auto hang = b.run({QStringLiteral("sleep"), QStringLiteral("20")}, 800);
   check("run mata al superar timeout", !hang.value(QStringLiteral("ok")).toBool()
                                        && hang.value(QStringLiteral("error")).toString()

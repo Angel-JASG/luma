@@ -43,6 +43,7 @@ node contract/generate-vectors.js --check
 node tests/vectors.test.js
 node tests/desktop-apps.test.js
 node tests/host-theme.test.js
+node tests/host-icons.test.js
 bash tests/host.test.sh
 bash tests/cli.test.sh
 bash tests/doctor.test.sh
