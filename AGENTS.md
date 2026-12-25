@@ -42,7 +42,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `bwrap --unshare-net --unshare-pid --die-with-parent` (obligatorio); no hay eval en el shell
   ni red para las extensiones.
 - `host/`: anfitrión F1 en C++ (`main.cpp`, `HostBridge.{hpp,cpp}`,
-  `CMakeLists.txt`) con LayerShellQt y `host/qml/{Main,Search,TextPreview}.qml`
+  `CMakeLists.txt`) con LayerShellQt y
+  `host/qml/{Main,Search,TextPreview,Settings}.qml`
   sin Quickshell ni imports de Omarchy. `HostBridge` expone entorno, rutas,
   argv, archivos y defaults de features acotados a QML; `Search` y
   `TextPreview` usan `core/Files.js` y `core/Preview.js`. 0.1.4 sigue en `main`

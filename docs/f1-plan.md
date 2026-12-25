@@ -15,8 +15,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Primer corte: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni
   imports de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml`
-  y `--self-test` (69 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
-  `--check-qml` ejecuta además una integración real de búsqueda y preview.
+  y `--self-test` (70 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  `--check-qml` ejecuta una integración aislada de búsqueda, preview y ajustes.
 
 ## Entorno verificado en esta máquina
 
@@ -52,9 +52,10 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    en `XDG_RUNTIME_DIR` queda fuera hasta validar token y propietario.
 3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,TextPreview}.qml` cubren
    búsqueda con debounce, preview de texto, `Enter`/tecla numérica
-   (`xdg-open` en tipos pasivos) y `Shift+Enter` (`wl-copy --`), con argv
-   validado. Faltan ajustes y el resto de previews. Sin cambiar el
-   comportamiento cubierto por los 136 vectores.
+   (`xdg-open` en tipos pasivos), `Shift+Enter` (`wl-copy --`) y
+   `host/qml/Settings.qml` con las 15 features; al guardar conserva el resto de
+   claves de `config.json`. Falta el resto de previews. Sin
+   cambiar el comportamiento cubierto por los 136 vectores.
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
    oráculo `core/Config.js`; la UI ya respeta `files` y `previews`, y `calc`
@@ -68,7 +69,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
   `layer-shell-qt` en la máquina destino antes de fijarlo.
 - Configuración: mantener `~/.config/luma/config.json` y migrar sin borrar la
   del usuario. Hoy gana el archivo del usuario, incluso si trae las 15 features
-  activas de 0.1.4; queda decidir la migración y añadir UI de ajustes.
+  activas de 0.1.4; queda decidir la migración de ese perfil.
 - Transición: conservar el plugin 0.1.4 instalado hasta publicar 0.2.0.
 
 ## Gate de F1
