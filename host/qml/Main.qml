@@ -76,9 +76,9 @@ Window {
     : cardWidth - padding * 2
   readonly property int maxRows: Math.max(3, Math.min(10,
     Math.floor(Screen.height * 0.52 / rowHeight)))
-  readonly property int listBlock: search.rows.length > 0
+  readonly property int listRowsHeight: search.rows.length > 0
     ? Math.min(search.rows.length, maxRows) * rowHeight : 0
-  readonly property int bodyHeight: Math.max(listBlock, twoPane ? 220 : 0)
+  readonly property int bodyHeight: Math.max(listRowsHeight, twoPane ? 220 : 0)
   readonly property int cardHeight: Math.max(
     padding * 2 + fieldHeight + (bodyHeight > 0 ? listGap + bodyHeight : 0),
     settingsOpen ? 420 : 0)
@@ -158,7 +158,8 @@ Window {
     instant.calcEnabled = true
     instant.query = "2+3*4"
     instant.refresh()
-    var okCalc = instant.text === "14"
+    var okCalc = instant.text === "14" && root.bodyHeight > 0
+      && root.cardHeight > root.fieldHeight + root.padding * 2
     var ratesUrl = "https://api.frankfurter.dev/v1/latest?base=MXN&symbols=USD"
     var cacheOk = LumaHost.writeText(instant.cachePath("frankfurter", "MXN"), JSON.stringify({
       url: ratesUrl,
@@ -275,6 +276,7 @@ Window {
 
       TextInput {
         id: input
+        objectName: "input"
         anchors.fill: fieldSurface
         anchors.leftMargin: 15
         anchors.rightMargin: 15
@@ -360,6 +362,7 @@ Window {
 
       Instant {
         id: instant
+        objectName: "instant"
         query: input.text
         calcEnabled: Boolean(hostConfig.features && hostConfig.features.calc)
         currencyEnabled: Boolean(hostConfig.features && hostConfig.features.currency)
@@ -387,7 +390,7 @@ Window {
       }
 
       Item {
-        id: listBlock
+        id: listPane
         anchors.top: fieldSurface.bottom
         anchors.topMargin: root.listGap
         anchors.left: parent.left
