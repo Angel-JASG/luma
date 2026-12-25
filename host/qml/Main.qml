@@ -67,8 +67,9 @@ Window {
   readonly property int listGap: 6
   readonly property int columnGap: 12
   readonly property int cardWidth: Math.max(320, Math.min(980, Math.round(Screen.width * 0.64)))
-  readonly property bool twoPane: cardWidth >= 620 && !settingsOpen
-    && (instant.text.length > 0 || root.selectedPath.length > 0)
+  readonly property bool showPreview: instant.text.length > 0
+    || (!settingsOpen && root.selectedPath.length > 0)
+  readonly property bool twoPane: cardWidth >= 620 && showPreview
   readonly property int previewWidth: Math.max(220, Math.min(360,
     cardWidth - padding * 2 - columnGap - 240))
   readonly property int listWidth: twoPane
@@ -78,7 +79,7 @@ Window {
     Math.floor(Screen.height * 0.52 / rowHeight)))
   readonly property int listRowsHeight: search.rows.length > 0
     ? Math.min(search.rows.length, maxRows) * rowHeight : 0
-  readonly property int bodyHeight: Math.max(listRowsHeight, twoPane ? 220 : 0)
+  readonly property int bodyHeight: Math.max(listRowsHeight, showPreview ? 220 : 0)
   readonly property int cardHeight: Math.max(
     padding * 2 + fieldHeight + (bodyHeight > 0 ? listGap + bodyHeight : 0),
     settingsOpen ? 420 : 0)
@@ -155,6 +156,8 @@ Window {
     var okApps = DesktopApps.toRows(search.apps, "Probe", 5).length === 1
       && LumaHost.launchApp("luma-qml.desktop")
       && !LumaHost.launchApp("no-existe.desktop")
+    search.query = ""
+    search.refresh()
     instant.calcEnabled = true
     instant.query = "2+3*4"
     instant.refresh()
@@ -276,7 +279,6 @@ Window {
 
       TextInput {
         id: input
-        objectName: "input"
         anchors.fill: fieldSurface
         anchors.leftMargin: 15
         anchors.rightMargin: 15
@@ -362,7 +364,6 @@ Window {
 
       Instant {
         id: instant
-        objectName: "instant"
         query: input.text
         calcEnabled: Boolean(hostConfig.features && hostConfig.features.calc)
         currencyEnabled: Boolean(hostConfig.features && hostConfig.features.currency)
@@ -396,7 +397,7 @@ Window {
         anchors.left: parent.left
         width: root.listWidth
         height: root.bodyHeight
-        visible: root.bodyHeight > 0
+        visible: root.bodyHeight > 0 && (root.twoPane || !root.showPreview)
 
         GlassSurface {
           anchors.fill: parent
@@ -461,10 +462,10 @@ Window {
 
       Item {
         id: previewBlock
-        visible: root.twoPane
-        x: root.listWidth + root.columnGap
+        visible: root.showPreview
+        x: root.twoPane ? root.listWidth + root.columnGap : 0
         y: fieldSurface.bottom + root.listGap
-        width: root.previewWidth
+        width: root.twoPane ? root.previewWidth : root.listWidth
         height: root.bodyHeight
 
         GlassSurface {
