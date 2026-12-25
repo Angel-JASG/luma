@@ -15,7 +15,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Estado: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni imports
   de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
-  `--self-test` (85 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  `--self-test` (90 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
   `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes,
   aplicaciones, calc, divisas en caché y carga del tema activo.
 
@@ -44,9 +44,10 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 
 1. **Anfitrión mínimo**: binario C++ con LayerShellQt y QML propio, sin tocar
    `core/`. La superficie se ancla arriba con márgenes centrados (900×420) y
-   aplica los tokens del tema activo de `themes/index.json` (catálogo curado),
-   incluida la fuente pixel si el tema la pide. Los presets y temas de usuario
-   llegan después, igual que el blur sin Hyprland.
+   aplica los tokens del tema activo con `host/Theme.js` sobre el oráculo puro
+   de `core/`: JSONC de usuario, catálogo curado, presets `{base, overrides}` y
+   built-ins, incluida la fuente pixel si el tema la pide. El blur sin
+   Hyprland llega después.
 2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)`
    con argumentos validados por programa (`fd`, `stat`, `head`, `identify`,
    `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep` y `wl-copy`)

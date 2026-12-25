@@ -49,9 +49,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   defaults de features acotados a QML; `Search` y `FilePreview` usan
   `core/Files.js` y `core/Preview.js`;
   `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`,
-  y `HostBridge.theme()` carga los tokens de `themes/index.json` y del tema
-  activo. 0.1.4 sigue en `main`
-  hasta 0.2.0; el corte está en
+  y `HostBridge.theme()` entrega el catálogo, preset y JSONC del tema activo;
+  `Main.qml` los resuelve con `host/Theme.js` y `core/ThemeSpec.js`.
+  0.1.4 sigue en `main` hasta 0.2.0; el corte está en
   [`docs/f1-plan.md`](docs/f1-plan.md).
 - `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.
   `contract/README.md` fija la regla de congelación; F3 debe reproducirlos.
