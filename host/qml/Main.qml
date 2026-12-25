@@ -46,7 +46,24 @@ Window {
     var okApps = DesktopApps.toRows(search.apps, "Probe", 5).length === 1
       && LumaHost.launchApp("luma-qml.desktop")
       && !LumaHost.launchApp("no-existe.desktop")
-    return okFlow && okImage && okSettings && okApps
+    instant.calcEnabled = true
+    instant.query = "2+3*4"
+    instant.refresh()
+    var okCalc = instant.text === "14"
+    var ratesUrl = "https://api.frankfurter.dev/v1/latest?base=MXN&symbols=USD"
+    var cacheOk = LumaHost.writeText(instant.cachePath("frankfurter", "MXN"), JSON.stringify({
+      url: ratesUrl,
+      savedAt: Date.now(),
+      payload: '{"base":"MXN","date":"2026-12-25","rates":{"USD":0.05}}'
+    }))
+    instant.currencyEnabled = true
+    instant.query = "100 USD a MXN"
+    instant.refresh()
+    var okCurrency = cacheOk && instant.text === "2000 MXN"
+    instant.calcEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.calc)
+    instant.currencyEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.currency)
+    instant.query = input.text
+    return okFlow && okImage && okSettings && okApps && okCalc && okCurrency
   }
 
   Search {
@@ -81,6 +98,13 @@ Window {
 
   onSelectedIndexChanged: if (search.rows.length > 0)
     list.positionViewAtIndex(root.selectedIndex, ListView.Contain)
+
+  Instant {
+    id: instant
+    query: input.text
+    calcEnabled: Boolean(hostConfig.features && hostConfig.features.calc)
+    currencyEnabled: Boolean(hostConfig.features && hostConfig.features.currency)
+  }
 
   FilePreview {
     id: preview
@@ -219,6 +243,26 @@ Window {
         width: parent.width
 
         Text {
+          visible: instant.text.length > 0
+          width: parent.width
+          text: instant.text
+          color: "#e8eaed"
+          font.pixelSize: 22
+          wrapMode: Text.WrapAnywhere
+          textFormat: Text.PlainText
+        }
+
+        Text {
+          visible: instant.info.length > 0
+          width: parent.width
+          text: instant.info
+          color: "#8fa0b5"
+          font.pixelSize: 12
+          textFormat: Text.PlainText
+        }
+
+        Text {
+          visible: instant.text.length === 0 && instant.info.length === 0
           width: parent.width
           text: root.selectedPath
           color: "#8fa0b5"
@@ -228,6 +272,7 @@ Window {
         }
 
         Text {
+          visible: instant.text.length === 0 && instant.info.length === 0
           width: parent.width
           text: preview.info
           color: "#8fa0b5"
@@ -236,6 +281,7 @@ Window {
         }
 
         Text {
+          visible: instant.text.length === 0 && instant.info.length === 0
           width: parent.width
           text: preview.text
           color: "#e8eaed"

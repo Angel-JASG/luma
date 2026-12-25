@@ -1019,6 +1019,11 @@ QVariantMap HostBridge::writeText(const QString &path, const QString &text) cons
   if (createFrom.isEmpty()) return fail(QStringLiteral("ruta no permitida"));
   const int dirfd = openVerifiedParent(safe, &leaf, true, root, createFrom, root);
   if (dirfd < 0) return fail(QStringLiteral("directorio no creado"));
+  // Endurece también el directorio si ya existía con el umask del sistema.
+  if (::fchmod(dirfd, 0700) != 0) {
+    ::close(dirfd);
+    return fail(QStringLiteral("directorio no asegurado"));
+  }
   const QByteArray target = leaf.toUtf8();
   struct stat st;
   if (::fstatat(dirfd, target.constData(), &st, AT_SYMLINK_NOFOLLOW) == 0
@@ -1359,6 +1364,13 @@ int HostBridge::selfTest() {
   const auto dirOther = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
                       | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
   check("directorio luma modo 0700", (dirPerms & dirOwner) == dirOwner && !(dirPerms & dirOther));
+  const QString cacheDir = b.cacheHome() + QStringLiteral("/luma");
+  QDir().mkpath(cacheDir);
+  ::chmod(cacheDir.toUtf8().constData(), 0755);
+  check("writeText endurece directorio existente a 0700",
+        b.writeText(cacheDir + QStringLiteral("/rates-test.json"), QStringLiteral("{}"))
+          .value(QStringLiteral("ok")).toBool()
+        && (QFileInfo(cacheDir).permissions() & dirOther) == 0);
   const QString nested = dir + QStringLiteral("/a/b/f.txt");
   check("writeText en subdirectorios", b.writeText(nested, QStringLiteral("x"))
                                        .value(QStringLiteral("ok")).toBool());

@@ -173,10 +173,10 @@ int main(int argc, char *argv[]) {
     if (!QMetaObject::invokeMethod(window, "integrationCheck",
                                    Q_RETURN_ARG(QVariant, integrated))
         || !integrated.toBool()) {
-      qCritical() << "integración QML falló: búsqueda, preview, ajustes o apps";
+      qCritical() << "integración QML falló: búsqueda, preview, ajustes, apps, calc o divisas";
       return 1;
     }
-    std::cout << "luma-host: QML ok (búsqueda, preview, ajustes y apps)\n";
+    std::cout << "luma-host: QML ok (búsqueda, preview, ajustes, apps, calc y divisas)\n";
     return 0;
   }
   if (!configureLayerShell(window)) return 1;
