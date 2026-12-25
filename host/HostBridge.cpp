@@ -30,7 +30,7 @@ const QStringList ALLOWED_PROGRAMS = {
   QStringLiteral("fd"), QStringLiteral("stat"), QStringLiteral("head"),
   QStringLiteral("identify"), QStringLiteral("pdfinfo"),
   QStringLiteral("ffprobe"), QStringLiteral("curl"),
-  QStringLiteral("xdg-open"), QStringLiteral("wl-copy")
+  QStringLiteral("wl-copy")
 };
 
 // Sólo tipos pasivos: sin .desktop, .svg, HTML ni scripts ejecutables.
@@ -248,6 +248,74 @@ struct VerifiedFd {
   bool asStdin = false;
   ~VerifiedFd() { if (fd >= 0) ::close(fd); }
 };
+
+// Envuelve xdg-open en bwrap con --clearenv: el fd verificado se monta en la
+// ruta original y un tmpfs vacío aísla los XDG para no usar mimeapps.list.
+// Sólo se pasa el socket de Wayland, nunca D-Bus (evita portales fuera del
+// namespace). Sin --die-with-parent: al ser --unshare-pid, matar a bwrap
+// cierra su namespace.
+QStringList openWrapArgs(const QString &path, int fd,
+                         const QStringList &command = QStringList()) {
+  QStringList wrap = {
+    QStringLiteral("--unshare-net"), QStringLiteral("--unshare-pid"),
+    QStringLiteral("--clearenv"),
+    QStringLiteral("--setenv"), QStringLiteral("HOME"), QStringLiteral("/luma-mime"),
+    QStringLiteral("--setenv"), QStringLiteral("PATH"), QStringLiteral("/usr/bin:/bin"),
+    QStringLiteral("--setenv"), QStringLiteral("XDG_CONFIG_HOME"), QStringLiteral("/luma-mime"),
+    QStringLiteral("--setenv"), QStringLiteral("XDG_DATA_HOME"), QStringLiteral("/luma-mime"),
+    QStringLiteral("--setenv"), QStringLiteral("XDG_CONFIG_DIRS"), QStringLiteral("/etc/xdg"),
+    QStringLiteral("--setenv"), QStringLiteral("XDG_DATA_DIRS"), QStringLiteral("/usr/share")
+  };
+  const QByteArray lang = qgetenv("LANG");
+  if (!lang.isEmpty())
+    wrap << QStringLiteral("--setenv") << QStringLiteral("LANG") << QString::fromLocal8Bit(lang);
+  const QByteArray lcAll = qgetenv("LC_ALL");
+  if (!lcAll.isEmpty())
+    wrap << QStringLiteral("--setenv") << QStringLiteral("LC_ALL") << QString::fromLocal8Bit(lcAll);
+  const QByteArray desktop = qgetenv("XDG_CURRENT_DESKTOP");
+  if (!desktop.isEmpty())
+    wrap << QStringLiteral("--setenv") << QStringLiteral("XDG_CURRENT_DESKTOP")
+         << QString::fromLocal8Bit(desktop);
+  for (const QString &ro : {QStringLiteral("/usr"), QStringLiteral("/bin"),
+                            QStringLiteral("/lib"), QStringLiteral("/lib64"),
+                            QStringLiteral("/etc")}) {
+    wrap << QStringLiteral("--ro-bind") << ro << ro;
+  }
+  wrap << QStringLiteral("--proc") << QStringLiteral("/proc")
+       << QStringLiteral("--dev") << QStringLiteral("/dev");
+  // Sólo nodos de render para EGL: nunca card* (modesetting del compositor).
+  const QFileInfoList renders = QDir(QStringLiteral("/dev/dri"))
+    .entryInfoList({QStringLiteral("renderD*")}, QDir::System | QDir::NoSymLinks);
+  for (const QFileInfo &render : renders) {
+    if (render.ownerId() != 0) continue;
+    wrap << QStringLiteral("--dev-bind") << render.filePath() << render.filePath();
+  }
+  const QString runtime = QString::fromLocal8Bit(qgetenv("XDG_RUNTIME_DIR"));
+  const QString wayland = QString::fromLocal8Bit(qgetenv("WAYLAND_DISPLAY"));
+  const QString socket = runtime + QChar('/') + wayland;
+  struct stat sockSt;
+  const bool socketOk = ::lstat(socket.toUtf8().constData(), &sockSt) == 0
+                        && S_ISSOCK(sockSt.st_mode)
+                        && sockSt.st_uid == static_cast<uid_t>(::getuid());
+  if (runtime.startsWith(QChar('/')) && ownedByUser(runtime)
+      && !wayland.isEmpty() && !wayland.contains(QChar('/')) && socketOk) {
+    wrap << QStringLiteral("--setenv") << QStringLiteral("XDG_RUNTIME_DIR") << runtime
+         << QStringLiteral("--setenv") << QStringLiteral("WAYLAND_DISPLAY") << wayland
+         << QStringLiteral("--dir") << runtime
+         << QStringLiteral("--ro-bind") << socket << socket;
+  }
+  QString current;
+  const QStringList parts = path.split(QChar('/'), Qt::SkipEmptyParts);
+  for (int i = 0; i < parts.size() - 1; ++i) {
+    current += QChar('/') + parts[i];
+    wrap << QStringLiteral("--dir") << current;
+  }
+  wrap << QStringLiteral("--tmpfs") << QStringLiteral("/luma-mime")
+       << QStringLiteral("--ro-bind-fd") << QString::number(fd) << path;
+  if (command.isEmpty()) wrap << QStringLiteral("xdg-open") << path;
+  else wrap << command;
+  return wrap;
+}
 
 QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool systemDir) {
   const QString path = dir + QChar('/') + fileName;
@@ -575,6 +643,21 @@ bool HostBridge::readPathAllowed(const QString &path, QString *canonical) const 
   return false;
 }
 
+bool HostBridge::openPath(const QString &path) const {
+  if (!checkArgs(QStringLiteral("xdg-open"), {path}, previewRoots())) return false;
+  if (::access("/usr/bin/bwrap", X_OK) != 0) return false;
+  const int fd = openVerifiedRead(path, previewRoots());
+  if (fd < 0) return false;
+  const int flags = ::fcntl(fd, F_GETFD);
+  const bool ok = flags >= 0
+                  && ::fcntl(fd, F_SETFD, flags & ~FD_CLOEXEC) == 0
+                  && QProcess::startDetached(QStringLiteral("/usr/bin/bwrap"),
+                                             openWrapArgs(path, fd),
+                                             env(QStringLiteral("HOME")));
+  ::close(fd);
+  return ok;
+}
+
 QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes) const {
   if (argv.isEmpty() || argv.size() > 40) return fail(QStringLiteral("argv inválido"));
   for (const QString &item : argv) {
@@ -589,6 +672,8 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
     return fail(QStringLiteral("argumentos no permitidos"));
   if (timeoutMs < 1 || timeoutMs > 6000) return fail(QStringLiteral("timeout inválido"));
   if (maxBytes < 1 || maxBytes > 65536) return fail(QStringLiteral("tope inválido"));
+  const bool needsSession = prog == QStringLiteral("wl-copy");
+  const bool heavy = prog == QStringLiteral("ffprobe");
 
   int pathIndex = -1;
   if (prog == QStringLiteral("stat")) pathIndex = 3;
@@ -619,8 +704,6 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
   QProcess proc;
   proc.setProgram(prog);
   proc.setArguments(args);
-  const bool needsSession = prog == QStringLiteral("xdg-open")
-                            || prog == QStringLiteral("wl-copy");
   proc.setProcessEnvironment(cleanEnvironment(home, needsSession));
   proc.setWorkingDirectory(home);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
@@ -631,7 +714,6 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
 #if defined(Q_OS_UNIX)
   const int inherited = verified.fd;
   const bool asStdin = verified.asStdin;
-  const bool heavy = prog == QStringLiteral("ffprobe");
   proc.setChildProcessModifier([inherited, asStdin, heavy]() {
     const quint64 memBytes = (heavy ? 512ULL : 128ULL) * 1024 * 1024;
     const rlimit mem{memBytes, memBytes};
@@ -974,6 +1056,40 @@ int HostBridge::selfTest() {
   check("openVerifiedRead rechaza symlink y fuera de roots",
         openVerifiedRead(sampleLink, b.previewRoots()) < 0
         && openVerifiedRead(QStringLiteral("/etc/passwd"), b.previewRoots()) < 0);
+  const QStringList wrap = openWrapArgs(sample, 25);
+  check("openWrapArgs monta fd verificado y aísla MIME",
+        wrap.contains(QStringLiteral("--unshare-net"))
+        && wrap.contains(QStringLiteral("--unshare-pid"))
+        && wrap.contains(QStringLiteral("--clearenv"))
+        && wrap.contains(QStringLiteral("--ro-bind-fd"))
+        && wrap.contains(QStringLiteral("25"))
+        && wrap.contains(QStringLiteral("--tmpfs"))
+        && wrap.contains(QStringLiteral("/luma-mime"))
+        && wrap.contains(QStringLiteral("XDG_DATA_DIRS"))
+        && !wrap.contains(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"))
+        && wrap.contains(QStringLiteral("xdg-open")));
+  check("run rechaza xdg-open directo y openPath rechaza symlink",
+        !b.run({QStringLiteral("xdg-open"), sample}).value(QStringLiteral("ok")).toBool()
+        && !b.openPath(sampleLink)
+        && !b.openPath(QStringLiteral("/etc/passwd")));
+  if (::access("/usr/bin/bwrap", X_OK) == 0) {
+    const int bwrapFd = openVerifiedRead(sample, b.previewRoots());
+    const int flags = ::fcntl(bwrapFd, F_GETFD);
+    QByteArray inside;
+    if (bwrapFd >= 0 && flags >= 0
+        && ::fcntl(bwrapFd, F_SETFD, flags & ~FD_CLOEXEC) == 0) {
+      QProcess sandbox;
+      sandbox.setProcessEnvironment(cleanEnvironment(home, false));
+      sandbox.start(QStringLiteral("/usr/bin/bwrap"),
+        openWrapArgs(sample, bwrapFd, {QStringLiteral("head"), QStringLiteral("-c"),
+                                       QStringLiteral("4"), sample}));
+      if (sandbox.waitForFinished(3000)) inside = sandbox.readAllStandardOutput();
+    }
+    if (bwrapFd >= 0) ::close(bwrapFd);
+    check("bwrap monta el fd verificado en la ruta original", inside == "hola");
+  } else {
+    std::cout << "omitido bwrap no instalado\n";
+  }
   const QString png = docDir + QStringLiteral("/probe.png");
   {
     QFile image(png);

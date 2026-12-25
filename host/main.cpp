@@ -13,13 +13,41 @@
 #include <QQmlContext>
 #include <QUrl>
 #include <QtDebug>
+#include <cstdlib>
 #include <iostream>
 
 #include <LayerShellQt/Window>
 
 #include "HostBridge.hpp"
 
+extern char **environ;
+
 namespace {
+
+// El anfitrión no hereda variables de carga ni de rutas: QT_PLUGIN_PATH,
+// LD_PRELOAD o XDG_DATA_DIRS podrían inyectar código o imports externos.
+// La plataforma se fija abajo.
+void scrubHostEnv() {
+  const QStringList fixed = {
+    QStringLiteral("LD_PRELOAD"), QStringLiteral("LD_LIBRARY_PATH"),
+    QStringLiteral("LD_AUDIT"), QStringLiteral("XDG_DATA_DIRS"),
+    QStringLiteral("XDG_CONFIG_DIRS")
+  };
+  QStringList names;
+  for (char **entry = ::environ; entry && *entry; ++entry) {
+    const QByteArray line(*entry);
+    const int eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const QByteArray name = line.left(eq);
+    const QString key = QString::fromLocal8Bit(name);
+    if (key.startsWith(QStringLiteral("QT_")) || key.startsWith(QStringLiteral("QML"))
+        || fixed.contains(key)) {
+      names << key;
+    }
+  }
+  for (const QString &name : names)
+    ::unsetenv(name.toLocal8Bit().constData());
+}
 
 bool hasSymLinkInPath(const QString &path) {
   const QStringList parts = path.split(QChar('/'), Qt::SkipEmptyParts);
@@ -74,6 +102,7 @@ bool configureLayerShell(QQuickWindow *window) {
 }  // namespace
 
 int main(int argc, char *argv[]) {
+  scrubHostEnv();
   bool checkQml = false;
   for (int i = 1; i < argc; ++i) {
     const QByteArray arg(argv[i]);
@@ -87,8 +116,7 @@ int main(int argc, char *argv[]) {
 
   QTemporaryDir qmlIsolated;
   if (checkQml) {
-    if (qgetenv("QT_QPA_PLATFORM").isEmpty())
-      qputenv("QT_QPA_PLATFORM", "offscreen");
+    qputenv("QT_QPA_PLATFORM", "offscreen");
     // --check-qml nunca toca la configuración ni los archivos del usuario.
     if (qmlIsolated.isValid()) {
       qputenv("HOME", qmlIsolated.path().toUtf8());
@@ -108,6 +136,8 @@ int main(int argc, char *argv[]) {
       if (probe.open(QIODevice::WriteOnly)) probe.write("luma-qml-probe\n");
     }
   }
+
+  if (!checkQml) qputenv("QT_QPA_PLATFORM", "wayland");
 
   QGuiApplication app(argc, argv);
   app.setOrganizationName(QStringLiteral("Angel-JASG"));

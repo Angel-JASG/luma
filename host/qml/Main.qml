@@ -51,8 +51,7 @@ Window {
       root.selectedPath = first && first.kind !== "app" ? first.path : ""
     }
     onPicked: {
-      var result = LumaHost.run(["xdg-open", path], 6000, 65536)
-      if (result.ok) Qt.quit()
+      if (LumaHost.openPath(path)) Qt.quit()
     }
   }
 
