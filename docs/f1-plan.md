@@ -47,7 +47,10 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    según `Luma.qml`, anclada arriba y centrada. `host/qml/GlassSurface.qml`
    dibuja el material con `borderStyle`, `stripe`, `specular`, `volume`,
    `bevel`, `sheen`, `sweep`, `borderGradient`, halos y efectos `scanlines` o
-   `matrix`; `host/Theme.js` resuelve JSONC de usuario, catálogo curado,
+   `matrix`; `host/qml/ActionPreview.qml` muestra calc y divisas en una fila
+   compacta con icono SVG y valor a la derecha, y `host/Icons.js` tiñe los
+   SVG con el tema. El cuerpo crece según el contenido, sin cajas vacías.
+   `host/Theme.js` resuelve JSONC de usuario, catálogo curado,
    presets `{base, overrides}` y built-ins sobre `core/` con `cleanValue`
    (rangos y enums acotados). Quedan `borderKeyframes`, FX por acción,
    imágenes de `background` y el blur sin Hyprland.
