@@ -1,5 +1,6 @@
 #include "HostBridge.hpp"
 
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QJsonDocument>
@@ -9,12 +10,13 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QTemporaryDir>
-#include <QTemporaryFile>
 #include <QUrl>
+#include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <iostream>
 
@@ -132,6 +134,58 @@ bool previewPathOk(const QString &path, const QStringList &roots) {
     if (target == clean || target.startsWith(clean + QChar('/'))) return true;
   }
   return false;
+}
+
+// Recorre los componentes con openat(O_NOFOLLOW) desde "/". Devuelve el fd
+// del directorio padre y el nombre de la hoja, o -1 si hay symlink o error.
+int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
+                       const QString &trustedRoot, const QString &chmodRoot = QString()) {
+  if (path.isEmpty() || !path.startsWith(QChar('/'))) return -1;
+  if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
+    return -1;
+  const QStringList parts = path.split(QChar('/'), Qt::SkipEmptyParts);
+  if (parts.isEmpty()) return -1;
+
+  int fd = ::open("/", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if (fd < 0) return -1;
+  QString current;
+
+  for (int i = 0; i < parts.size() - 1; ++i) {
+    const QByteArray name = parts[i].toUtf8();
+    if (name == "." || name == ".." || name.contains('\0')) { ::close(fd); return -1; }
+    current += QChar('/') + parts[i];
+    const bool insideRoot = !trustedRoot.isEmpty()
+      && (current == trustedRoot || current.startsWith(trustedRoot + QChar('/')));
+    int next = ::openat(fd, name.constData(),
+                        O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    bool created = false;
+    if (next < 0 && createDirs && insideRoot && errno == ENOENT) {
+      if (::mkdirat(fd, name.constData(), 0700) == 0) {
+        created = true;
+        next = ::openat(fd, name.constData(),
+                        O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+      }
+    }
+    ::close(fd);
+    if (next < 0) return -1;
+    struct stat st;
+    if (::fstat(next, &st) != 0
+        || (insideRoot && st.st_uid != static_cast<uid_t>(::getuid()))) {
+      ::close(next);
+      return -1;
+    }
+    if (created && !chmodRoot.isEmpty()
+        && (current == chmodRoot || current.startsWith(chmodRoot + QChar('/')))
+        && ::fchmod(next, 0700) != 0) {
+      ::close(next);
+      return -1;
+    }
+    fd = next;
+  }
+  const QByteArray last = parts.last().toUtf8();
+  if (last == "." || last == ".." || last.contains('\0')) { ::close(fd); return -1; }
+  *leaf = QString::fromUtf8(last);
+  return fd;
 }
 
 bool validArgs(const QString &prog, const QStringList &a, const QStringList &roots) {
@@ -435,11 +489,30 @@ QVariantMap HostBridge::readText(const QString &path, int maxBytes) const {
   QString safe;
   if (!readPathAllowed(path, &safe)) return fail(QStringLiteral("ruta no permitida"));
   if (maxBytes < 1 || maxBytes > 65536) return fail(QStringLiteral("tope inválido"));
-  const int fd = ::open(safe.toUtf8().constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+  QString root;
+  for (const QString &candidate : previewRoots()) {
+    const QString clean = QDir::cleanPath(candidate);
+    if (safe.startsWith(clean + QChar('/'))) { root = clean; break; }
+  }
+  if (root.isEmpty()) return fail(QStringLiteral("ruta no permitida"));
+  QString leaf;
+  const int parent = openVerifiedParent(safe, &leaf, false, root);
+  if (parent < 0) return fail(QStringLiteral("ruta no permitida"));
+  const int fd = ::openat(parent, leaf.toUtf8().constData(),
+                          O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  ::close(parent);
   if (fd < 0) return fail(QStringLiteral("no se pudo abrir"));
+  struct stat st;
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)
+      || st.st_nlink > 1 || st.st_uid != static_cast<uid_t>(::getuid())) {
+    ::close(fd);
+    return fail(QStringLiteral("archivo no permitido"));
+  }
   QFile file;
-  if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle))
+  if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+    ::close(fd);
     return fail(QStringLiteral("no se pudo leer"));
+  }
   const QByteArray data = file.read(maxBytes + 1);
   if (data.size() > maxBytes) return fail(QStringLiteral("archivo demasiado grande"));
   return QVariantMap{{QStringLiteral("ok"), true},
@@ -451,43 +524,61 @@ QVariantMap HostBridge::writeText(const QString &path, const QString &text) cons
   if (!pathAllowed(path, &safe)) return fail(QStringLiteral("ruta no permitida"));
   const QByteArray bytes = text.toUtf8();
   if (bytes.size() > 65536) return fail(QStringLiteral("texto demasiado grande"));
-  const QFileInfo info(safe);
-  if (info.exists() && (info.isSymLink() || !info.isFile()))
-    return fail(QStringLiteral("destino inválido"));
-  if (!QDir().mkpath(info.absolutePath())) return fail(QStringLiteral("directorio no creado"));
 
-  const auto dirOwner = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
-  const QString targetDir = QDir::cleanPath(info.absolutePath());
-  for (const QString &root : allowedRoots()) {
-    const QString cleanRoot = QDir::cleanPath(root);
-    if (targetDir != cleanRoot && !targetDir.startsWith(cleanRoot + QChar('/'))) continue;
-    if (!ownedByUser(cleanRoot)) return fail(QStringLiteral("root no propio"));
-    QStringList chain;
-    QString cur = targetDir;
-    while (cur != cleanRoot && cur.startsWith(cleanRoot + QChar('/'))) {
-      chain.prepend(cur);
-      QDir up(cur);
-      if (!up.cdUp()) return fail(QStringLiteral("ruta padre inválida"));
-      cur = up.absolutePath();
-    }
-    chain.prepend(cleanRoot);
-    for (const QString &dir : chain) {
-      if (!QFile::setPermissions(dir, dirOwner))
-        return fail(QStringLiteral("permisos de directorio"));
-    }
-    break;
+  QString root;
+  for (const QString &candidate : allowedRoots()) {
+    const QString clean = QDir::cleanPath(candidate);
+    if (safe.startsWith(clean + QChar('/'))) { root = clean; break; }
+  }
+  if (root.isEmpty()) return fail(QStringLiteral("ruta no permitida"));
+
+  QString leaf;
+  const int dirfd = openVerifiedParent(safe, &leaf, true, root, root);
+  if (dirfd < 0) return fail(QStringLiteral("directorio no creado"));
+  const QByteArray target = leaf.toUtf8();
+  struct stat st;
+  if (::fstatat(dirfd, target.constData(), &st, AT_SYMLINK_NOFOLLOW) == 0
+      && (!S_ISREG(st.st_mode) || st.st_uid != static_cast<uid_t>(::getuid()))) {
+    ::close(dirfd);
+    return fail(QStringLiteral("destino inválido"));
   }
 
-  QTemporaryFile tmp(info.absolutePath() + QStringLiteral("/.luma-write-XXXXXX"));
-  tmp.setAutoRemove(true);
-  if (!tmp.open()) return fail(QStringLiteral("no se pudo crear temporal"));
-  if (tmp.write(bytes) != bytes.size() || !tmp.flush()) return fail(QStringLiteral("escritura fallida"));
-  tmp.close();
-  const QByteArray from = tmp.fileName().toUtf8();
-  const QByteArray to = safe.toUtf8();
-  if (::rename(from.constData(), to.constData()) != 0)
+  int tmpfd = -1;
+  QByteArray tmpName;
+  for (int attempt = 0; attempt < 16; ++attempt) {
+    tmpName = QByteArray(".luma-write-") + QByteArray::number(::getpid())
+              + QByteArray("-") + QByteArray::number(attempt)
+              + QByteArray("-") + QByteArray::number(QDateTime::currentMSecsSinceEpoch() % 1000000);
+    tmpfd = ::openat(dirfd, tmpName.constData(),
+                     O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (tmpfd >= 0 || errno != EEXIST) break;
+  }
+  if (tmpfd < 0) { ::close(dirfd); return fail(QStringLiteral("no se pudo crear temporal")); }
+
+  qint64 written = 0;
+  while (written < bytes.size()) {
+    const ssize_t n = ::write(tmpfd, bytes.constData() + written, bytes.size() - written);
+    if (n <= 0) {
+      ::close(tmpfd);
+      ::unlinkat(dirfd, tmpName.constData(), 0);
+      ::close(dirfd);
+      return fail(QStringLiteral("escritura fallida"));
+    }
+    written += n;
+  }
+  if (::fsync(tmpfd) != 0) {
+    ::close(tmpfd);
+    ::unlinkat(dirfd, tmpName.constData(), 0);
+    ::close(dirfd);
+    return fail(QStringLiteral("escritura fallida"));
+  }
+  ::close(tmpfd);
+  if (::renameat(dirfd, tmpName.constData(), dirfd, target.constData()) != 0) {
+    ::unlinkat(dirfd, tmpName.constData(), 0);
+    ::close(dirfd);
     return fail(QStringLiteral("no se pudo reemplazar el destino"));
-  tmp.setAutoRemove(false);
+  }
+  ::close(dirfd);
   return QVariantMap{{QStringLiteral("ok"), true}};
 }
 
@@ -743,6 +834,22 @@ int HostBridge::selfTest() {
                                      .value(QStringLiteral("ok")).toBool());
   check("readText rechaza symlink en padre",
         !b.readText(linkDir + QStringLiteral("/self-test.txt")).value(QStringLiteral("ok")).toBool());
+  check("writeText rechaza symlink en padre",
+        !b.writeText(linkDir + QStringLiteral("/nuevo.txt"), QStringLiteral("x"))
+          .value(QStringLiteral("ok")).toBool());
+  QString leaf;
+  const int safeParent = openVerifiedParent(sample, &leaf, false, docDir);
+  if (safeParent >= 0) ::close(safeParent);
+  check("openVerifiedParent abre ruta limpia",
+        safeParent >= 0 && leaf == QStringLiteral("probe.txt"));
+  const int linkParent = openVerifiedParent(linkDir + QStringLiteral("/nuevo.txt"),
+                                            &leaf, false, dir);
+  if (linkParent >= 0) ::close(linkParent);
+  check("openVerifiedParent rechaza symlink en padre", linkParent < 0);
+  const QString hardlink = docDir + QStringLiteral("/hard.txt");
+  check("crea hardlink de prueba", ::link(sample.toUtf8().constData(),
+                                         hardlink.toUtf8().constData()) == 0);
+  check("readText rechaza hardlink", !b.readText(hardlink).value(QStringLiteral("ok")).toBool());
 
   const auto defaults = b.config();
   const QVariantMap defaultFeatures = defaults.value(QStringLiteral("features")).toMap();

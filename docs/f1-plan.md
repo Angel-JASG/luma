@@ -15,7 +15,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Primer corte: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni
   imports de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml`
-  y `--self-test` (64 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  y `--self-test` (69 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
   `--check-qml` ejecuta además una integración real de búsqueda y preview.
 
 ## Entorno verificado en esta máquina
