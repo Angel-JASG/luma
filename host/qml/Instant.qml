@@ -19,6 +19,7 @@ Item {
   property string value: ""
   property string icon: "calc"
   property string copyValue: ""
+  property bool error: false
 
   Timer {
     id: debounce
@@ -50,10 +51,11 @@ Item {
     var out = CurrencyExpression.convert(intent.terms, rates, intent.to)
     if (!out.ok) return
     root.title = String(root.query).trim()
-    root.subtitle = "DIVISAS · " + source + (date.length > 0 ? " · " + date : "")
+    var safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) ? date : ""
+    root.subtitle = "DIVISAS · " + source + (safeDate.length > 0 ? " · " + safeDate : "")
       + " · ENTER COPIA"
-    root.value = "= " + Currency.formatAmount(out.total) + " " + intent.to
-    root.copyValue = root.value
+    root.copyValue = Currency.formatAmount(out.total) + " " + intent.to
+    root.value = "= " + root.copyValue
     root.icon = "currency"
   }
 
@@ -62,6 +64,7 @@ Item {
     root.subtitle = ""
     root.value = ""
     root.copyValue = ""
+    root.error = false
   }
 
   function refresh() {
@@ -70,7 +73,11 @@ Item {
     var intent = IntentRouter.classify(root.query, Calc, {
       currency: CurrencyExpression,
       units: root.features && root.features.units
-        ? { parse: function(text) { return Units.parse(text) || Duration.parse(text) } } : null,
+        ? { parse: function(text) {
+          if (/toString|constructor|valueOf|hasOwnProperty|__proto__/.test(String(text || "")))
+            return null
+          return Units.parse(text) || Duration.parse(text)
+        } } : null,
       time: root.features && root.features.time ? Timezones : null,
       quicklinks: root.features && root.features.quicklinks ? root.quicklinks : null
     })
@@ -145,7 +152,12 @@ Item {
       "--max-filesize", "65536", url], 6000, 65536)
     if (!res.ok) {
       if (stale) root.showConversion(intent, stale.rates, stale.date, stale.source)
-      else root.subtitle = "sin red"
+      else {
+        root.title = String(root.query).trim()
+        root.subtitle = "DIVISAS · sin red"
+        root.icon = "currency"
+        root.error = true
+      }
       return
     }
     var parsed = Currency.parseAny(res.stdout)

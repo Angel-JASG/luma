@@ -15,9 +15,9 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Estado: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni imports
   de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
-  `--self-test` (90 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  `--self-test` (95 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
   `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes,
-  aplicaciones, calc, divisas en caché y carga del tema activo.
+  aplicaciones, intenciones, divisas en caché y carga del tema activo.
 
 ## Entorno verificado en esta máquina
 
@@ -47,9 +47,9 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    según `Luma.qml`, anclada arriba y centrada. `host/qml/GlassSurface.qml`
    dibuja el material con `borderStyle`, `stripe`, `specular`, `volume`,
    `bevel`, `sheen`, `sweep`, `borderGradient`, halos y efectos `scanlines` o
-   `matrix`; `host/qml/ActionPreview.qml` muestra calc y divisas en una fila
-   compacta con icono SVG y valor a la derecha para calc, divisas, unidades,
-   hora, quicklinks y web, y `host/Icons.js` tiñe los
+   `matrix`; `host/qml/ActionPreview.qml` muestra en una fila compacta con
+   icono SVG y valor a la derecha calc, divisas, unidades, hora, quicklinks y
+   web, y `host/Icons.js` tiñe los
    SVG con el tema. `HostBridge::appIconPath()` resuelve iconos XDG de apps y
    `LumaImageProvider` sirve iconos y previews de imagen desde fd verificado.
    El cuerpo crece según el contenido, sin cajas vacías.
@@ -72,8 +72,9 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,FilePreview}.qml` cubren
    búsqueda con debounce, preview de tamaño, texto (64 KB), imagen, PDF y
    vídeo/audio (metadatos), `Enter` (`openPath` en tipos pasivos o `launchApp`
-   en apps), `Shift+Enter` (`wl-copy --`), `host/qml/Instant.qml` con calc y
-   divisas sobre el oráculo puro y caché `0700/0600`, y
+   en apps), `Shift+Enter` (`wl-copy --`), `host/qml/Instant.qml` con calc,
+   divisas, unidades, hora, quicklinks y web sobre el oráculo puro y caché
+   `0700/0600`, y
    `host/qml/Settings.qml` con las 15 features; al guardar conserva el resto
    de claves de `config.json`, y `host/DesktopApps.js` lista aplicaciones
    `.desktop` sin `appLibrary` de Omarchy ni `Exec` en el modelo. Faltan

@@ -781,6 +781,7 @@ QVariantMap HostBridge::config() const {
 
   QVariantMap out;
   out.insert(QStringLiteral("features"), features);
+  out.insert(QStringLiteral("quicklinks"), QVariantMap());
   out.insert(QStringLiteral("source"), QStringLiteral("defaults"));
 
   const QString path = configHome() + QStringLiteral("/luma/config.json");
@@ -790,18 +791,41 @@ QVariantMap HostBridge::config() const {
   const QJsonDocument doc = QJsonDocument::fromJson(read.value(QStringLiteral("text")).toString().toUtf8());
   if (!doc.isObject()) return out;
   const QJsonObject root = doc.object();
-  if (!root.contains(QStringLiteral("features")) || !root.value(QStringLiteral("features")).isObject())
-    return out;
 
-  const QJsonObject saved = root.value(QStringLiteral("features")).toObject();
   bool applied = false;
-  for (const QString &key : ALL_FEATURES) {
-    if (!saved.contains(key) || !saved.value(key).isBool()) continue;
-    features.insert(key, saved.value(key).toBool());
-    applied = true;
+  if (root.value(QStringLiteral("features")).isObject()) {
+    const QJsonObject saved = root.value(QStringLiteral("features")).toObject();
+    for (const QString &key : ALL_FEATURES) {
+      if (!saved.contains(key) || !saved.value(key).isBool()) continue;
+      features.insert(key, saved.value(key).toBool());
+      applied = true;
+    }
   }
   out.insert(QStringLiteral("features"), features);
   if (applied) out.insert(QStringLiteral("source"), QStringLiteral("user"));
+
+  QVariantMap links;
+  const QJsonObject savedLinks = root.value(QStringLiteral("quicklinks")).toObject();
+  for (const QString &key : savedLinks.keys()) {
+    if (links.size() >= 64
+        || !QRegularExpression(QStringLiteral("^@[A-Za-z0-9._-]+$")).match(key).hasMatch())
+      continue;
+    const QString url = savedLinks.value(key).toString();
+    if (url.size() == 0 || url.size() > 512) continue;
+    bool controls = false;
+    for (const QChar ch : url) {
+      const ushort code = ch.unicode();
+      if (code < 0x20 || code == 0x7f || ch.isSpace()) { controls = true; break; }
+    }
+    if (controls) continue;
+    const QUrl parsed(url);
+    if (!parsed.isValid() || parsed.host().isEmpty()
+        || (parsed.scheme() != QStringLiteral("https")
+            && parsed.scheme() != QStringLiteral("http"))
+        || !parsed.userInfo().isEmpty()) continue;
+    links.insert(key, url);
+  }
+  out.insert(QStringLiteral("quicklinks"), links);
   return out;
 }
 
@@ -1770,6 +1794,14 @@ int HostBridge::selfTest() {
           .value(QStringLiteral("ok")).toBool()
         && !b.theme().value(QStringLiteral("catalog")).toMap()
            .contains(QStringLiteral("glass")));
+  check("config expone quicklinks http(s) y descarta otros esquemas",
+        b.writeText(configPath, QStringLiteral(
+          "{\"quicklinks\":{\"@gh\":\"https://github.com\","
+          "\"@bad\":\"javascript:alert(1)\",\"x\":\"https://example.com\"}}"))
+          .value(QStringLiteral("ok")).toBool()
+        && b.config().value(QStringLiteral("quicklinks")).toMap()
+           .value(QStringLiteral("@gh")).toString() == QStringLiteral("https://github.com")
+        && b.config().value(QStringLiteral("quicklinks")).toMap().size() == 1);
 
   const QString dataHome = isolated.path() + QStringLiteral("/xdgdata");
   const QString appsDir = dataHome + QStringLiteral("/applications");

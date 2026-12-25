@@ -68,7 +68,8 @@ Window {
   readonly property int listGap: 6
   readonly property int columnGap: 12
   readonly property int cardWidth: Math.max(320, Math.min(980, Math.round(Screen.width * 0.64)))
-  readonly property bool actionVisible: instant.copyValue.length > 0 && !settingsOpen
+  readonly property bool actionVisible: (instant.copyValue.length > 0 || instant.error)
+    && !settingsOpen
   readonly property bool hasRows: search.rows.length > 0 && !actionVisible && !settingsOpen
   readonly property bool filePreviewVisible: hasRows && root.selectedPath.length > 0
     && root.previewsEnabled
@@ -167,7 +168,9 @@ Window {
     instant.features = {
       calc: true, currency: true, units: true, time: true, quicklinks: true, web: true
     }
-    instant.quicklinks = { "@gh": "https://github.com" }
+    var qlCfgOk = LumaHost.writeText(LumaHost.configHome() + "/luma/config.json",
+      '{"quicklinks":{"@gh":"https://github.com"}}').ok
+    root.hostConfig = LumaHost.config()
     instant.query = "2+3*4"
     instant.refresh()
     var okCalc = instant.value === "= 14" && root.actionVisible
@@ -191,13 +194,16 @@ Window {
     var okTime = /^\d{2}:\d{2}$/.test(instant.value) && instant.icon === "time"
     instant.query = "@gh"
     instant.refresh()
-    var okQuick = instant.copyValue === "https://github.com" && instant.icon === "link"
+    var okQuick = qlCfgOk && instant.copyValue === "https://github.com"
+      && instant.icon === "link"
     instant.query = "!g hola"
     instant.refresh()
     var okWeb = instant.value === "www.google.com" && instant.icon === "search"
     var okTheme = Boolean(root.theme && root.theme.id === "glass"
       && root.theme.parts && root.theme.parts.panel
       && root.theme.parts.panel.border && root.theme.animations)
+    LumaHost.writeText(LumaHost.configHome() + "/luma/config.json", "{}")
+    root.hostConfig = LumaHost.config()
     instant.features = root.hostConfig.features
     instant.quicklinks = root.hostConfig.quicklinks || ({})
     instant.query = input.text
