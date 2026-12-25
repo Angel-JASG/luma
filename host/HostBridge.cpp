@@ -10,6 +10,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUrl>
 #include <cerrno>
@@ -208,6 +209,46 @@ int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
   return fd;
 }
 
+// Abre un archivo de las sondas una sola vez, recorriendo los padres con
+// openat(O_NOFOLLOW) y comprobando el inode abierto. El fd se hereda al hijo
+// para que éste no vuelva a resolver el nombre (sin ventana TOCTOU).
+int openVerifiedRead(const QString &path, const QStringList &roots) {
+  if (path.isEmpty() || !path.startsWith(QChar('/'))) return -1;
+  if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
+    return -1;
+  const QString clean = QDir::cleanPath(path);
+  QString root;
+  for (const QString &candidate : roots) {
+    const QString cr = QDir::cleanPath(candidate);
+    if ((clean == cr || clean.startsWith(cr + QChar('/')))
+        && ownedByUser(cr) && !hasSymLink(cr)) { root = cr; break; }
+  }
+  if (root.isEmpty()) return -1;
+  QString leaf;
+  const int parent = openVerifiedParent(path, &leaf, false, root, root);
+  if (parent < 0) return -1;
+  const int raw = ::openat(parent, leaf.toUtf8().constData(),
+                           O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  ::close(parent);
+  if (raw < 0) return -1;
+  struct stat st;
+  if (::fstat(raw, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink > 1
+      || st.st_uid != static_cast<uid_t>(::getuid())) {
+    ::close(raw);
+    return -1;
+  }
+  // Por encima de los fds bajos que QProcess reserva para sus tuberías.
+  const int fd = ::fcntl(raw, F_DUPFD_CLOEXEC, 20);
+  ::close(raw);
+  return fd;
+}
+
+struct VerifiedFd {
+  int fd = -1;
+  bool asStdin = false;
+  ~VerifiedFd() { if (fd >= 0) ::close(fd); }
+};
+
 QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool systemDir) {
   const QString path = dir + QChar('/') + fileName;
   QString leaf;
@@ -235,7 +276,6 @@ QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool s
   const QString text = QString::fromUtf8(data);
   bool inEntry = false;
   QString name;
-  QString exec;
   QString icon;
   QString type;
   QString noDisplay;
@@ -254,7 +294,6 @@ QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool s
     const QString key = line.left(eq).trimmed();
     const QString value = line.mid(eq + 1).trimmed();
     if (key == QStringLiteral("Name")) name = value;
-    else if (key == QStringLiteral("Exec")) exec = value;
     else if (key == QStringLiteral("Icon")) icon = value;
     else if (key == QStringLiteral("Type")) type = value;
     else if (key == QStringLiteral("NoDisplay")) noDisplay = value;
@@ -264,11 +303,9 @@ QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool s
       || noDisplay.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0
       || hidden.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0)
     return QVariantMap();
-  exec = exec.remove(QRegularExpression(QStringLiteral("%[fFuUdDnNickvm]"))).trimmed();
   return QVariantMap{
     {QStringLiteral("id"), fileName},
     {QStringLiteral("name"), name},
-    {QStringLiteral("exec"), exec},
     {QStringLiteral("icon"), icon}
   };
 }
@@ -286,8 +323,9 @@ bool validArgs(const QString &prog, const QStringList &a, const QStringList &roo
     return a.size() == 3 && a[0] == QStringLiteral("-r")
            && a[1] == QStringLiteral("-n") && a[2].size() <= 512;
   if (prog == QStringLiteral("stat"))
-    return a.size() == 3 && a[0] == QStringLiteral("-c") && a[1] == QStringLiteral("%s")
-           && previewPathOk(a[2], roots);
+    return a.size() == 4 && a[0] == QStringLiteral("-L")
+           && a[1] == QStringLiteral("-c") && a[2] == QStringLiteral("%s")
+           && previewPathOk(a[3], roots);
   if (prog == QStringLiteral("head"))
     return a.size() == 3 && a[0] == QStringLiteral("-c") && number(a[1], 65536)
            && previewPathOk(a[2], roots);
@@ -300,7 +338,7 @@ bool validArgs(const QString &prog, const QStringList &a, const QStringList &roo
   if (prog == QStringLiteral("ffprobe"))
     return a.size() == 9
            && a[0] == QStringLiteral("-v") && a[1] == QStringLiteral("error")
-           && a[2] == QStringLiteral("-protocol_whitelist") && a[3] == QStringLiteral("file")
+           && a[2] == QStringLiteral("-protocol_whitelist") && a[3] == QStringLiteral("pipe")
            && a[4] == QStringLiteral("-show_entries")
            && a[5] == QStringLiteral("stream=width,height:format=duration")
            && a[6] == QStringLiteral("-of")
@@ -545,16 +583,44 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
   if (argv.first().contains(QChar('/')) || !ALLOWED_PROGRAMS.contains(argv.first()))
     return fail(QStringLiteral("programa no permitido"));
   const QString home = env(QStringLiteral("HOME"));
-  if (!checkArgs(argv.first(), argv.mid(1), previewRoots()))
+  const QString prog = argv.first();
+  QStringList args = argv.mid(1);
+  if (!checkArgs(prog, args, previewRoots()))
     return fail(QStringLiteral("argumentos no permitidos"));
   if (timeoutMs < 1 || timeoutMs > 6000) return fail(QStringLiteral("timeout inválido"));
   if (maxBytes < 1 || maxBytes > 65536) return fail(QStringLiteral("tope inválido"));
 
+  int pathIndex = -1;
+  if (prog == QStringLiteral("stat")) pathIndex = 3;
+  else if (prog == QStringLiteral("head")) pathIndex = 2;
+  else if (prog == QStringLiteral("identify")) pathIndex = 3;
+  else if (prog == QStringLiteral("pdfinfo")) pathIndex = 0;
+  else if (prog == QStringLiteral("ffprobe")) pathIndex = 8;
+
+  VerifiedFd verified;
+  if (pathIndex >= 0 && pathIndex < args.size()) {
+    verified.fd = openVerifiedRead(args[pathIndex], previewRoots());
+    if (verified.fd < 0) return fail(QStringLiteral("archivo no permitido"));
+    if (prog == QStringLiteral("stat")) {
+      // `stat` no lee stdin; usa el fd ya verificado sin reabrir por nombre.
+      args[pathIndex] = QStringLiteral("/proc/self/fd/%1").arg(verified.fd);
+    } else {
+      // El resto lee stdin: el fd N conserva CLOEXEC y no pasa a delegados.
+      verified.asStdin = true;
+      if (prog == QStringLiteral("ffprobe")) {
+        args[3] = QStringLiteral("pipe");
+        args[8] = QStringLiteral("pipe:0");
+      } else {
+        args[pathIndex] = QStringLiteral("-");
+      }
+    }
+  }
+
   QProcess proc;
-  proc.setProgram(argv.first());
-  proc.setArguments(argv.mid(1));
-  const bool needsSession = argv.first() == QStringLiteral("xdg-open")
-                            || argv.first() == QStringLiteral("wl-copy");
+  proc.setProgram(prog);
+  proc.setArguments(args);
+  const bool needsSession = prog == QStringLiteral("xdg-open")
+                            || prog == QStringLiteral("wl-copy");
   proc.setProcessEnvironment(cleanEnvironment(home, needsSession));
   proc.setWorkingDirectory(home);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
@@ -563,13 +629,23 @@ QVariantMap HostBridge::run(const QStringList &argv, int timeoutMs, int maxBytes
   return fail(QStringLiteral("Qt sin grupos de procesos"));
 #endif
 #if defined(Q_OS_UNIX)
-  proc.setChildProcessModifier([]() {
-    const rlimit mem{128ULL * 1024 * 1024, 128ULL * 1024 * 1024};
+  const int inherited = verified.fd;
+  const bool asStdin = verified.asStdin;
+  const bool heavy = prog == QStringLiteral("ffprobe");
+  proc.setChildProcessModifier([inherited, asStdin, heavy]() {
+    const quint64 memBytes = (heavy ? 512ULL : 128ULL) * 1024 * 1024;
+    const rlimit mem{memBytes, memBytes};
     const rlimit cpu{6, 7};
     const rlimit fsize{65536, 65536};
     ::setrlimit(RLIMIT_AS, &mem);
     ::setrlimit(RLIMIT_CPU, &cpu);
     ::setrlimit(RLIMIT_FSIZE, &fsize);
+    if (inherited >= 0) {
+      const int target = asStdin ? STDIN_FILENO : inherited;
+      if (target != inherited && ::dup2(inherited, target) < 0) return;
+      const int flags = ::fcntl(target, F_GETFD);
+      if (flags >= 0) ::fcntl(target, F_SETFD, flags & ~FD_CLOEXEC);
+    }
   });
 #endif
   proc.start();
@@ -787,8 +863,8 @@ int HostBridge::selfTest() {
     QFile probe(sample);
     if (probe.open(QIODevice::WriteOnly)) probe.write("hola");
   }
-  const auto statOk = b.run({QStringLiteral("stat"), QStringLiteral("-c"),
-                             QStringLiteral("%s"), sample});
+  const auto statOk = b.run({QStringLiteral("stat"), QStringLiteral("-L"),
+                             QStringLiteral("-c"), QStringLiteral("%s"), sample});
   check("run permite stat en Documents", statOk.value(QStringLiteral("ok")).toBool()
                                          && statOk.value(QStringLiteral("stdout")).toString().trimmed()
                                             == QStringLiteral("4"));
@@ -805,8 +881,9 @@ int HostBridge::selfTest() {
                                              QStringLiteral("70000"), sample})
                                       .value(QStringLiteral("ok")).toBool());
   check("run rechaza stat fuera de roots",
-        !b.run({QStringLiteral("stat"), QStringLiteral("-c"), QStringLiteral("%s"),
-                home + QStringLiteral("/.ssh/id_rsa")}).value(QStringLiteral("ok")).toBool());
+        !b.run({QStringLiteral("stat"), QStringLiteral("-L"), QStringLiteral("-c"),
+                QStringLiteral("%s"), home + QStringLiteral("/.ssh/id_rsa")})
+          .value(QStringLiteral("ok")).toBool());
   const QString sampleLink = docDir + QStringLiteral("/link.txt");
   check("crea symlink de sonda", QFile::link(sample, sampleLink));
   check("run rechaza symlink en sonda",
@@ -879,17 +956,52 @@ int HostBridge::selfTest() {
   curlCrlf.last() += QStringLiteral("%0d%0aA: x");
   check("validArgs rechaza CRLF en curl",
         !HostBridge::checkArgs(QStringLiteral("curl"), curlCrlf.mid(1), b.previewRoots()));
+  const QStringList ffprobeArgs = {
+    QStringLiteral("-v"), QStringLiteral("error"),
+    QStringLiteral("-protocol_whitelist"), QStringLiteral("pipe"),
+    QStringLiteral("-show_entries"), QStringLiteral("stream=width,height:format=duration"),
+    QStringLiteral("-of"), QStringLiteral("default=noprint_wrappers=1"), sample
+  };
   check("validArgs acepta sondas de preview",
         HostBridge::checkArgs(QStringLiteral("identify"),
           {QStringLiteral("-ping"), QStringLiteral("-format"), QStringLiteral("%wx%h"), sample},
           b.previewRoots())
         && HostBridge::checkArgs(QStringLiteral("pdfinfo"), {sample}, b.previewRoots())
-        && HostBridge::checkArgs(QStringLiteral("ffprobe"),
-          {QStringLiteral("-v"), QStringLiteral("error"),
-           QStringLiteral("-protocol_whitelist"), QStringLiteral("file"),
-           QStringLiteral("-show_entries"), QStringLiteral("stream=width,height:format=duration"),
-           QStringLiteral("-of"), QStringLiteral("default=noprint_wrappers=1"), sample},
-          b.previewRoots()));
+        && HostBridge::checkArgs(QStringLiteral("ffprobe"), ffprobeArgs, b.previewRoots()));
+  const int sampleFd = openVerifiedRead(sample, b.previewRoots());
+  if (sampleFd >= 0) ::close(sampleFd);
+  check("openVerifiedRead abre hoja verificada", sampleFd >= 20);
+  check("openVerifiedRead rechaza symlink y fuera de roots",
+        openVerifiedRead(sampleLink, b.previewRoots()) < 0
+        && openVerifiedRead(QStringLiteral("/etc/passwd"), b.previewRoots()) < 0);
+  const QString png = docDir + QStringLiteral("/probe.png");
+  {
+    QFile image(png);
+    if (image.open(QIODevice::WriteOnly)) {
+      image.write(QByteArray::fromHex(
+        "89504e470d0a1a0a0000000d4948445200000002000000030802000000368849d6"
+        "0000000d49444154789c63f8cfc08086003ed405fb913349ec0000000049454e44ae426082"));
+    }
+  }
+  QStringList videoArgs = QStringList{QStringLiteral("ffprobe")} + ffprobeArgs;
+  videoArgs.last() = png;
+  if (!QStandardPaths::findExecutable(QStringLiteral("identify")).isEmpty()) {
+    const auto probeImg = b.run({QStringLiteral("identify"), QStringLiteral("-ping"),
+      QStringLiteral("-format"), QStringLiteral("%wx%h"), png});
+    check("run pasa fd verificado a identify", probeImg.value(QStringLiteral("ok")).toBool()
+                                              && probeImg.value(QStringLiteral("stdout")).toString()
+                                                 == QStringLiteral("2x3"));
+  } else {
+    std::cout << "omitido identify no instalado\n";
+  }
+  if (!QStandardPaths::findExecutable(QStringLiteral("ffprobe")).isEmpty()) {
+    const auto probeVideo = b.run(videoArgs);
+    check("run pasa fd por pipe a ffprobe", probeVideo.value(QStringLiteral("ok")).toBool()
+                                            && probeVideo.value(QStringLiteral("stdout")).toString()
+                                               .contains(QStringLiteral("width=2")));
+  } else {
+    std::cout << "omitido ffprobe no instalado\n";
+  }
   check("validArgs rechaza jq con archivo extra",
         !HostBridge::checkArgs(QStringLiteral("jq"),
           {QStringLiteral("-r"), QStringLiteral("-n"), QStringLiteral("."), sample},
@@ -1032,7 +1144,8 @@ int HostBridge::selfTest() {
     if (id == QStringLiteral("hidden.desktop")) foundHidden = true;
     if (id == QStringLiteral("luma-probe.desktop")) {
       foundProbe = map.value(QStringLiteral("name")).toString() == QStringLiteral("Probe App")
-                   && map.value(QStringLiteral("exec")).toString() == QStringLiteral("probe");
+                   && map.value(QStringLiteral("icon")).toString() == QStringLiteral("probe")
+                   && !map.contains(QStringLiteral("exec"));
     }
   }
   check("desktopApps lee .desktop y omite NoDisplay", foundProbe && !foundHidden);

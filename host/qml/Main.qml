@@ -37,7 +37,7 @@ Window {
       && LumaHost.config().features.web === true
       && settings.setFeature("web", false)
       && LumaHost.config().features.web === false
-    var okApps = DesktopApps.toRows(LumaHost.desktopApps(), "Probe", 5).length === 1
+    var okApps = DesktopApps.toRows(search.apps, "Probe", 5).length === 1
     return okFlow && okSettings && okApps
   }
 

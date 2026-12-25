@@ -5,7 +5,6 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
-#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QQuickWindow>

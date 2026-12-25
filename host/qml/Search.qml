@@ -10,6 +10,8 @@ Item {
   property var rows: []
   property int limit: 40
   property bool searchEnabled: true
+  // Los .desktop se leen una vez al arrancar, no en cada pulsación.
+  property var apps: DesktopApps.toRows(LumaHost.desktopApps(), "", 400)
 
   Timer {
     id: debounce
@@ -44,7 +46,7 @@ Item {
       }
     }
     var ranked = Files.rank(all, text, root.limit)
-    var out = DesktopApps.toRows(LumaHost.desktopApps(), text, Math.min(12, root.limit))
+    var out = DesktopApps.toRows(root.apps, text, Math.min(12, root.limit))
     for (var k = 0; k < ranked.length && out.length < root.limit; k++) {
       out.push({
         kind: "file",
