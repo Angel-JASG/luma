@@ -51,7 +51,7 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
 | Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
 | Anfitrión F1 (QML y entorno Qt) | riesgo | `host/main.cpp:19-45,47-67,85-98` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; limpiar `QT_*`/`QML*` en el wrapper de arranque |
-| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-490,550-660` | argv validado por programa (`xdg-open` en `previewRoots` y extensiones pasivas, `wl-copy --` sin controles), lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema, escritura y `config()` a roots de config, `curl` a dos hosts HTTPS, entorno limpio salvo variables de sesión sólo para `xdg-open`/`wl-copy`, grupo de procesos, `setrlimit` (128 MiB, 6 s, 64 KB), `openat`/`renameat` con `O_NOFOLLOW` en padres y `0700/0600` al crear, `st_uid == getuid()` y `st_nlink == 1` en la hoja leída (uid 0 sólo en directorios fijos del sistema); pendiente pasar fd o `bwrap` a sondas y acciones |
+| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-520,580-690` | argv validado por programa (`xdg-open` en `previewRoots` y extensiones pasivas, `wl-copy --` sin controles), lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema sin `Exec`, escritura y `config()` a roots de config, `curl` a dos hosts HTTPS, entorno limpio salvo variables de sesión sólo para `xdg-open`/`wl-copy`, grupo de procesos, `setrlimit` (128 MiB, 512 MiB para `ffprobe`, 6 s, 64 KB), `openat`/`renameat` con `O_NOFOLLOW` en padres y `0700/0600` al crear, `st_uid == getuid()` y `st_nlink == 1` en la hoja leída (uid 0 sólo en directorios fijos del sistema), fd verificado heredado a las sondas; queda el manejador MIME externo de `xdg-open` |
 
 ## Detalle de los puntos en riesgo
 
@@ -74,20 +74,28 @@ Aplica timeout de 6 s y `maxBuffer` de 1 MiB
 Sin `bwrap`, no se ejecuta ninguna extensión
 (`scripts/extensions-host.js:134`).
 
-Las sondas de `HostBridge.run` validan la ruta antes de lanzar el hijo, que la
-reabre por nombre. Queda una ventana TOCTOU si otro proceso sustituye un
-directorio por un symlink. `ffprobe` usa `-protocol_whitelist file`, así que un
-playlist puede referenciar rutas externas. Hasta conectar la UI, el cierre
-previsto es pasar un fd abierto con `O_NOFOLLOW` o ejecutar las sondas bajo
-`bwrap` con `$HOME` acotado. La misma ventana afecta a `xdg-open`, acotado a
-extensiones pasivas y sin `.desktop`, HTML ni scripts. El manejador MIME del
-sistema sigue siendo externo: una asociación modificada por el usuario en
-`mimeapps.list` puede lanzar un `Exec` propio. Sólo `xdg-open` y
-`wl-copy` reciben `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`,
+Las sondas `stat`, `head`, `identify`, `pdfinfo` y `ffprobe` abren el archivo
+en el padre con `openat(O_DIRECTORY|O_NOFOLLOW)` y validan `uid`, `st_nlink`
+y tipo en el fd abierto. El hijo recibe ese fd por stdin, salvo `stat`, que
+usa `/proc/self/fd/N` con `-L` al no leer stdin. Así no reabre la ruta por
+nombre, el fd N conserva `CLOEXEC` frente a delegados y `ffprobe` usa
+`-protocol_whitelist pipe`, sin que un playlist abra otros archivos. Renuncia
+funcional: al entrar por `pipe:0`, `ffprobe` pierde seekabilidad y puede no
+leer MP4 o MOV con `moov` al final. `ffprobe` necesita 512 MiB de `RLIMIT_AS`
+por sus bibliotecas (menos de 384 MiB falla aquí); el resto mantiene 128 MiB.
+
+Queda una ventana TOCTOU residual en `xdg-open` y `fd`: validan la ruta por
+nombre y luego la reabren. `fd` no sigue directorios symlink por defecto y
+`Search.qml` filtra los resultados al prefijo del root; cada lectura posterior
+pasa por `readText`. `xdg-open` queda acotado a extensiones pasivas y sin
+`.desktop`, HTML ni scripts, pero el manejador MIME del sistema es externo:
+una asociación en `mimeapps.list` puede lanzar un `Exec` propio.
+
+Sólo `xdg-open` y `wl-copy` reciben `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`,
 `DBUS_SESSION_BUS_ADDRESS` y `XDG_CURRENT_DESKTOP`; el resto de programas
 corren con entorno limpio. `readText` y `writeText` ya resuelven padres con
 `openat(O_DIRECTORY|O_NOFOLLOW)`, crean directorios con `mkdirat(0700)` y
 reemplazan con `renameat`, sin seguir symlinks en ningún componente.
 `desktopApps()` lee sólo `$HOME/.local/share/applications`,
 `/usr/local/share/applications` y `/usr/share/applications`, sin seguir
-`XDG_DATA_DIRS` arbitrarias, y no expone `Exec` al modelo QML.
+`XDG_DATA_DIRS` arbitrarias, y no devuelve `Exec` a QML.
