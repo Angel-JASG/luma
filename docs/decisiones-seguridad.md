@@ -46,10 +46,10 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | `commands.jsonc`: argv y preview | ok | `core/Commands.js:4-24,59`, `Luma.qml:1187,1505-1519` | Mantener argv separado; seguir fuera de `bwrap` |
 | Symlinks y rutas | ok | `core/Dmenu.js:80-92`, `bin/luma:409,454,586,628` | Mantener token y hash; fijar `0600` en `done` en F1 |
 | Host de extensiones | ok | `scripts/extensions-host.js:18-19,157,214-215` | Mantener `bwrap`, `--permission`, 6 s y tope de salida |
-| Red de divisas | riesgo | `core/Currency.js:39-50`, `Luma.qml:1890,1904` | Fijar `0700/0600` en caché y revisar hosts al pasar a F1 |
+| Red de divisas | ok | `core/Currency.js:39-50`, `host/HostBridge.cpp:596-620`, `host/qml/Instant.qml` | Sólo dos hosts HTTPS con `curl -q` sin redirecciones, códigos de la lista cerrada, caché `0700/0600` enlazada a la URL y caducidad de 6 h |
 | Preview y escape HTML | ok | `core/Preview.js:7`, `core/Highlight.js:65-70`, `ui/ActionPreview.qml:85,97,115,134` | Mantener 64 KB y `Text.PlainText` |
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
-| Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
+| Permisos de estado y producto | ok | `bin/luma:125,478,516`, `host/HostBridge.cpp:1018-1040` | F1 fija `0700` en padres existentes o creados y `0600` en hojas; 0.1.4 mantiene su umask |
 | Anfitrión F1 (QML y entorno Qt) | ok | `host/main.cpp:25-50,98,130` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; al arrancar borra `QT_*`, `QML*`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `XDG_DATA_DIRS` y `XDG_CONFIG_DIRS`, y fija `wayland` (`offscreen` en `--check-qml`) |
 | Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-780,850-930` | argv validado por programa (`wl-copy --` sin controles; `xdg-open` retirado de `run()`), `openPath()` desacoplado bajo `/usr/bin/bwrap` con `--clearenv`, `--ro-bind-fd`, XDG en tmpfs y sin D-Bus, `launchApp()` con `Exec` tokenizado a argv y programa resuelto sin shell ni intérpretes, lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema sin `Exec`, escritura y `config()` a roots de config, `curl` a dos hosts HTTPS, entorno limpio en `run()` salvo variables de sesión sólo para `wl-copy`; `launchApp()` pasa variables de sesión a las apps GUI, grupo de procesos, `setrlimit` (128 MiB, 512 MiB para `ffprobe`, 6 s, 64 KB), `openat`/`renameat` con `O_NOFOLLOW` en padres y `0700/0600` al crear, `st_uid == getuid()` y `st_nlink == 1` en la hoja leída (uid 0 sólo en directorios fijos del sistema), fd verificado heredado a las sondas; quedan la carrera de `fd`, el visor desacoplado de `openPath()` y las apps lanzadas fuera de `bwrap` |
 
@@ -60,9 +60,12 @@ La consulta de divisas sale a `https://api.frankfurter.dev/v1/latest` o a
 `--max-time 6 --max-filesize 65536`.
 
 Solo viajan la moneda base y los códigos de la canasta (`core/Currency.js:39-50`).
-La respuesta se cachea por hash en `~/.cache/luma/rates-<hash>.json`
-(`Luma.qml:1888-1890`). No se envía la consulta ni lista de archivos.
-El directorio y el archivo de caché usan el umask del sistema.
+En F1 la respuesta se cachea por proveedor y base en
+`~/.cache/luma/rates-<hash>.json` (`host/qml/Instant.qml`), con la URL y
+`savedAt` enlazados a la respuesta y caducidad de 6 h. No se envía la consulta
+ni lista de archivos. `HostBridge.writeText()` fija `0700` en el directorio
+padre, incluso si ya existía, y `0600` en el archivo. 0.1.4 sigue usando el
+umask del sistema.
 
 El host de extensiones lanza `node --permission` dentro de
 `bwrap --unshare-net --unshare-pid --die-with-parent`, sin `--allow-net`.

@@ -16,8 +16,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Estado: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni imports
   de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
   `--self-test` (85 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
-  `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes y
-  aplicaciones.
+  `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes,
+  aplicaciones, calc y divisas en caché.
 
 ## Entorno verificado en esta máquina
 
@@ -59,15 +59,17 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,FilePreview}.qml` cubren
    búsqueda con debounce, preview de tamaño, texto (64 KB), imagen, PDF y
    vídeo/audio (metadatos), `Enter` (`openPath` en tipos pasivos o `launchApp`
-   en apps), `Shift+Enter` (`wl-copy --`) y `host/qml/Settings.qml` con las 15
-   features; al guardar conserva el resto de claves de `config.json`, y
-   `host/DesktopApps.js` lista aplicaciones `.desktop` sin `appLibrary` de
-   Omarchy ni `Exec` en el modelo. Faltan miniaturas de vídeo, calc y divisas.
-   Sin cambiar el comportamiento cubierto por los 136 vectores.
+   en apps), `Shift+Enter` (`wl-copy --`), `host/qml/Instant.qml` con calc y
+   divisas sobre el oráculo puro y caché `0700/0600`, y
+   `host/qml/Settings.qml` con las 15 features; al guardar conserva el resto
+   de claves de `config.json`, y `host/DesktopApps.js` lista aplicaciones
+   `.desktop` sin `appLibrary` de Omarchy ni `Exec` en el modelo. Faltan
+   miniaturas de vídeo. Sin cambiar el comportamiento cubierto por los 136
+   vectores.
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
-   oráculo `core/Config.js`; la UI ya respeta `files` y `previews`, y `calc`
-   aún no tiene consumo en el anfitrión. Quedan cero imports
+   oráculo `core/Config.js`; la UI respeta `files`, `previews` y `calc`, y
+   `currency` se activa por ajustes. Quedan cero imports
    de Omarchy y la retirada de `bash -lc` y del espejo del menú.
 5. **Cierre**: verificación local y versión `0.2.0` al terminar F1.
 
