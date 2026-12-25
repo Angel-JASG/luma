@@ -15,7 +15,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Estado: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni imports
   de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
-  `--self-test` (79 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  `--self-test` (85 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
   `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes y
   aplicaciones.
 
@@ -52,16 +52,17 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    `O_NOFOLLOW`, sin ventana TOCTOU. `host/qml/` ya ejecuta el primer flujo:
    búsqueda `fd` y preview de texto con `core/Files.js` y `core/Preview.js`.
    `openPath()` abre con `openVerifiedRead()` y pasa el fd a `bwrap
-   --ro-bind-fd`, con `xdg-open` desacoplado y XDG aislados. El root de dmenu
-   en `XDG_RUNTIME_DIR` queda fuera hasta validar token y propietario.
+   --ro-bind-fd`, con `xdg-open` desacoplado y XDG aislados. `launchApp()`
+   lanza `.desktop` con `Exec` tokenizado a argv y programa resuelto, sin shell.
+   El root de dmenu en `XDG_RUNTIME_DIR` queda fuera hasta validar token y
+   propietario.
 3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,TextPreview}.qml` cubren
-   búsqueda con debounce, preview de texto, `Enter`/tecla numérica
-   (`xdg-open` en tipos pasivos), `Shift+Enter` (`wl-copy --`) y
+   búsqueda con debounce, preview de texto, `Enter` (`openPath` en tipos
+   pasivos o `launchApp` en apps), `Shift+Enter` (`wl-copy --`) y
    `host/qml/Settings.qml` con las 15 features; al guardar conserva el resto de
    claves de `config.json`, y `host/DesktopApps.js` lista aplicaciones `.desktop`
-   sin `appLibrary` de Omarchy ni `Exec` en el modelo. Falta lanzar aplicaciones
-   y el resto de previews. Sin cambiar el comportamiento cubierto por los 136
-   vectores.
+   sin `appLibrary` de Omarchy ni `Exec` en el modelo. Falta el resto de
+   previews. Sin cambiar el comportamiento cubierto por los 136 vectores.
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
    oráculo `core/Config.js`; la UI ya respeta `files` y `previews`, y `calc`

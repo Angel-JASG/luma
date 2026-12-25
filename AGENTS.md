@@ -45,8 +45,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `CMakeLists.txt`) con LayerShellQt y
   `host/qml/{Main,Search,TextPreview,Settings}.qml`
   sin Quickshell ni imports de Omarchy. `HostBridge` expone entorno, rutas,
-  argv, archivos, `openPath()` bajo `bwrap` y defaults de features acotados a
-  QML; `Search` y `TextPreview` usan `core/Files.js` y `core/Preview.js`;
+  argv, archivos, `openPath()` bajo `bwrap`, `launchApp()` por argv validado y
+  defaults de features acotados a QML; `Search` y `TextPreview` usan
+  `core/Files.js` y `core/Preview.js`;
   `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`.
   0.1.4 sigue en `main`
   hasta 0.2.0; el corte está en

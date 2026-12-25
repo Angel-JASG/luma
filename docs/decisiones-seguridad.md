@@ -51,7 +51,7 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
 | Permisos de estado y producto | riesgo | `bin/luma:125,478,516`, `Luma.qml:1888` | Aplicar `0700`/`0600` explícitos en F1 |
 | Anfitrión F1 (QML y entorno Qt) | ok | `host/main.cpp:25-50,98,130` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; al arrancar borra `QT_*`, `QML*`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `XDG_DATA_DIRS` y `XDG_CONFIG_DIRS`, y fija `wayland` (`offscreen` en `--check-qml`) |
-| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-330,640-720` | argv validado por programa (`wl-copy --` sin controles; `xdg-open` retirado de `run()`), `openPath()` desacoplado bajo `/usr/bin/bwrap` con `--clearenv`, `--ro-bind-fd`, XDG en tmpfs y sin D-Bus, lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema sin `Exec`, escritura y `config()` a roots de config, `curl` a dos hosts HTTPS, entorno limpio salvo variables de sesión sólo para `wl-copy`, grupo de procesos, `setrlimit` (128 MiB, 512 MiB para `ffprobe`, 6 s, 64 KB), `openat`/`renameat` con `O_NOFOLLOW` en padres y `0700/0600` al crear, `st_uid == getuid()` y `st_nlink == 1` en la hoja leída (uid 0 sólo en directorios fijos del sistema), fd verificado heredado a las sondas; quedan la carrera de `fd` y el visor desacoplado de `openPath()` |
+| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-780,850-930` | argv validado por programa (`wl-copy --` sin controles; `xdg-open` retirado de `run()`), `openPath()` desacoplado bajo `/usr/bin/bwrap` con `--clearenv`, `--ro-bind-fd`, XDG en tmpfs y sin D-Bus, `launchApp()` con `Exec` tokenizado a argv y programa resuelto sin shell ni intérpretes, lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema sin `Exec`, escritura y `config()` a roots de config, `curl` a dos hosts HTTPS, entorno limpio en `run()` salvo variables de sesión sólo para `wl-copy`; `launchApp()` pasa variables de sesión a las apps GUI, grupo de procesos, `setrlimit` (128 MiB, 512 MiB para `ffprobe`, 6 s, 64 KB), `openat`/`renameat` con `O_NOFOLLOW` en padres y `0700/0600` al crear, `st_uid == getuid()` y `st_nlink == 1` en la hoja leída (uid 0 sólo en directorios fijos del sistema), fd verificado heredado a las sondas; quedan la carrera de `fd`, el visor desacoplado de `openPath()` y las apps lanzadas fuera de `bwrap` |
 
 ## Detalle de los puntos en riesgo
 
@@ -97,6 +97,20 @@ compositor: `bwrap` aísla archivos y MIME, no el IPC de Wayland.
 `openPath()` queda fuera de los límites de `run()`: un visor EGL necesita más
 de 512 MiB de espacio de direcciones y debe sobrevivir a la salida del
 lanzador, igual que en 0.1.4. Matar a `bwrap` cierra su namespace de PID.
+
+`launchApp()` no pasa `Exec` a QML ni a un shell. `readDesktopEntry()` lee el
+`.desktop` de los tres directorios fijos con `openat(O_NOFOLLOW)` y valida
+`uid`, `st_nlink` y tamaño. `parseExec()` tokeniza comillas, escapes y códigos
+`%`; `resolveProgram()` fija el binario en `/usr/bin`, `/usr/local/bin`,
+`/bin` o `$HOME/.local/bin`, exige `uid` de root o usuario, sin escritura de
+grupo/otros y sin symlinks bajo `$HOME`, y rechaza shells e intérpretes.
+`Terminal=true` se descarta también de la lista. La app corre desacoplada,
+fuera de `bwrap`, con un `procEnv` construido desde cero más
+`WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS` y
+`XDG_CURRENT_DESKTOP`: las GUI las necesitan, pero ese IPC de sesión queda
+abierto al proceso lanzado. Las asociaciones del sistema son de confianza;
+un `.desktop` del usuario puede lanzar cualquier binario permitido con sus
+propios argumentos.
 
 Queda una ventana TOCTOU residual en `fd`: valida la raíz por nombre y luego
 la recorre. No sigue symlinks de directorio por defecto, `Search.qml` filtra
