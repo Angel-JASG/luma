@@ -805,20 +805,37 @@ QVariantMap HostBridge::theme() const {
   }
   if (requested.isEmpty()) requested = QStringLiteral("glass");
 
+  QVariantMap catalog;
   QVariantMap found;
   for (const QJsonValue &item : themes) {
     if (!item.isObject()) continue;
     const QJsonObject entry = item.toObject();
-    if (entry.value(QStringLiteral("id")).toString() == requested) {
-      found = entry.value(QStringLiteral("theme")).toVariant().toMap();
-      break;
-    }
+    const QString id = entry.value(QStringLiteral("id")).toString();
+    const QVariantMap resolved = entry.value(QStringLiteral("theme")).toVariant().toMap();
+    if (!id.isEmpty()) catalog.insert(id, resolved);
+    if (id == requested) found = resolved;
   }
-  if (found.isEmpty() && !themes.isEmpty() && themes.first().isObject()) {
+  if (found.isEmpty() && themes.first().isObject()) {
+    // No suplantar un preset o built-in con el primer tema del catálogo.
     found = themes.first().toObject().value(QStringLiteral("theme")).toVariant().toMap();
-    requested = themes.first().toObject().value(QStringLiteral("id")).toString();
   }
   found.insert(QStringLiteral("id"), requested);
+
+  QVariantMap custom;
+  if (cfgDoc.isObject()) {
+    const QJsonObject presets = cfgDoc.object().value(QStringLiteral("themes")).toObject();
+    for (const QString &key : presets.keys()) {
+      if (validId.match(key).hasMatch() && presets.value(key).isObject())
+        custom.insert(key, presets.value(key).toVariant().toMap());
+    }
+  }
+  const QString userDir = QDir::cleanPath(configDir + QStringLiteral("/themes/") + requested);
+  const QByteArray spec = readBoundedJson(userDir + QStringLiteral("/theme.jsonc"),
+                                          userDir, 65536);
+  found.insert(QStringLiteral("requested"), requested);
+  found.insert(QStringLiteral("catalog"), catalog);
+  found.insert(QStringLiteral("custom"), custom);
+  found.insert(QStringLiteral("spec"), QString::fromUtf8(spec));
   return found;
 }
 
@@ -1566,7 +1583,26 @@ int HostBridge::selfTest() {
           .value(QStringLiteral("ok")).toBool()
         && b.theme().value(QStringLiteral("id")).toString() == QStringLiteral("pixel-art")
         && b.theme().value(QStringLiteral("palette")).toMap()
-          .value(QStringLiteral("accent")).toString() == QStringLiteral("#4de2ff"));
+          .value(QStringLiteral("accent")).toString() == QStringLiteral("#4de2ff")
+        && b.theme().value(QStringLiteral("catalog")).toMap().contains(QStringLiteral("pixel-art"))
+        && b.theme().value(QStringLiteral("requested")).toString() == QStringLiteral("pixel-art"));
+  const QString userThemeDir = dir + QStringLiteral("/themes/mi-tema");
+  check("theme expone JSONC de usuario y presets",
+        b.writeText(userThemeDir + QStringLiteral("/theme.jsonc"),
+          QStringLiteral("{\"apiVersion\":1,\"id\":\"mi-tema\"}"))
+          .value(QStringLiteral("ok")).toBool()
+        && b.writeText(configPath,
+          QStringLiteral("{\"theme\":\"mi-tema\",\"themes\":{\"mi-preset\":{\"base\":\"glass\"}}}"))
+          .value(QStringLiteral("ok")).toBool()
+        && b.theme().value(QStringLiteral("spec")).toString()
+           .contains(QStringLiteral("mi-tema"))
+        && b.theme().value(QStringLiteral("custom")).toMap()
+           .contains(QStringLiteral("mi-preset")));
+  check("theme no suplanta presets ni built-ins en el catalogo",
+        b.writeText(configPath, QStringLiteral("{\"theme\":\"glass\"}"))
+          .value(QStringLiteral("ok")).toBool()
+        && !b.theme().value(QStringLiteral("catalog")).toMap()
+           .contains(QStringLiteral("glass")));
 
   const QString dataHome = isolated.path() + QStringLiteral("/xdgdata");
   const QString appsDir = dataHome + QStringLiteral("/applications");

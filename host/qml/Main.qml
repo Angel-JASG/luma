@@ -1,6 +1,11 @@
 import QtQuick
 import QtQuick.Window
 import "../DesktopApps.js" as DesktopApps
+import "../Theme.js" as Theme
+import "../../core/Color.js" as Color
+import "../../core/Jsonc.js" as Jsonc
+import "../../core/ThemeSpec.js" as ThemeSpec
+import "../../core/Themes.js" as Themes
 
 // Raíz del anfitrión F1: búsqueda y preview con los tokens del tema activo.
 Window {
@@ -14,7 +19,9 @@ Window {
   property string selectedAppId: ""
   property int selectedIndex: 0
   property var hostConfig: LumaHost.config()
-  property var theme: LumaHost.theme()
+  property var theme: Theme.resolve(LumaHost.theme(), {
+    Color: Color, Jsonc: Jsonc, ThemeSpec: ThemeSpec, Themes: Themes
+  })
   property bool filesEnabled: Boolean(hostConfig.features && hostConfig.features.files)
   property bool previewsEnabled: Boolean(hostConfig.features && hostConfig.features.previews)
   property bool settingsOpen: false
@@ -112,7 +119,7 @@ Window {
     instant.query = "100 USD a MXN"
     instant.refresh()
     var okCurrency = cacheOk && instant.text === "2000 MXN"
-    var okTheme = Boolean(root.theme && root.theme.id
+    var okTheme = Boolean(root.theme && root.theme.id === "glass"
       && root.theme.palette && root.theme.parts)
     instant.calcEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.calc)
     instant.currencyEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.currency)
