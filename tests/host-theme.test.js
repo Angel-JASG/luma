@@ -71,6 +71,22 @@ test("un alpha invalido no rompe los colores", () => {
   assert.ok(/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(t.parts.panel.background))
 })
 
+test("acota rangos y descarta enums invalidos del catalogo", () => {
+  const bad = Object.assign({}, catalog["pixel-art"], { inset: 2000000000, spacing: 1000000000 })
+  bad.parts = Object.assign({}, bad.parts, {
+    panel: Object.assign({}, bad.parts.panel, {
+      border: { color: "#4de2ff", width: 999, style: "invalido" }
+    })
+  })
+  const t = Theme.resolve(data({
+    catalog: Object.assign({}, catalog, { "pixel-art": bad })
+  }), mods)
+  eq(t.inset, 40)
+  eq(t.spacing, 40)
+  eq(t.parts.panel.border.width, 8)
+  eq(t.parts.panel.border.style, undefined)
+})
+
 test("sin modulo devuelve vacio", () => {
   eq(Theme.resolve(data()), {})
 })

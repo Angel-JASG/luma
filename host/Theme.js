@@ -16,49 +16,77 @@ function safeColor(Color, value, fallback) {
   return parsed ? Color.format(parsed) : fallback
 }
 
-// Copia sólo los tokens que consume la UI, con colores y números normalizados.
-function cleanCatalog(Color, theme) {
-  if (!theme || typeof theme !== "object") return {}
-  var palette = theme.palette || {}
-  var parts = theme.parts || {}
-  var out = {
-    id: String(theme.id || ""),
-    palette: {
-      canvas: safeColor(Color, palette.canvas, "#111118"),
-      ink: safeColor(Color, palette.ink, "#edf5f0"),
-      accent: safeColor(Color, palette.accent, "#8fe6c6"),
-      muted: safeColor(Color, palette.muted, "#8e9490"),
-      selection: safeColor(Color, palette.selection, "#298fe6c6"),
-      danger: safeColor(Color, palette.danger, "#ef7b8c")
-    },
-    typography: {
-      family: theme.typography && String(theme.typography.family) === "pixel" ? "pixel" : "sans",
-      size: Number(theme.typography && theme.typography.size) || 15,
-      rowSize: Number(theme.typography && theme.typography.rowSize) || 14
-    },
-    radius: Number(theme.radius) || 0,
-    rowRadius: Number(theme.rowRadius) || 0,
-    spacing: Number(theme.spacing) || 9,
-    fieldHeight: Number(theme.fieldHeight) || 50,
-    fieldRadius: Number(theme.fieldRadius) || 0,
-    parts: {}
+var BLOCKED_KEYS = {
+  "__proto__": true, "constructor": true, "prototype": true,
+  "toString": true, "valueOf": true, "hasOwnProperty": true,
+  "isPrototypeOf": true, "propertyIsEnumerable": true, "toLocaleString": true
+}
+
+var LIMITS = {
+  radius: [0, 64], rowRadius: [0, 32], borderWidth: [0, 8], inset: [0, 40],
+  spacing: [0, 40], fieldHeight: [24, 120], fieldRadius: [0, 64],
+  listRadius: [0, 32], listPadding: [0, 32], previewPadding: [0, 32],
+  rowGap: [0, 24], width: [0, 8], glowMs: [0, 20000],
+  borderGradientSpeed: [0, 60000], borderGradientGlow: [0, 1],
+  specularAlpha: [0, 1], innerBevelAlpha: [0, 1], volumeAlpha: [0, 1],
+  rimAlpha: [0, 1], sweepGain: [0, 1], duration: [0, 20000],
+  selectionMs: [0, 2000], rowStaggerMs: [0, 200], opacity: [0, 1],
+  size: [8, 48], rowSize: [8, 36], lineHeight: [0.8, 3]
+}
+
+var ENUMS = {
+  style: ["hairline", "soft", "double", "dashed", "dotted", "none"],
+  borderStyle: ["hairline", "soft", "double", "dashed", "dotted", "none"],
+  rowJoin: ["separate", "joined"],
+  family: ["sans", "pixel"],
+  entrance: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],
+  exit: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"]
+}
+
+// Copia recursiva y acotada: normaliza colores, acota rangos numéricos, valida
+// enums, conserva objetos anidados y descarta claves reservadas antes de QML.
+function cleanValue(Color, value, depth, keyName) {
+  if (depth > 6) return undefined
+  if (value === null || value === undefined) return value
+  var kind = typeof value
+  if (kind === "boolean") return value
+  if (kind === "number") {
+    if (!isFinite(value)) return undefined
+    var range = LIMITS[keyName]
+    return range ? Math.max(range[0], Math.min(range[1], value)) : value
   }
-  var names = ["panel", "field", "list", "preview", "row", "row.selected", "settings"]
-  for (var i = 0; i < names.length; i++) {
-    var name = names[i]
-    var src = parts[name] || {}
-    var border = src.border || {}
-    out.parts[name] = {
-      background: safeColor(Color, src.background, "#00000000"),
-      text: safeColor(Color, src.text, out.palette.ink),
-      muted: safeColor(Color, src.muted, out.palette.muted),
-      border: {
-        color: safeColor(Color, border.color, "#00000000"),
-        width: Number(border.width) || 0
-      }
+  if (kind === "string") {
+    var text = String(value)
+    if (text.length > 512) return undefined
+    if (text.charAt(0) === "#" || /^rgba?\(/i.test(text)) {
+      var parsed = Color.parse(text)
+      return parsed ? Color.format(parsed) : undefined
     }
+    var allowed = ENUMS[keyName]
+    if (allowed && allowed.indexOf(text) === -1) return undefined
+    return !/[<>{};`$\\\x00-\x1f\x7f]/.test(text) ? text : undefined
   }
-  return out
+  if (kind === "object") {
+    var out = Array.isArray(value) ? [] : {}
+    if (Array.isArray(value)) {
+      if (value.length > 64) return undefined
+      for (var i = 0; i < value.length; i++) {
+        var elem = cleanValue(Color, value[i], depth + 1, undefined)
+        if (elem !== undefined) out.push(elem)
+      }
+      return out
+    }
+    var keys = Object.keys(value)
+    if (keys.length > 160) return undefined
+    for (var k = 0; k < keys.length; k++) {
+      var key = keys[k]
+      if (BLOCKED_KEYS[key]) continue
+      var clean = cleanValue(Color, value[key], depth + 1, key)
+      if (clean !== undefined) out[key] = clean
+    }
+    return out
+  }
+  return undefined
 }
 
 // Un preset o built-in trae tokens materiales, no parts/palette. Se sintetiza
@@ -79,16 +107,36 @@ function synthesize(Color, tokens) {
     radius: radius,
     rowRadius: Number(tokens.rowRadius) || 8,
     spacing: Number(tokens.spacing) || 9,
+    inset: Number(tokens.inset) || 3,
     fieldHeight: Number(tokens.fieldHeight) || 50,
-    fieldRadius: Math.max(0, radius - 4),
+    fieldRadius: Math.max(0, radius - 8),
+    listRadius: Number(tokens.rowRadius) || 8,
+    listPadding: 0,
+    previewPadding: 12,
+    rowJoin: "separate",
+    rowGap: 2,
+    borderStyle: "hairline",
+    borderWidth: Number(tokens.borderWidth) || 1,
+    specularAlpha: Number(tokens.specularAlpha) || 0,
+    innerBevelAlpha: Number(tokens.innerBevelAlpha) || 0,
+    volumeAlpha: Number(tokens.volumeAlpha) || 0,
+    sheen: false,
+    sweepGain: 0,
+    stripeTint: "",
+    borderGradientColors: [],
+    animations: {
+      entrance: tokens.entranceStyle || "fade",
+      exit: tokens.exitStyle || "fade",
+      duration: Number(tokens.entranceMs) || 120
+    },
     parts: {
       panel: {
         background: rgba(Color, canvas, tokens.opaqueAlpha),
-        border: { color: rgba(Color, accent, tokens.borderAlpha), width: tokens.borderWidth }
+        border: { color: rgba(Color, accent, tokens.borderAlpha), width: Number(tokens.borderWidth) || 1 }
       },
       field: {
         background: rgba(Color, accent, tokens.fieldAlpha),
-        border: { color: rgba(Color, accent, tokens.fieldBorderAlpha), width: 1 }
+        border: { color: rgba(Color, accent, tokens.fieldBorderAlpha), width: Number(tokens.fieldBorderWidth) || 1 }
       },
       list: {
         background: rgba(Color, canvas, 0.75),
@@ -100,10 +148,11 @@ function synthesize(Color, tokens) {
       },
       row: {
         background: rgba(Color, ink, tokens.rowAlpha),
-        text: ink, muted: muted
+        border: { color: rgba(Color, accent, Number(tokens.rowBorderAlpha) || 0.1), width: 1 }
       },
       "row.selected": {
-        background: selected, text: ink, muted: muted
+        background: selected,
+        border: { color: rgba(Color, accent, 0.6), width: 1 }
       },
       settings: {
         background: rgba(Color, canvas, tokens.opaqueAlpha),
@@ -125,22 +174,22 @@ function resolve(data, mods) {
     var parsed = Jsonc.parse(specText)
     if (parsed.ok && String(parsed.value.id) === id) {
       var resolved = ThemeSpec.resolve(parsed.value, Themes.THEMES, Color)
-      if (resolved.ok) return resolved.theme
+      if (resolved.ok) return cleanValue(Color, resolved.theme, 0)
     }
   }
   var catalog = data.catalog || {}
-  if (own(catalog, id)) return cleanCatalog(Color, catalog[id])
+  if (own(catalog, id)) return cleanValue(Color, catalog[id], 0)
   var custom = data.custom || {}
   if (own(custom, id) || own(Themes.THEMES, id)) {
     var merged = Themes.resolve(id, custom, null)
     var built = synthesize(Color, merged)
     built.id = id
     built.name = merged.name || id
-    return built
+    return cleanValue(Color, built, 0)
   }
   return {}
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { resolve: resolve, synthesize: synthesize, cleanCatalog: cleanCatalog }
+  module.exports = { resolve: resolve, synthesize: synthesize, cleanValue: cleanValue }
 }

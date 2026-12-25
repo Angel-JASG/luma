@@ -78,7 +78,7 @@ QString qmlMainPath() {
   return QString();
 }
 
-bool configureLayerShell(QQuickWindow *window) {
+bool configureLayerShell(QQuickWindow *window, const QVariantMap &theme) {
   LayerShellQt::Window *shell = LayerShellQt::Window::get(window);
   if (!shell) {
     qCritical() << "LayerShellQt no disponible: se aborta en vez de abrir una"
@@ -88,21 +88,31 @@ bool configureLayerShell(QQuickWindow *window) {
   const QScreen *screen = window->screen()
     ? window->screen() : QGuiApplication::primaryScreen();
   const QRect area = screen ? screen->geometry() : QRect(0, 0, 1920, 1080);
-  const int width = qMax(240, qMin(window->width(), area.width() - 40));
-  const int height = qMax(200, qMin(window->height(), area.height() - 80));
-  const int left = qMax(0, (area.width() - width) / 2);
-  const int top = qMax(0, area.height() / 10);
+  const int windowPad = qMax(0, theme.value(QStringLiteral("inset")).toInt());
+  const int glowPad = theme.value(QStringLiteral("borderGradientColors")).toList().size() >= 2
+    ? 40 : 0;
+  const int top = qMax(0, qMin(qRound(area.height() * 0.22) - windowPad - glowPad,
+                               area.height() - window->height() - 20));
 
-  // Sólo ancla arriba: anclar las cuatro esquinas estira la superficie a todo
-  // el monitor. El margen izquierdo centra el panel de 900x420 en Wayland.
+  // Igual que 0.1.4: ancla arriba, centra con margen izquierdo y cuelga la
+  // tarjeta del 22% de la altura. Anclar las cuatro esquinas la estiraría.
   shell->setAnchors(LayerShellQt::Window::AnchorTop);
-  shell->setMargins(QMargins(left, top, 0, 0));
   shell->setLayer(LayerShellQt::Window::LayerTop);
   shell->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
   shell->setActivateOnShow(false);
   shell->setScope(QStringLiteral("luma"));
   shell->setExclusiveZone(0);
-  shell->setDesiredSize(QSize(width, height));
+
+  const auto updateGeometry = [window, shell, area, top]() {
+    const int width = window->width();
+    const int height = window->height();
+    const int left = qMax(0, (area.width() - width) / 2);
+    shell->setMargins(QMargins(left, top, 0, 0));
+    shell->setDesiredSize(QSize(width, height));
+  };
+  updateGeometry();
+  QObject::connect(window, &QQuickWindow::widthChanged, updateGeometry);
+  QObject::connect(window, &QQuickWindow::heightChanged, updateGeometry);
   return true;
 }
 
@@ -186,7 +196,8 @@ int main(int argc, char *argv[]) {
     std::cout << "luma-host: QML ok (búsqueda, preview, ajustes, apps, calc y divisas)\n";
     return 0;
   }
-  if (!configureLayerShell(window)) return 1;
+  // Usar el tema ya resuelto por Main.qml, no el mapa crudo del bridge.
+  if (!configureLayerShell(window, window->property("theme").toMap())) return 1;
   window->show();
   return app.exec();
 }

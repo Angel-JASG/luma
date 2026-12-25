@@ -1,11 +1,14 @@
 import QtQuick
 
-// Ajustes del anfitrión F1. Conserva el resto de claves de config.json.
+// Ajustes del anfitrión F1 sobre los tokens del tema. Conserva el resto de
+// claves de config.json.
 Item {
   id: root
   property var features: ({})
   property var theme: ({})
   property string fontFamily: ""
+  property int textEffect: Text.Normal
+  property color effectColor: "transparent"
   property string error: ""
   signal close()
   signal saved()
@@ -14,6 +17,20 @@ Item {
     "files", "previews", "calc", "currency", "units", "time", "quicklinks",
     "shell", "qr", "color", "web", "agents", "system", "extensions", "commands"
   ]
+
+  function part(name, key, fallback) {
+    var group = theme && theme.parts ? theme.parts[name] : null
+    if (!group || group[key] === undefined || group[key] === null) return fallback
+    return group[key]
+  }
+
+  readonly property color ink: theme && theme.palette ? theme.palette.ink : "#edf5f0"
+  readonly property color muted: theme && theme.palette ? theme.palette.muted : "#8e9490"
+  readonly property color accent: theme && theme.palette ? theme.palette.accent : "#8fe6c6"
+  readonly property color danger: theme && theme.palette && theme.palette.danger
+    ? theme.palette.danger : "#ef7b8c"
+  readonly property int radius: theme && theme.radius !== undefined ? theme.radius : 12
+  readonly property int rowRadius: theme && theme.rowRadius !== undefined ? theme.rowRadius : 6
 
   onVisibleChanged: if (visible) forceActiveFocus()
   Keys.onEscapePressed: root.close()
@@ -44,102 +61,100 @@ Item {
     return setFeature(key, !(root.features && root.features[key]))
   }
 
-  readonly property color ink: theme && theme.palette ? theme.palette.ink : "#edf5f0"
-  readonly property color muted: theme && theme.palette ? theme.palette.muted : "#8e9490"
-  readonly property color accent: theme && theme.palette ? theme.palette.accent : "#8fe6c6"
-  readonly property color danger: theme && theme.palette && theme.palette.danger
-    ? theme.palette.danger : "#ef7b8c"
-  readonly property int radius: theme && theme.radius !== undefined ? theme.radius : 12
-
-  Rectangle {
+  GlassSurface {
     anchors.fill: parent
+    theme: root.theme
+    part: "settings"
     radius: root.radius
-    color: theme && theme.parts && theme.parts.settings
-      ? theme.parts.settings.background : "#f016181c"
-    border.color: theme && theme.parts && theme.parts.settings
-      && theme.parts.settings.border ? theme.parts.settings.border.color : "#42a79af5"
-    border.width: 1
+  }
 
-    Column {
-      anchors.fill: parent
-      anchors.margins: 12
-      spacing: 6
+  Column {
+    anchors.fill: parent
+    anchors.margins: 14
+    spacing: 6
 
-      Text {
-        width: parent.width
-        text: "Ajustes · funciones"
-        color: root.accent
-        font.family: root.fontFamily
-        font.pixelSize: 16
-        textFormat: Text.PlainText
-      }
+    Text {
+      width: parent.width
+      text: "Ajustes · funciones"
+      color: root.accent
+      font.family: root.fontFamily
+      font.pixelSize: 16
+      style: root.textEffect
+      styleColor: root.effectColor
+      textFormat: Text.PlainText
+    }
 
-      Text {
-        width: parent.width
-        text: root.error
-        color: root.danger
-        font.family: root.fontFamily
-        font.pixelSize: 12
-        textFormat: Text.PlainText
-      }
+    Text {
+      width: parent.width
+      text: root.error
+      color: root.danger
+      font.family: root.fontFamily
+      font.pixelSize: 12
+      style: root.textEffect
+      styleColor: root.effectColor
+      textFormat: Text.PlainText
+    }
 
-      ListView {
-        id: list
-        width: parent.width
-        height: parent.height - 90
-        model: root.keys
-        clip: true
+    ListView {
+      id: list
+      width: parent.width
+      height: Math.max(60, parent.height - 90)
+      model: root.keys
+      clip: true
 
-        delegate: Rectangle {
-          width: list.width
-          height: 30
-          radius: theme && theme.rowRadius !== undefined ? theme.rowRadius : 5
-          color: root.features && root.features[modelData]
-            ? (theme && theme.parts && theme.parts["row.selected"]
-               ? theme.parts["row.selected"].background : "#298fe6c6")
-            : (theme && theme.parts && theme.parts.row
-               ? theme.parts.row.background : "#08121616")
+      delegate: Rectangle {
+        width: list.width
+        height: 30
+        radius: root.rowRadius
+        color: root.features && root.features[modelData]
+          ? part("row.selected", "background", "transparent")
+          : part("row", "background", "transparent")
 
-          Row {
-            anchors.fill: parent
-            anchors.leftMargin: 8
-            spacing: 12
+        Row {
+          anchors.fill: parent
+          anchors.leftMargin: 8
+          spacing: 12
 
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              width: 150
-              text: modelData
-              color: root.ink
-              font.family: root.fontFamily
-              font.pixelSize: 13
-              textFormat: Text.PlainText
-            }
-
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              text: root.features && root.features[modelData] ? "on" : "off"
-              color: root.features && root.features[modelData] ? root.accent : root.muted
-              font.family: root.fontFamily
-              font.pixelSize: 13
-              textFormat: Text.PlainText
-            }
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 150
+            text: modelData
+            color: root.ink
+            font.family: root.fontFamily
+            font.pixelSize: 13
+            style: root.textEffect
+            styleColor: root.effectColor
+            textFormat: Text.PlainText
           }
 
-          MouseArea {
-            anchors.fill: parent
-            onClicked: root.toggle(modelData)
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.features && root.features[modelData] ? "on" : "off"
+            color: root.features && root.features[modelData] ? root.accent : root.muted
+            font.family: root.fontFamily
+            font.pixelSize: 13
+            style: root.textEffect
+            styleColor: root.effectColor
+            textFormat: Text.PlainText
           }
         }
-      }
 
-      Text {
-        width: parent.width
-        text: "Esc para volver"
-        color: root.muted
-        font.family: root.fontFamily
-        font.pixelSize: 12
-        textFormat: Text.PlainText
+        MouseArea {
+          anchors.fill: parent
+          onClicked: root.toggle(modelData)
+        }
       }
+    }
+
+    Text {
+      width: parent.width
+      text: "Esc para volver"
+      color: root.muted
+      font.family: root.fontFamily
+      font.pixelSize: 12
+      style: root.textEffect
+      styleColor: root.effectColor
+      textFormat: Text.PlainText
     }
   }
 }
