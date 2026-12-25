@@ -247,6 +247,50 @@ int openVerifiedRead(const QString &path, const QStringList &roots) {
   return fd;
 }
 
+// Abre un recurso de imagen o icono bajo roots fijos, sin symlinks y con
+// uid/nlink/tope verificados en el fd abierto. Root del sistema permite uid 0.
+int openVerifiedAsset(const QString &path, const QStringList &roots) {
+  if (path.isEmpty() || !path.startsWith(QChar('/'))) return -1;
+  if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
+    return -1;
+  const QString clean = QDir::cleanPath(path);
+  QString root;
+  for (const QString &candidate : roots) {
+    const QString cr = QDir::cleanPath(candidate);
+    if (clean == cr || clean.startsWith(cr + QChar('/'))) { root = cr; break; }
+  }
+  if (root.isEmpty()) return -1;
+  // uid 0 sólo en los cuatro directorios fijos de iconos del sistema.
+  const bool systemRoot = root == QStringLiteral("/usr/local/share/icons")
+                          || root == QStringLiteral("/usr/share/icons")
+                          || root == QStringLiteral("/usr/share/pixmaps")
+                          || root == QStringLiteral("/usr/local/share/pixmaps");
+  QString leaf;
+  const int parent = openVerifiedParent(path, &leaf, false, root, root,
+                                        QString(), systemRoot);
+  if (parent < 0) return -1;
+  const int fd = ::openat(parent, leaf.toUtf8().constData(),
+                          O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  ::close(parent);
+  if (fd < 0) return -1;
+  struct stat st;
+  const uid_t uid = static_cast<uid_t>(::getuid());
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink > 1
+      || st.st_size > 8 * 1024 * 1024
+      || (st.st_uid != uid && !(systemRoot && st.st_uid == 0))) {
+    ::close(fd);
+    return -1;
+  }
+  return fd;
+}
+
+bool assetExists(const QString &path, const QStringList &roots) {
+  const int fd = openVerifiedAsset(path, roots);
+  if (fd < 0) return false;
+  ::close(fd);
+  return true;
+}
+
 struct VerifiedFd {
   int fd = -1;
   bool asStdin = false;
@@ -667,7 +711,10 @@ bool validArgs(const QString &prog, const QStringList &a, const QStringList &roo
 
 }  // namespace
 
-HostBridge::HostBridge(QObject *parent) : QObject(parent) {}
+HostBridge::HostBridge(QObject *parent) : QObject(parent) {
+  // Tope global de memoria de decodificación en el proceso anfitrión.
+  QImageReader::setAllocationLimit(32);
+}
 
 bool HostBridge::checkArgs(const QString &prog, const QStringList &args,
                            const QStringList &roots) {
@@ -866,6 +913,109 @@ QVariantList HostBridge::desktopApps() const {
     }
   }
   return out;
+}
+
+QStringList HostBridge::assetRoots() const {
+  const QString home = env(QStringLiteral("HOME"));
+  return previewRoots() << home + QStringLiteral("/.local/share/icons")
+                        << QStringLiteral("/usr/local/share/icons")
+                        << QStringLiteral("/usr/share/icons")
+                        << QStringLiteral("/usr/share/pixmaps");
+}
+
+QImage HostBridge::loadImage(const QString &path, int maxDim) const {
+  const int fd = openVerifiedAsset(path, assetRoots());
+  if (fd < 0) return QImage();
+  QFile file;
+  if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+    ::close(fd);
+    return QImage();
+  }
+  QImageReader reader(&file);
+  const QByteArray format = reader.format().toUpper();
+  const bool systemIcon = path.startsWith(QStringLiteral("/usr/share/icons/"))
+                          || path.startsWith(QStringLiteral("/usr/local/share/icons/"));
+  const bool allowed = format == "PNG" || format == "JPEG" || format == "GIF"
+                       || format == "WEBP" || (systemIcon && format == "SVG");
+  if (!allowed) return QImage();
+  reader.setFormat(format);
+  const QSize hint = reader.size();
+  if (!hint.isValid() || hint.width() <= 0 || hint.height() <= 0
+      || hint.width() > 8192 || hint.height() > 8192) return QImage();
+  const int limit = qMax(16, qMin(1024, maxDim));
+  const double scale = qMin(1.0, double(limit) / qMax(hint.width(), hint.height()));
+  const QSize target(qMax(1, qRound(hint.width() * scale)),
+                     qMax(1, qRound(hint.height() * scale)));
+  reader.setScaledSize(target);
+  return reader.read();
+}
+
+QString HostBridge::appIconPath(const QString &id) const {
+  if (id.isEmpty() || id.size() > 256
+      || !QRegularExpression(QStringLiteral("^[A-Za-z0-9._+-]+\\.desktop$"))
+           .match(id).hasMatch()) return QString();
+  const QString home = env(QStringLiteral("HOME"));
+  const QStringList dirs = appDirs(home, env(QStringLiteral("XDG_DATA_HOME")));
+  const QString userDir = dirs.first();
+  QString icon;
+  for (const QString &dir : dirs) {
+    const bool systemDir = dir != userDir;
+    const QFileInfo info(dir);
+    if (!info.isDir() || hasSymLink(dir)) continue;
+    if (systemDir && info.ownerId() != 0) continue;
+    const DesktopEntry entry = readDesktopEntry(dir, id, systemDir);
+    if (entry.id.isEmpty()) continue;
+    icon = entry.icon;
+    break;
+  }
+  if (icon.isEmpty() || icon.size() > 256 || icon.contains(QChar('\0'))
+      || icon.contains(QChar('\n')) || icon.contains(QChar('\r'))) return QString();
+  if (m_iconCache.contains(icon)) return m_iconCache.value(icon);
+  const QStringList roots = assetRoots();
+  if (icon.startsWith(QChar('/'))) {
+    return assetExists(icon, roots) ? icon : QString();
+  }
+
+  QStringList themes = {QStringLiteral("hicolor"), QStringLiteral("Adwaita"),
+                        QStringLiteral("breeze")};
+  const QByteArray desktop = qgetenv("XDG_CURRENT_DESKTOP");
+  const QString current = QString::fromLocal8Bit(desktop).split(QChar(':')).first().trimmed().toLower();
+  if (QRegularExpression(QStringLiteral("^[a-z0-9_-]+$")).match(current).hasMatch()
+      && !themes.contains(current)) themes.prepend(current);
+
+  const QStringList iconDirs = {
+    home + QStringLiteral("/.local/share/icons"),
+    QStringLiteral("/usr/local/share/icons"),
+    QStringLiteral("/usr/share/icons"),
+    QStringLiteral("/usr/share/pixmaps")
+  };
+  const QStringList sizes = {QStringLiteral("48x48"), QStringLiteral("64x64"),
+                             QStringLiteral("scalable")};
+  const QStringList exts = {QStringLiteral(".svg"), QStringLiteral(".png")};
+  QString found;
+  for (const QString &base : iconDirs) {
+    if (base.endsWith(QStringLiteral("/pixmaps"))) {
+      for (const QString &ext : exts) {
+        const QString candidate = base + QChar('/') + icon + ext;
+        if (assetExists(candidate, roots)) { found = candidate; break; }
+      }
+    } else {
+      for (const QString &theme : themes) {
+        for (const QString &size : sizes) {
+          for (const QString &ext : exts) {
+            const QString candidate = base + QChar('/') + theme + QChar('/')
+              + size + QChar('/') + QStringLiteral("apps") + QChar('/') + icon + ext;
+            if (assetExists(candidate, roots)) { found = candidate; break; }
+          }
+          if (!found.isEmpty()) break;
+        }
+        if (!found.isEmpty()) break;
+      }
+    }
+    if (!found.isEmpty()) break;
+  }
+  if (m_iconCache.size() < 512) m_iconCache.insert(icon, found);
+  return found;
 }
 
 bool HostBridge::launchApp(const QString &id) const {
@@ -1640,7 +1790,16 @@ int HostBridge::selfTest() {
     qunsetenv("XDG_DATA_HOME");
     check("desktopApps lee directorio del sistema", b.desktopApps().size() > 0);
     qputenv("XDG_DATA_HOME", dataHome.toUtf8());
+    if (QFileInfo::exists(QStringLiteral("/usr/share/applications/org.gnome.Evince.desktop"))) {
+      const QString icon = b.appIconPath(QStringLiteral("org.gnome.Evince.desktop"));
+      check("appIconPath resuelve y carga un icono del sistema",
+            !icon.isEmpty() && !b.loadImage(icon).isNull());
+    }
   }
+  check("loadImage rechaza rutas fuera de roots y appIconPath rechaza traversal",
+        b.loadImage(QStringLiteral("/etc/passwd")).isNull()
+        && b.loadImage(sample).isNull()
+        && b.appIconPath(QStringLiteral("../x.desktop")).isEmpty());
   check("parseExec desescapa comillas y códigos de campo",
         parseExec(QStringLiteral("echo \"hola mundo\" %%f %u"))
           == QStringList{QStringLiteral("echo"), QStringLiteral("hola mundo"),

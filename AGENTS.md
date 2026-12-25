@@ -51,8 +51,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`,
   y `HostBridge.theme()` entrega el catálogo, preset y JSONC del tema activo;
   `Main.qml` los resuelve con `host/Theme.js` y `core/ThemeSpec.js`, y
-  `GlassSurface.qml` pinta los tokens del tema activo y `Icons.js` genera
-  SVG teñidos para filas y previews.
+  `GlassSurface.qml` pinta los tokens del tema activo, `Icons.js` genera SVG
+  teñidos, `appIconPath()` resuelve iconos XDG y `LumaImageProvider` sirve
+  iconos y previews de imagen por fd verificado.
   0.1.4 sigue en `main` hasta 0.2.0; el corte está en
   [`docs/f1-plan.md`](docs/f1-plan.md).
 - `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.

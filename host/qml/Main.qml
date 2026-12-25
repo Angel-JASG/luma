@@ -466,6 +466,20 @@ Window {
               ? root.selectedBorderWidth : partBorder("row", "width", 0)
 
             Image {
+              id: rowAppIcon
+              x: 10
+              anchors.verticalCenter: parent.verticalCenter
+              width: 16
+              height: 16
+              source: modelData.kind === "app"
+                ? "image://luma/app/" + modelData.id : ""
+              sourceSize.width: 32
+              sourceSize.height: 32
+              visible: modelData.kind === "app" && status === Image.Ready
+              asynchronous: true
+            }
+
+            Image {
               x: 10
               anchors.verticalCenter: parent.verticalCenter
               width: 16
@@ -473,6 +487,7 @@ Window {
               source: Icons.uri(Icons.forRow(modelData),
                 index === root.selectedIndex ? root.selectedInk : root.accent)
               visible: status === Image.Ready
+                && (modelData.kind !== "app" || rowAppIcon.status !== Image.Ready)
               asynchronous: true
             }
 
@@ -564,6 +579,19 @@ Window {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
               }
+            }
+
+            Image {
+              visible: Preview.kindFor(root.selectedPath) === "image"
+                && status === Image.Ready
+              width: parent.width
+              height: 150
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              sourceSize.width: Math.round(parent.width * 2)
+              sourceSize.height: 300
+              source: Preview.kindFor(root.selectedPath) === "image"
+                ? "image://luma/file/" + encodeURIComponent(root.selectedPath) : ""
             }
 
             Text {

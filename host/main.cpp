@@ -7,8 +7,10 @@
 #include <QFileInfo>
 #include <QFile>
 #include <QGuiApplication>
+#include <QQuickImageProvider>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QUrl>
 #include <QTemporaryDir>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -116,6 +118,36 @@ bool configureLayerShell(QQuickWindow *window, const QVariantMap &theme) {
   return true;
 }
 
+// Proveedor local de imágenes: resuelve el recurso bajo roots fijos y abre
+// el fd con O_NOFOLLOW en cada petición; QML nunca ve una ruta del sistema.
+class LumaImageProvider : public QQuickImageProvider {
+ public:
+  explicit LumaImageProvider(const HostBridge *bridge)
+    : QQuickImageProvider(QQuickImageProvider::Image), m_bridge(bridge) {}
+
+  QImage requestImage(const QString &id, QSize *size, const QSize &) override {
+    QImage image;
+    if (id.size() > 2048) {
+      if (size) *size = QSize();
+      return image;
+    }
+    if (id.startsWith(QStringLiteral("app/"))) {
+      const QString path = m_bridge->appIconPath(id.mid(4));
+      if (!path.isEmpty()) image = m_bridge->loadImage(path, 48);
+    } else if (id.startsWith(QStringLiteral("file/"))) {
+      QString encoded = id.mid(5);
+      QString path = QUrl::fromPercentEncoding(encoded.toUtf8());
+      if (!path.startsWith(QChar('/'))) path = encoded;
+      image = m_bridge->loadImage(path, 640);
+    }
+    if (size) *size = image.size();
+    return image;
+  }
+
+ private:
+  const HostBridge *m_bridge;
+};
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
@@ -175,6 +207,7 @@ int main(int argc, char *argv[]) {
   HostBridge bridge;
   QQmlApplicationEngine engine;
   engine.rootContext()->setContextProperty(QStringLiteral("LumaHost"), &bridge);
+  engine.addImageProvider(QStringLiteral("luma"), new LumaImageProvider(&bridge));
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                    []() { QCoreApplication::exit(1); }, Qt::QueuedConnection);
   engine.load(QUrl::fromLocalFile(path));

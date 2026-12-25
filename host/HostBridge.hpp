@@ -4,6 +4,8 @@
 #ifndef LUMA_HOST_BRIDGE_HPP
 #define LUMA_HOST_BRIDGE_HPP
 
+#include <QHash>
+#include <QImage>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -23,6 +25,9 @@ class HostBridge : public QObject {
   Q_INVOKABLE QVariantMap config() const;
   Q_INVOKABLE QVariantMap theme() const;
   Q_INVOKABLE QVariantList desktopApps() const;
+  // Sólo para el proveedor de imágenes local; no se exponen a QML.
+  QString appIconPath(const QString &id) const;
+  QImage loadImage(const QString &path, int maxDim = 512) const;
 
   Q_INVOKABLE QVariantMap run(const QStringList &argv,
                               int timeoutMs = 6000,
@@ -44,6 +49,8 @@ class HostBridge : public QObject {
   QStringList previewRoots() const;
   bool pathAllowed(const QString &path, QString *canonical = nullptr) const;
   bool readPathAllowed(const QString &path, QString *canonical = nullptr) const;
+  QStringList assetRoots() const;
+  mutable QHash<QString, QString> m_iconCache;
 };
 
 #endif  // LUMA_HOST_BRIDGE_HPP
