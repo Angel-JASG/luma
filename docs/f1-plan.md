@@ -49,20 +49,21 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep` y `wl-copy`)
    y lectura o escritura
    acotada sin symlinks. Las sondas de archivo heredan un fd abierto con
-   `O_NOFOLLOW`, sin ventana TOCTOU. `host/qml/` ya ejecuta el primer flujo:
-   búsqueda `fd` y preview de texto con `core/Files.js` y `core/Preview.js`.
+   `O_NOFOLLOW`, sin ventana TOCTOU. `host/qml/` ya ejecuta búsqueda `fd` y
+   previews de archivos con `core/Files.js` y `core/Preview.js`.
    `openPath()` abre con `openVerifiedRead()` y pasa el fd a `bwrap
    --ro-bind-fd`, con `xdg-open` desacoplado y XDG aislados. `launchApp()`
    lanza `.desktop` con `Exec` tokenizado a argv y programa resuelto, sin shell.
    El root de dmenu en `XDG_RUNTIME_DIR` queda fuera hasta validar token y
    propietario.
-3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,TextPreview}.qml` cubren
-   búsqueda con debounce, preview de texto, `Enter` (`openPath` en tipos
-   pasivos o `launchApp` en apps), `Shift+Enter` (`wl-copy --`) y
-   `host/qml/Settings.qml` con las 15 features; al guardar conserva el resto de
-   claves de `config.json`, y `host/DesktopApps.js` lista aplicaciones `.desktop`
-   sin `appLibrary` de Omarchy ni `Exec` en el modelo. Falta el resto de
-   previews. Sin cambiar el comportamiento cubierto por los 136 vectores.
+3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,FilePreview}.qml` cubren
+   búsqueda con debounce, preview de tamaño, texto (64 KB), imagen, PDF y
+   vídeo/audio (metadatos), `Enter` (`openPath` en tipos pasivos o `launchApp`
+   en apps), `Shift+Enter` (`wl-copy --`) y `host/qml/Settings.qml` con las 15
+   features; al guardar conserva el resto de claves de `config.json`, y
+   `host/DesktopApps.js` lista aplicaciones `.desktop` sin `appLibrary` de
+   Omarchy ni `Exec` en el modelo. Faltan miniaturas de vídeo, calc y divisas.
+   Sin cambiar el comportamiento cubierto por los 136 vectores.
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
    oráculo `core/Config.js`; la UI ya respeta `files` y `previews`, y `calc`
