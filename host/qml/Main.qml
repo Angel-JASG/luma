@@ -14,6 +14,7 @@ Window {
   property var hostConfig: LumaHost.config()
   property bool filesEnabled: Boolean(hostConfig.features && hostConfig.features.files)
   property bool previewsEnabled: Boolean(hostConfig.features && hostConfig.features.previews)
+  property bool settingsOpen: false
 
   // Comprobación de integración para --check-qml; no se expone a la UI.
   function integrationCheck() {
@@ -29,8 +30,13 @@ Window {
     preview.previewEnabled = true
     preview.path = path
     preview.refresh()
-    return preview.info.length === 0
+    var okFlow = preview.info.length === 0
       && preview.text.indexOf("luma-qml-probe") !== -1
+    var okSettings = settings.setFeature("web", true)
+      && LumaHost.config().features.web === true
+      && settings.setFeature("web", false)
+      && LumaHost.config().features.web === false
+    return okFlow && okSettings
   }
 
   Search {
@@ -66,6 +72,22 @@ Window {
     path: root.selectedPath
   }
 
+  Settings {
+    id: settings
+    z: 10
+    visible: root.settingsOpen
+    x: 20
+    y: 90
+    width: parent.width - 40
+    height: parent.height - 110
+    features: root.hostConfig.features
+    onSaved: root.hostConfig = LumaHost.config()
+    onClose: {
+      root.settingsOpen = false
+      input.focus = true
+    }
+  }
+
   Rectangle {
     x: 20
     y: 18
@@ -83,7 +105,21 @@ Window {
       color: "#e8eaed"
       font.pixelSize: 20
       focus: true
-      Keys.onEscapePressed: Qt.quit()
+      onTextChanged: {
+        if (text.trim() === "ajustes") {
+          root.settingsOpen = true
+          text = ""
+          focus = false
+        }
+      }
+      Keys.onEscapePressed: {
+        if (root.settingsOpen) {
+          root.settingsOpen = false
+          focus = true
+        } else {
+          Qt.quit()
+        }
+      }
       Keys.onDownPressed: {
         if (search.rows.length === 0) return
         root.selectedIndex = (root.selectedIndex + 1) % search.rows.length

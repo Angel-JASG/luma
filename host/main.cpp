@@ -5,8 +5,11 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QUrl>
@@ -83,8 +86,22 @@ int main(int argc, char *argv[]) {
     if (arg == "--check-qml") checkQml = true;
   }
 
-  if (checkQml && qgetenv("QT_QPA_PLATFORM").isEmpty())
-    qputenv("QT_QPA_PLATFORM", "offscreen");
+  QTemporaryDir qmlIsolated;
+  if (checkQml) {
+    if (qgetenv("QT_QPA_PLATFORM").isEmpty())
+      qputenv("QT_QPA_PLATFORM", "offscreen");
+    // --check-qml nunca toca la configuración ni los archivos del usuario.
+    if (qmlIsolated.isValid()) {
+      qputenv("HOME", qmlIsolated.path().toUtf8());
+      qputenv("XDG_CONFIG_HOME", qmlIsolated.path().toUtf8());
+      qputenv("XDG_CACHE_HOME", qmlIsolated.path().toUtf8());
+      qputenv("XDG_STATE_HOME", qmlIsolated.path().toUtf8());
+      const QString docs = qmlIsolated.path() + QStringLiteral("/Documents");
+      QDir().mkpath(docs);
+      QFile probe(docs + QStringLiteral("/probe.txt"));
+      if (probe.open(QIODevice::WriteOnly)) probe.write("luma-qml-probe\n");
+    }
+  }
 
   QGuiApplication app(argc, argv);
   app.setOrganizationName(QStringLiteral("Angel-JASG"));
@@ -114,10 +131,10 @@ int main(int argc, char *argv[]) {
     if (!QMetaObject::invokeMethod(window, "integrationCheck",
                                    Q_RETURN_ARG(QVariant, integrated))
         || !integrated.toBool()) {
-      qCritical() << "integración QML falló: búsqueda o preview";
+      qCritical() << "integración QML falló: búsqueda, preview o ajustes";
       return 1;
     }
-    std::cout << "luma-host: QML ok (búsqueda y preview)\n";
+    std::cout << "luma-host: QML ok (búsqueda, preview y ajustes)\n";
     return 0;
   }
   if (!configureLayerShell(window)) return 1;

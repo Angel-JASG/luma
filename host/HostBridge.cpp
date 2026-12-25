@@ -86,9 +86,9 @@ bool ownedByUser(const QString &path) {
 bool rootUsable(const QString &root) {
   QString current = QDir::cleanPath(root);
   while (!QFileInfo(current).exists()) {
-    QDir parent(current);
-    if (!parent.cdUp()) return false;
-    current = parent.absolutePath();
+    const int slash = current.lastIndexOf(QChar('/'));
+    if (slash <= 0) return false;
+    current = slash == 0 ? QStringLiteral("/") : current.left(slash);
   }
   return ownedByUser(current) && !hasSymLink(current);
 }
@@ -138,8 +138,23 @@ bool previewPathOk(const QString &path, const QStringList &roots) {
 
 // Recorre los componentes con openat(O_NOFOLLOW) desde "/". Devuelve el fd
 // del directorio padre y el nombre de la hoja, o -1 si hay symlink o error.
+QString existingOwnedAncestor(const QString &root) {
+  QString current = QDir::cleanPath(root);
+  const uid_t uid = static_cast<uid_t>(::getuid());
+  while (!current.isEmpty()) {
+    struct stat st;
+    if (::lstat(current.toUtf8().constData(), &st) == 0 && st.st_uid == uid
+        && !S_ISLNK(st.st_mode)) return current;
+    const int slash = current.lastIndexOf(QChar('/'));
+    if (slash <= 0) break;
+    current = slash == 0 ? QStringLiteral("/") : current.left(slash);
+  }
+  return QString();
+}
+
 int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
-                       const QString &trustedRoot, const QString &chmodRoot = QString()) {
+                       const QString &trustedRoot, const QString &createFrom,
+                       const QString &chmodRoot = QString()) {
   if (path.isEmpty() || !path.startsWith(QChar('/'))) return -1;
   if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
     return -1;
@@ -159,7 +174,9 @@ int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
     int next = ::openat(fd, name.constData(),
                         O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     bool created = false;
-    if (next < 0 && createDirs && insideRoot && errno == ENOENT) {
+    const bool underCreateFrom = !createFrom.isEmpty()
+      && (current == createFrom || current.startsWith(createFrom + QChar('/')));
+    if (next < 0 && createDirs && underCreateFrom && errno == ENOENT) {
       if (::mkdirat(fd, name.constData(), 0700) == 0) {
         created = true;
         next = ::openat(fd, name.constData(),
@@ -496,7 +513,7 @@ QVariantMap HostBridge::readText(const QString &path, int maxBytes) const {
   }
   if (root.isEmpty()) return fail(QStringLiteral("ruta no permitida"));
   QString leaf;
-  const int parent = openVerifiedParent(safe, &leaf, false, root);
+  const int parent = openVerifiedParent(safe, &leaf, false, root, root);
   if (parent < 0) return fail(QStringLiteral("ruta no permitida"));
   const int fd = ::openat(parent, leaf.toUtf8().constData(),
                           O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
@@ -533,7 +550,9 @@ QVariantMap HostBridge::writeText(const QString &path, const QString &text) cons
   if (root.isEmpty()) return fail(QStringLiteral("ruta no permitida"));
 
   QString leaf;
-  const int dirfd = openVerifiedParent(safe, &leaf, true, root, root);
+  const QString createFrom = existingOwnedAncestor(root);
+  if (createFrom.isEmpty()) return fail(QStringLiteral("ruta no permitida"));
+  const int dirfd = openVerifiedParent(safe, &leaf, true, root, createFrom, root);
   if (dirfd < 0) return fail(QStringLiteral("directorio no creado"));
   const QByteArray target = leaf.toUtf8();
   struct stat st;
@@ -838,12 +857,12 @@ int HostBridge::selfTest() {
         !b.writeText(linkDir + QStringLiteral("/nuevo.txt"), QStringLiteral("x"))
           .value(QStringLiteral("ok")).toBool());
   QString leaf;
-  const int safeParent = openVerifiedParent(sample, &leaf, false, docDir);
+  const int safeParent = openVerifiedParent(sample, &leaf, false, docDir, docDir);
   if (safeParent >= 0) ::close(safeParent);
   check("openVerifiedParent abre ruta limpia",
         safeParent >= 0 && leaf == QStringLiteral("probe.txt"));
   const int linkParent = openVerifiedParent(linkDir + QStringLiteral("/nuevo.txt"),
-                                            &leaf, false, dir);
+                                            &leaf, false, dir, dir);
   if (linkParent >= 0) ::close(linkParent);
   check("openVerifiedParent rechaza symlink en padre", linkParent < 0);
   const QString hardlink = docDir + QStringLiteral("/hard.txt");
@@ -888,6 +907,11 @@ int HostBridge::selfTest() {
   check("config inválido cae a defaults",
         b.writeText(configPath, QStringLiteral("{ roto")).value(QStringLiteral("ok")).toBool()
         && b.config().value(QStringLiteral("source")).toString() == QStringLiteral("defaults"));
+
+  qputenv("XDG_CONFIG_HOME", (isolated.path() + QStringLiteral("/nuevo/.config")).toUtf8());
+  check("writeText crea padres ausentes bajo HOME",
+        b.writeText(b.configHome() + QStringLiteral("/luma/config.json"), QStringLiteral("{}"))
+         .value(QStringLiteral("ok")).toBool());
 
   qputenv("HOME", oldHome);
   qputenv("XDG_CONFIG_HOME", oldConfig);
