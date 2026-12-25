@@ -46,7 +46,8 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `host/qml/{Main,Search,TextPreview,Settings}.qml`
   sin Quickshell ni imports de Omarchy. `HostBridge` expone entorno, rutas,
   argv, archivos y defaults de features acotados a QML; `Search` y
-  `TextPreview` usan `core/Files.js` y `core/Preview.js`. 0.1.4 sigue en `main`
+  `TextPreview` usan `core/Files.js` y `core/Preview.js`; `host/DesktopApps.js`
+  ordena los `.desktop` de `HostBridge.desktopApps()`. 0.1.4 sigue en `main`
   hasta 0.2.0; el corte está en
   [`docs/f1-plan.md`](docs/f1-plan.md).
 - `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.
