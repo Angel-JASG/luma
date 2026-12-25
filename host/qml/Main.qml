@@ -68,7 +68,7 @@ Window {
   readonly property int listGap: 6
   readonly property int columnGap: 12
   readonly property int cardWidth: Math.max(320, Math.min(980, Math.round(Screen.width * 0.64)))
-  readonly property bool actionVisible: instant.text.length > 0 && !settingsOpen
+  readonly property bool actionVisible: instant.copyValue.length > 0 && !settingsOpen
   readonly property bool hasRows: search.rows.length > 0 && !actionVisible && !settingsOpen
   readonly property bool filePreviewVisible: hasRows && root.selectedPath.length > 0
     && root.previewsEnabled
@@ -164,10 +164,13 @@ Window {
       && !LumaHost.launchApp("no-existe.desktop")
     search.query = ""
     search.refresh()
-    instant.calcEnabled = true
+    instant.features = {
+      calc: true, currency: true, units: true, time: true, quicklinks: true, web: true
+    }
+    instant.quicklinks = { "@gh": "https://github.com" }
     instant.query = "2+3*4"
     instant.refresh()
-    var okCalc = instant.text === "14" && root.actionVisible
+    var okCalc = instant.value === "= 14" && root.actionVisible
       && root.bodyHeight === root.rowHeight
       && root.cardHeight === root.padding * 2 + root.fieldHeight
         + root.listGap + root.rowHeight
@@ -177,20 +180,32 @@ Window {
       savedAt: Date.now(),
       payload: '{"base":"MXN","date":"2026-12-25","rates":{"USD":0.05}}'
     }))
-    instant.currencyEnabled = true
     instant.query = "100 USD a MXN"
     instant.refresh()
-    var okCurrency = cacheOk && instant.text === "2000 MXN"
+    var okCurrency = cacheOk && instant.value === "= 2000 MXN"
+    instant.query = "10 km a mi"
+    instant.refresh()
+    var okUnits = instant.value.indexOf("mi") !== -1 && instant.icon === "units"
+    instant.query = "hora tokyo"
+    instant.refresh()
+    var okTime = /^\d{2}:\d{2}$/.test(instant.value) && instant.icon === "time"
+    instant.query = "@gh"
+    instant.refresh()
+    var okQuick = instant.copyValue === "https://github.com" && instant.icon === "link"
+    instant.query = "!g hola"
+    instant.refresh()
+    var okWeb = instant.value === "www.google.com" && instant.icon === "search"
     var okTheme = Boolean(root.theme && root.theme.id === "glass"
       && root.theme.parts && root.theme.parts.panel
       && root.theme.parts.panel.border && root.theme.animations)
-    instant.calcEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.calc)
-    instant.currencyEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.currency)
+    instant.features = root.hostConfig.features
+    instant.quicklinks = root.hostConfig.quicklinks || ({})
     instant.query = input.text
     preview.path = root.selectedPath
     search.query = input.text
     search.refresh()
-    return okFlow && okImage && okSettings && okApps && okCalc && okCurrency && okTheme
+    return okFlow && okImage && okSettings && okApps && okCalc && okCurrency
+      && okUnits && okTime && okQuick && okWeb && okTheme
   }
 
   onSelectedIndexChanged: if (search.rows.length > 0)
@@ -373,8 +388,8 @@ Window {
       Instant {
         id: instant
         query: input.text
-        calcEnabled: Boolean(hostConfig.features && hostConfig.features.calc)
-        currencyEnabled: Boolean(hostConfig.features && hostConfig.features.currency)
+        features: root.hostConfig.features
+        quicklinks: root.hostConfig.quicklinks || ({})
       }
 
       FilePreview {
@@ -384,8 +399,8 @@ Window {
       }
 
       function activate(shift) {
-        if (root.actionVisible) {
-          LumaHost.run(["wl-copy", "--", instant.text], 6000, 65536)
+        if (root.actionVisible && instant.copyValue.length > 0) {
+          LumaHost.run(["wl-copy", "--", instant.copyValue], 6000, 65536)
           Qt.quit()
           return
         }
@@ -411,12 +426,10 @@ Window {
         anchors.left: parent.left
         width: root.cardWidth - root.padding * 2
         height: root.rowHeight
-        title: input.text
-        subtitle: instant.info.indexOf("calc") === 0
-          ? "CALCULADORA · ENTER COPIA"
-          : "DIVISAS · " + instant.info + " · ENTER COPIA"
-        value: "= " + instant.text
-        icon: instant.info.indexOf("calc") === 0 ? "calc" : "currency"
+        title: instant.title
+        subtitle: instant.subtitle
+        value: instant.value
+        icon: instant.icon
         accent: root.accent
         ink: root.selectedInk
         muted: part("row.selected", "muted", root.muted)
@@ -595,19 +608,7 @@ Window {
             }
 
             Text {
-              visible: instant.info.length > 0
-              width: parent.width
-              text: instant.info
-              color: root.muted
-              font.family: root.fontFamily
-              font.pixelSize: Math.max(10, root.bodySize - 2)
-              style: root.textEffect
-              styleColor: root.effectColor
-              textFormat: Text.PlainText
-            }
-
-            Text {
-              visible: instant.text.length === 0 && instant.info.length === 0
+              visible: true
               width: parent.width
               text: root.selectedPath
               color: root.muted
@@ -620,7 +621,7 @@ Window {
             }
 
             Text {
-              visible: instant.text.length === 0 && instant.info.length === 0
+              visible: true
               width: parent.width
               text: preview.info
               color: root.accent
@@ -632,7 +633,7 @@ Window {
             }
 
             Text {
-              visible: instant.text.length === 0 && instant.info.length === 0
+              visible: true
               width: parent.width
               text: preview.text
               color: root.ink

@@ -16,6 +16,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUrl>
+#include <QTimeZone>
 #include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
@@ -1018,6 +1019,12 @@ QString HostBridge::appIconPath(const QString &id) const {
   return found;
 }
 
+QString HostBridge::localTime(const QString &zone) const {
+  const QTimeZone tz(zone.toUtf8());
+  if (!tz.isValid()) return QString();
+  return QDateTime::currentDateTimeUtc().toTimeZone(tz).toString(QStringLiteral("HH:mm"));
+}
+
 bool HostBridge::launchApp(const QString &id) const {
   if (id.isEmpty() || id.size() > 256 || !id.endsWith(QStringLiteral(".desktop"))
       || !QRegularExpression(QStringLiteral("^[A-Za-z0-9._+-]+\\.desktop$"))
@@ -1615,6 +1622,10 @@ int HostBridge::selfTest() {
   check("run mata al superar timeout", !hang.value(QStringLiteral("ok")).toBool()
                                        && hang.value(QStringLiteral("error")).toString()
                                           == QStringLiteral("timeout"));
+  check("localTime resuelve zonas y rechaza inválidas",
+        QRegularExpression(QStringLiteral("^[0-9]{2}:[0-9]{2}$"))
+          .match(b.localTime(QStringLiteral("Asia/Tokyo"))).hasMatch()
+        && b.localTime(QStringLiteral("Marte/Ciudad")).isEmpty());
 
   const QString dir = b.configHome() + QStringLiteral("/luma");
   const QString file = dir + QStringLiteral("/self-test.txt");

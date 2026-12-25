@@ -223,10 +223,10 @@ int main(int argc, char *argv[]) {
     if (!QMetaObject::invokeMethod(window, "integrationCheck",
                                    Q_RETURN_ARG(QVariant, integrated))
         || !integrated.toBool()) {
-      qCritical() << "integración QML falló: búsqueda, preview, ajustes, apps, calc o divisas";
+      qCritical() << "integración QML falló: búsqueda, preview, ajustes, apps o intenciones";
       return 1;
     }
-    std::cout << "luma-host: QML ok (búsqueda, preview, ajustes, apps, calc y divisas)\n";
+    std::cout << "luma-host: QML ok (búsqueda, preview, ajustes, apps e intenciones)\n";
     return 0;
   }
   // Usar el tema ya resuelto por Main.qml, no el mapa crudo del bridge.

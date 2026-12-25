@@ -13,7 +13,11 @@ var PATHS = {
   code: "M9 6 3 12l6 6 1.4-1.4L5.8 12l4.6-4.6L9 6zm6 0-1.4 1.4L18.2 12l-4.6 4.6L15 18l6-6-6-6z",
   text: "M4 4h16v2H4V4zm0 5h16v2H4V9zm0 5h12v2H4v-2zm0 5h16v2H4v-2z",
   settings: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-1-8h2l.6 2.4 1.4.6 2.3-.9 1.4 1.4-.9 2.3.6 1.4L22 13v2l-2.4.6-.6 1.4.9 2.3-1.4 1.4-2.3-.9-1.4.6L13 22h-2l-.6-2.4-1.4-.6-2.3.9-1.4-1.4.9-2.3-.6-1.4L2 15v-2l2.4-.6.6-1.4-.9-2.3 1.4-1.4 2.3.9 1.4-.6L11 2z",
-  copy: "M6 2h10v2H8v14H6V2zm4 4h10v16H10V6zm2 2v12h6V8h-6z"
+  copy: "M6 2h10v2H8v14H6V2zm4 4h10v16H10V6zm2 2v12h6V8h-6z",
+  units: "M7 5h10l3 4-3 4H7L4 9l3-4zm0 10h10l3 4-3 4H7l-3-4 3-4z",
+  time: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3h2v6l4 2-1 1.7-5-2.9V7z",
+  link: "M10 7h4a5 5 0 0 1 0 10h-4v-2h4a3 3 0 0 0 0-6h-4v2H8a3 3 0 0 0 0 6h4v2h-4a5 5 0 0 1 0-10h2V7z",
+  search: "M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"
 }
 
 function forPath(path) {
@@ -35,6 +39,10 @@ function forRow(row) {
   if (!row) return "file"
   if (row.kind === "calc") return "calc"
   if (row.kind === "currency") return "currency"
+  if (row.kind === "units") return "units"
+  if (row.kind === "time") return "time"
+  if (row.kind === "quicklink") return "link"
+  if (row.kind === "web") return "search"
   if (row.kind === "app") return "app"
   if (row.kind === "setting") return "settings"
   return forPath(row.path || row.relative || row.name)

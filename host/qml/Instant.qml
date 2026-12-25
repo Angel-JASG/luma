@@ -2,17 +2,23 @@ import QtQuick
 import "../../core/Calc.js" as Calc
 import "../../core/Currency.js" as Currency
 import "../../core/CurrencyExpression.js" as CurrencyExpression
+import "../../core/Duration.js" as Duration
 import "../../core/IntentRouter.js" as IntentRouter
+import "../../core/Timezones.js" as Timezones
+import "../../core/Units.js" as Units
 
-// Calc y divisas sobre el oráculo puro de core/, sin evaluar texto ni shells.
-// Sólo se consumen intenciones calc y currency; cualquier otra se ignora.
+// Intenciones puras del oráculo de core/: calc, divisas, unidades, hora,
+// quicklinks y web. Nunca ejecuta texto libre ni abre URLs sin validar.
 Item {
   id: root
   property string query: ""
-  property bool calcEnabled: true
-  property bool currencyEnabled: true
-  property string text: ""
-  property string info: ""
+  property var features: ({})
+  property var quicklinks: ({})
+  property string title: ""
+  property string subtitle: ""
+  property string value: ""
+  property string icon: "calc"
+  property string copyValue: ""
 
   Timer {
     id: debounce
@@ -35,28 +41,84 @@ Item {
     return LumaHost.cacheHome() + "/luma/rates-" + hash(provider + ":" + base) + ".json"
   }
 
+  function hostOf(url) {
+    var match = String(url || "").match(/^https?:\/\/([^\/]+)/)
+    return match ? match[1] : ""
+  }
+
   function showConversion(intent, rates, date, source) {
     var out = CurrencyExpression.convert(intent.terms, rates, intent.to)
     if (!out.ok) return
-    root.text = Currency.formatAmount(out.total) + " " + intent.to
-    var safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) ? date : ""
-    root.info = source + (safeDate.length > 0 ? " · " + safeDate : "")
+    root.title = String(root.query).trim()
+    root.subtitle = "DIVISAS · " + source + (date.length > 0 ? " · " + date : "")
+      + " · ENTER COPIA"
+    root.value = "= " + Currency.formatAmount(out.total) + " " + intent.to
+    root.copyValue = root.value
+    root.icon = "currency"
+  }
+
+  function clear() {
+    root.title = ""
+    root.subtitle = ""
+    root.value = ""
+    root.copyValue = ""
   }
 
   function refresh() {
-    root.text = ""
-    root.info = ""
+    root.clear()
     if (root.query.trim().length === 0) return
-    var intent = IntentRouter.classify(root.query, Calc, { currency: CurrencyExpression })
+    var intent = IntentRouter.classify(root.query, Calc, {
+      currency: CurrencyExpression,
+      units: root.features && root.features.units
+        ? { parse: function(text) { return Units.parse(text) || Duration.parse(text) } } : null,
+      time: root.features && root.features.time ? Timezones : null,
+      quicklinks: root.features && root.features.quicklinks ? root.quicklinks : null
+    })
     if (!intent) return
     if (intent.kind === "calc") {
-      if (root.calcEnabled) {
-        root.text = intent.text
-        root.info = "calc"
-      }
+      if (!root.features || !root.features.calc) return
+      root.title = intent.expression
+      root.subtitle = "CALCULADORA · ENTER COPIA"
+      root.value = "= " + intent.text
+      root.copyValue = intent.text
+      root.icon = "calc"
       return
     }
-    if (intent.kind !== "currency" || !root.currencyEnabled) return
+    if (intent.kind === "units") {
+      root.title = intent.amount + " " + intent.from + " → " + intent.to
+      root.subtitle = "UNIDADES · ENTER COPIA"
+      root.value = Units.format(intent.value) + " " + intent.to
+      root.copyValue = root.value
+      root.icon = "units"
+      return
+    }
+    if (intent.kind === "time") {
+      var clock = LumaHost.localTime(intent.zone)
+      if (clock.length === 0) return
+      root.title = intent.city
+      root.subtitle = intent.zone + " · ENTER COPIA"
+      root.value = clock
+      root.copyValue = clock
+      root.icon = "time"
+      return
+    }
+    if (intent.kind === "quicklink" && root.features && root.features.quicklinks) {
+      root.title = intent.alias
+      root.subtitle = intent.url + " · ENTER COPIA"
+      root.value = hostOf(intent.url)
+      root.copyValue = intent.url + (intent.rest.length > 0 ? " " + intent.rest : "")
+      root.icon = "link"
+      return
+    }
+    if (intent.kind === "web" && root.features && root.features.web) {
+      root.title = intent.query
+      root.subtitle = intent.providerName + " · ENTER COPIA"
+      root.value = hostOf(intent.url)
+      root.copyValue = intent.url
+      root.icon = "search"
+      return
+    }
+    if (intent.kind !== "currency" || !root.features || !root.features.currency) return
 
     var codes = CurrencyExpression.codes(intent.terms, intent.to)
     var provider = Currency.providerFor(codes)
@@ -83,7 +145,7 @@ Item {
       "--max-filesize", "65536", url], 6000, 65536)
     if (!res.ok) {
       if (stale) root.showConversion(intent, stale.rates, stale.date, stale.source)
-      else root.info = "sin red"
+      else root.subtitle = "sin red"
       return
     }
     var parsed = Currency.parseAny(res.stdout)
