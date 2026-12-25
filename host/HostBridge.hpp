@@ -27,6 +27,7 @@ class HostBridge : public QObject {
                               int timeoutMs = 6000,
                               int maxBytes = 65536) const;
   Q_INVOKABLE bool openPath(const QString &path) const;
+  Q_INVOKABLE bool launchApp(const QString &id) const;
   Q_INVOKABLE QVariantMap readText(const QString &path,
                                    int maxBytes = 65536) const;
   Q_INVOKABLE QVariantMap writeText(const QString &path,

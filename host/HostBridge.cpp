@@ -317,34 +317,49 @@ QStringList openWrapArgs(const QString &path, int fd,
   return wrap;
 }
 
-QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool systemDir) {
+struct DesktopEntry {
+  QString id;
+  QString name;
+  QString icon;
+  QString exec;
+  bool terminal = false;
+};
+
+QStringList appDirs(const QString &home, const QString &dataHome) {
+  const QString userDir = dataHome.startsWith(QChar('/'))
+    ? dataHome + QStringLiteral("/applications")
+    : home + QStringLiteral("/.local/share/applications");
+  return {userDir, QStringLiteral("/usr/local/share/applications"),
+          QStringLiteral("/usr/share/applications")};
+}
+
+DesktopEntry readDesktopEntry(const QString &dir, const QString &fileName,
+                              bool systemDir) {
+  DesktopEntry entry;
   const QString path = dir + QChar('/') + fileName;
   QString leaf;
   const int parent = openVerifiedParent(path, &leaf, false, dir, dir,
                                         QString(), systemDir);
-  if (parent < 0) return QVariantMap();
+  if (parent < 0) return entry;
   const int fd = ::openat(parent, leaf.toUtf8().constData(),
                           O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
   ::close(parent);
-  if (fd < 0) return QVariantMap();
+  if (fd < 0) return entry;
   struct stat st;
   const uid_t uid = static_cast<uid_t>(::getuid());
   if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink > 1
       || st.st_size > 65536
       || (st.st_uid != uid && !(systemDir && st.st_uid == 0))) {
     ::close(fd);
-    return QVariantMap();
+    return entry;
   }
   QFile file;
   if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
     ::close(fd);
-    return QVariantMap();
+    return entry;
   }
-  const QByteArray data = file.read(65536);
-  const QString text = QString::fromUtf8(data);
+  const QString text = QString::fromUtf8(file.read(65536));
   bool inEntry = false;
-  QString name;
-  QString icon;
   QString type;
   QString noDisplay;
   QString hidden;
@@ -361,21 +376,172 @@ QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool s
     if (eq <= 0) continue;
     const QString key = line.left(eq).trimmed();
     const QString value = line.mid(eq + 1).trimmed();
-    if (key == QStringLiteral("Name")) name = value;
-    else if (key == QStringLiteral("Icon")) icon = value;
+    if (key == QStringLiteral("Name")) entry.name = value;
+    else if (key == QStringLiteral("Exec")) entry.exec = value;
+    else if (key == QStringLiteral("Icon")) entry.icon = value;
     else if (key == QStringLiteral("Type")) type = value;
+    else if (key == QStringLiteral("Terminal")) entry.terminal =
+      value.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0;
     else if (key == QStringLiteral("NoDisplay")) noDisplay = value;
     else if (key == QStringLiteral("Hidden")) hidden = value;
   }
-  if (name.isEmpty() || (type.size() > 0 && type != QStringLiteral("Application"))
+  if (entry.name.isEmpty() || (type.size() > 0 && type != QStringLiteral("Application"))
+      || entry.terminal
       || noDisplay.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0
       || hidden.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0)
-    return QVariantMap();
+    return DesktopEntry();
+  entry.id = fileName;
+  return entry;
+}
+
+QVariantMap parseDesktopFile(const QString &dir, const QString &fileName,
+                             bool systemDir) {
+  const DesktopEntry entry = readDesktopEntry(dir, fileName, systemDir);
+  if (entry.id.isEmpty()) return QVariantMap();
   return QVariantMap{
-    {QStringLiteral("id"), fileName},
-    {QStringLiteral("name"), name},
-    {QStringLiteral("icon"), icon}
+    {QStringLiteral("id"), entry.id},
+    {QStringLiteral("name"), entry.name},
+    {QStringLiteral("icon"), entry.icon}
   };
+}
+
+// Tokeniza Exec según Desktop Entry Spec: comillas, escapes, %% y códigos %f...
+// Devuelve lista vacía si hay controles, comillas sin cerrar o % inválido.
+QStringList parseExec(const QString &exec) {
+  QStringList out;
+  QString token;
+  bool quoted = false;
+  QChar quote;
+  bool inToken = false;
+  for (int i = 0; i < exec.size(); ++i) {
+    const QChar ch = exec[i];
+    const ushort code = ch.unicode();
+    if (code < 0x20 || code == 0x7f) return QStringList();
+    if (quoted) {
+      if (ch == quote) { quoted = false; continue; }
+      if (quote == QChar('"') && ch == QChar('\\') && i + 1 < exec.size()) {
+        const QChar next = exec[++i];
+        if (next != QChar('"') && next != QChar('\\')
+            && next != QChar('`') && next != QChar('$')) return QStringList();
+        token += next;
+        continue;
+      }
+      token += ch;
+      continue;
+    }
+    if (ch == QChar('\'') || ch == QChar('"')) {
+      quoted = true;
+      quote = ch;
+      inToken = true;
+      continue;
+    }
+    if (ch == QChar('\\')) {
+      if (i + 1 >= exec.size()) return QStringList();
+      const QChar next = exec[++i];
+      if (next.unicode() < 0x20 || next.unicode() == 0x7f) return QStringList();
+      token += next;
+      inToken = true;
+      continue;
+    }
+    if (ch == QChar('%')) {
+      if (i + 1 >= exec.size()) return QStringList();
+      const QChar next = exec[++i];
+      if (next == QChar('%')) { token += QChar('%'); inToken = true; continue; }
+      if (QStringLiteral("fFuUdDnNickvm").contains(next)) continue;
+      return QStringList();
+    }
+    if (ch.isSpace()) {
+      if (inToken) { out << token; token.clear(); inToken = false; }
+      continue;
+    }
+    token += ch;
+    inToken = true;
+    if (out.size() > 32 || token.size() > 4096) return QStringList();
+  }
+  if (quoted || out.size() > 32) return QStringList();
+  if (inToken) out << token;
+  return out;
+}
+
+// Prefijos: rechaza también intérpretes versionados (python3.14, lua5.4, gawk).
+const QStringList BLOCKED_PREFIXES = {
+  QStringLiteral("sh"), QStringLiteral("bash"), QStringLiteral("dash"),
+  QStringLiteral("zsh"), QStringLiteral("fish"), QStringLiteral("ksh"),
+  QStringLiteral("csh"), QStringLiteral("tcsh"), QStringLiteral("env"),
+  QStringLiteral("node"), QStringLiteral("bun"), QStringLiteral("deno"),
+  QStringLiteral("python"), QStringLiteral("perl"), QStringLiteral("ruby"),
+  QStringLiteral("php"), QStringLiteral("lua"), QStringLiteral("awk"),
+  QStringLiteral("gawk"), QStringLiteral("sed"), QStringLiteral("busybox"),
+  QStringLiteral("xargs"), QStringLiteral("bwrap"), QStringLiteral("unshare"),
+  QStringLiteral("sudo"), QStringLiteral("pkexec"), QStringLiteral("su"),
+  QStringLiteral("doas"), QStringLiteral("flatpak"), QStringLiteral("snap"),
+  QStringLiteral("systemd-run"), QStringLiteral("nohup"), QStringLiteral("setsid"),
+  QStringLiteral("timeout"), QStringLiteral("qml")
+};
+
+bool isBlockedProgram(const QString &canonical) {
+  const QString base = QFileInfo(canonical).fileName().toLower();
+  for (const QString &prefix : BLOCKED_PREFIXES) {
+    if (base.startsWith(prefix)) return true;
+  }
+  const int fd = ::open(canonical.toUtf8().constData(),
+                        O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+  if (fd < 0) return true;
+  char head[2] = {0, 0};
+  const ssize_t n = ::read(fd, head, sizeof(head));
+  ::close(fd);
+  return n == 2 && head[0] == '#' && head[1] == '!';
+}
+
+// Sistema: /usr/bin y /usr/local/bin, root y sin escritura de grupo/otros.
+// Usuario: $HOME/.local/bin, del usuario y sin symlinks ni escritura ajena.
+QString resolveProgram(const QString &name, const QString &home) {
+  if (name.isEmpty() || name.size() > 256 || name.contains(QChar('\0'))
+      || name.contains(QChar('\n')) || name.contains(QChar('\r'))) return QString();
+  const QStringList candidates = name.contains(QChar('/'))
+    ? QStringList{name}
+    : QStringList{home + QStringLiteral("/.local/bin/") + name,
+                  QStringLiteral("/usr/local/bin/") + name,
+                  QStringLiteral("/usr/bin/") + name,
+                  QStringLiteral("/bin/") + name};
+  const uid_t uid = static_cast<uid_t>(::getuid());
+  for (const QString &candidate : candidates) {
+    if (!candidate.startsWith(QChar('/'))) continue;
+    const bool userCandidate = candidate.startsWith(home + QStringLiteral("/.local/bin/"));
+    const QStringList parts = candidate.split(QChar('/'), Qt::SkipEmptyParts);
+    bool badPath = false;
+    QString current;
+    for (const QString &part : parts) {
+      if (part == QStringLiteral(".") || part == QStringLiteral("..")) { badPath = true; break; }
+      current += QChar('/') + part;
+      struct stat st;
+      if (::lstat(current.toUtf8().constData(), &st) != 0
+          || (st.st_mode & (0022 | S_ISUID | S_ISGID)) != 0
+          || (S_ISLNK(st.st_mode) && (userCandidate || st.st_uid != 0))) {
+        badPath = true;
+        break;
+      }
+    }
+    if (badPath) continue;
+    const QFileInfo info(candidate);
+    const QString canon = info.canonicalFilePath();
+    const bool isSystem = canon.startsWith(QStringLiteral("/usr/local/bin/"))
+                          || canon.startsWith(QStringLiteral("/usr/bin/"))
+                          || canon.startsWith(QStringLiteral("/bin/"))
+                          || canon.startsWith(QStringLiteral("/usr/lib/"));
+    const bool isUser = canon.startsWith(home + QStringLiteral("/.local/bin/"));
+    const QFileInfo resolved(canon);
+    struct stat targetSt;
+    if (::stat(canon.toUtf8().constData(), &targetSt) != 0
+        || (targetSt.st_mode & (S_ISUID | S_ISGID)) != 0
+        || (!isSystem && !isUser) || !resolved.isFile()
+        || resolved.ownerId() != (isSystem ? 0u : static_cast<uint>(uid))
+        || (resolved.permissions() & (QFileDevice::WriteGroup | QFileDevice::WriteOther))
+        || !(resolved.permissions() & QFileDevice::ExeUser)) continue;
+    if (isBlockedProgram(canon)) continue;
+    return canon;
+  }
+  return QString();
 }
 
 bool validArgs(const QString &prog, const QStringList &a, const QStringList &roots) {
@@ -559,15 +725,9 @@ QVariantMap HostBridge::config() const {
 }
 
 QVariantList HostBridge::desktopApps() const {
-  const QString dataHome = env(QStringLiteral("XDG_DATA_HOME"));
-  const QString userDir = dataHome.startsWith(QChar('/'))
-    ? dataHome + QStringLiteral("/applications")
-    : env(QStringLiteral("HOME")) + QStringLiteral("/.local/share/applications");
-  const QStringList dirs = {
-    userDir,
-    QStringLiteral("/usr/local/share/applications"),
-    QStringLiteral("/usr/share/applications")
-  };
+  const QStringList dirs = appDirs(env(QStringLiteral("HOME")),
+                                   env(QStringLiteral("XDG_DATA_HOME")));
+  const QString userDir = dirs.first();
 
   QVariantList out;
   QSet<QString> seen;
@@ -590,6 +750,51 @@ QVariantList HostBridge::desktopApps() const {
     }
   }
   return out;
+}
+
+bool HostBridge::launchApp(const QString &id) const {
+  if (id.isEmpty() || id.size() > 256 || !id.endsWith(QStringLiteral(".desktop"))
+      || !QRegularExpression(QStringLiteral("^[A-Za-z0-9._+-]+\\.desktop$"))
+           .match(id).hasMatch()) return false;
+  const QString home = env(QStringLiteral("HOME"));
+  const QStringList dirs = appDirs(home, env(QStringLiteral("XDG_DATA_HOME")));
+  const QString userDir = dirs.first();
+  for (const QString &dir : dirs) {
+    const bool systemDir = dir != userDir;
+    const QFileInfo info(dir);
+    if (!info.isDir() || hasSymLink(dir)) continue;
+    if (systemDir && info.ownerId() != 0) continue;
+    const DesktopEntry entry = readDesktopEntry(dir, id, systemDir);
+    if (entry.id.isEmpty() || entry.exec.isEmpty() || entry.terminal) continue;
+    const QStringList argv = parseExec(entry.exec);
+    if (argv.isEmpty() || argv.size() > 32) continue;
+    const QString program = resolveProgram(argv.first(), home);
+    if (program.isEmpty()) continue;
+    const QString xdgData = env(QStringLiteral("XDG_DATA_HOME"));
+    QProcessEnvironment procEnv;
+    procEnv.insert(QStringLiteral("HOME"), home);
+    procEnv.insert(QStringLiteral("PATH"), QStringLiteral("/usr/local/bin:/usr/bin:/bin"));
+    procEnv.insert(QStringLiteral("XDG_CONFIG_HOME"), configHome());
+    procEnv.insert(QStringLiteral("XDG_DATA_HOME"),
+                   xdgData.startsWith(QChar('/')) ? xdgData : home + QStringLiteral("/.local/share"));
+    procEnv.insert(QStringLiteral("XDG_STATE_HOME"), stateHome());
+    procEnv.insert(QStringLiteral("XDG_CONFIG_DIRS"), QStringLiteral("/etc/xdg"));
+    procEnv.insert(QStringLiteral("XDG_DATA_DIRS"), QStringLiteral("/usr/local/share:/usr/share"));
+    for (const QString &key : {QStringLiteral("LANG"), QStringLiteral("LC_ALL"),
+                               QStringLiteral("XDG_RUNTIME_DIR"), QStringLiteral("WAYLAND_DISPLAY"),
+                               QStringLiteral("DBUS_SESSION_BUS_ADDRESS"),
+                               QStringLiteral("XDG_CURRENT_DESKTOP")}) {
+      const QByteArray value = qgetenv(key.toUtf8().constData());
+      if (!value.isEmpty()) procEnv.insert(key, QString::fromLocal8Bit(value));
+    }
+    QProcess proc;
+    proc.setProgram(program);
+    proc.setArguments(argv.mid(1));
+    proc.setProcessEnvironment(procEnv);
+    proc.setWorkingDirectory(home);
+    return proc.startDetached();
+  }
+  return false;
 }
 
 QStringList HostBridge::previewRoots() const {
@@ -1269,6 +1474,56 @@ int HostBridge::selfTest() {
     qunsetenv("XDG_DATA_HOME");
     check("desktopApps lee directorio del sistema", b.desktopApps().size() > 0);
     qputenv("XDG_DATA_HOME", dataHome.toUtf8());
+  }
+  check("parseExec desescapa comillas y códigos de campo",
+        parseExec(QStringLiteral("echo \"hola mundo\" %%f %u"))
+          == QStringList{QStringLiteral("echo"), QStringLiteral("hola mundo"),
+                         QStringLiteral("%f")}
+        && parseExec(QStringLiteral("echo 'a b'")).size() == 2);
+  check("parseExec rechaza comillas abiertas, controles y % inválido",
+        parseExec(QStringLiteral("echo \"sin cerrar")).isEmpty()
+        && parseExec(QStringLiteral("echo a\nb")).isEmpty()
+        && parseExec(QStringLiteral("echo a\\\nb")).isEmpty()
+        && parseExec(QStringLiteral("echo %z")).isEmpty());
+  check("resolveProgram acepta binarios del sistema y rechaza intérpretes",
+        !resolveProgram(QStringLiteral("echo"), home).isEmpty()
+        && resolveProgram(QStringLiteral("sh"), home).isEmpty()
+        && resolveProgram(QStringLiteral("python3.14"), home).isEmpty()
+        && resolveProgram(QStringLiteral("gawk"), home).isEmpty()
+        && resolveProgram(QStringLiteral("bashbug"), home).isEmpty()
+        && resolveProgram(QStringLiteral("bash -c"), home).isEmpty()
+        && resolveProgram(QStringLiteral("/tmp/evil"), home).isEmpty());
+  {
+    QFile okApp(appsDir + QStringLiteral("/luma-echo.desktop"));
+    if (okApp.open(QIODevice::WriteOnly))
+      okApp.write("[Desktop Entry]\nType=Application\nName=Echo\nExec=echo -n %f\n");
+    QFile shellApp(appsDir + QStringLiteral("/luma-shell.desktop"));
+    if (shellApp.open(QIODevice::WriteOnly))
+      shellApp.write("[Desktop Entry]\nType=Application\nName=Shell\nExec=bash -c 'id'\n");
+    QFile singleApp(appsDir + QStringLiteral("/luma-single.desktop"));
+    if (singleApp.open(QIODevice::WriteOnly))
+      singleApp.write("[Desktop Entry]\nType=Application\nName=Single\nExec=echo %f\n");
+    QFile termApp(appsDir + QStringLiteral("/luma-term.desktop"));
+    if (termApp.open(QIODevice::WriteOnly))
+      termApp.write("[Desktop Entry]\nType=Application\nName=Term\nExec=echo -n\nTerminal=true\n");
+  }
+  check("launchApp lanza argv validado",
+        b.launchApp(QStringLiteral("luma-echo.desktop"))
+        && b.launchApp(QStringLiteral("luma-single.desktop")));
+  check("launchApp rechaza shell, Terminal, NoDisplay y traversal",
+        !b.launchApp(QStringLiteral("luma-shell.desktop"))
+        && !b.launchApp(QStringLiteral("luma-term.desktop"))
+        && !b.launchApp(QStringLiteral("hidden.desktop"))
+        && !b.launchApp(QStringLiteral("../luma-echo.desktop"))
+        && !b.launchApp(QStringLiteral("no-existe.desktop")));
+  const QString sysDesktop = QStringLiteral("/usr/share/applications/org.gnome.Evince.desktop");
+  if (QFileInfo::exists(sysDesktop)) {
+    const DesktopEntry sys = readDesktopEntry(QStringLiteral("/usr/share/applications"),
+                                              QStringLiteral("org.gnome.Evince.desktop"), true);
+    const QStringList argv = parseExec(sys.exec);
+    check("parsea y resuelve un .desktop real del sistema", !argv.isEmpty()
+                                                            && !resolveProgram(argv.first(), home)
+                                                               .isEmpty());
   }
 
   qputenv("XDG_CONFIG_HOME", (isolated.path() + QStringLiteral("/nuevo/.config")).toUtf8());

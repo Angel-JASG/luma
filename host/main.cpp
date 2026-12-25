@@ -129,7 +129,7 @@ int main(int argc, char *argv[]) {
       QDir().mkpath(apps);
       QFile desktop(apps + QStringLiteral("/luma-qml.desktop"));
       if (desktop.open(QIODevice::WriteOnly))
-        desktop.write("[Desktop Entry]\nType=Application\nName=Probe App\nExec=probe %u\n");
+        desktop.write("[Desktop Entry]\nType=Application\nName=Probe App\nExec=echo -n %u\n");
       const QString docs = qmlIsolated.path() + QStringLiteral("/Documents");
       QDir().mkpath(docs);
       QFile probe(docs + QStringLiteral("/probe.txt"));

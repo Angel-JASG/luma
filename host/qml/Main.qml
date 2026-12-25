@@ -11,6 +11,7 @@ Window {
   flags: Qt.FramelessWindowHint
 
   property string selectedPath: ""
+  property string selectedAppId: ""
   property int selectedIndex: 0
   property var hostConfig: LumaHost.config()
   property bool filesEnabled: Boolean(hostConfig.features && hostConfig.features.files)
@@ -38,6 +39,8 @@ Window {
       && settings.setFeature("web", false)
       && LumaHost.config().features.web === false
     var okApps = DesktopApps.toRows(search.apps, "Probe", 5).length === 1
+      && LumaHost.launchApp("luma-qml.desktop")
+      && !LumaHost.launchApp("no-existe.desktop")
     return okFlow && okSettings && okApps
   }
 
@@ -48,6 +51,7 @@ Window {
     onRowsChanged: {
       root.selectedIndex = 0
       var first = search.rows.length > 0 ? search.rows[0] : null
+      root.selectedAppId = first && first.kind === "app" ? first.id : ""
       root.selectedPath = first && first.kind !== "app" ? first.path : ""
     }
     onPicked: {
@@ -56,7 +60,12 @@ Window {
   }
 
   function activate(shift) {
-    if (!root.filesEnabled || root.selectedPath.length === 0) return
+    if (!root.filesEnabled) return
+    if (root.selectedAppId.length > 0) {
+      if (!shift && LumaHost.launchApp(root.selectedAppId)) Qt.quit()
+      return
+    }
+    if (root.selectedPath.length === 0) return
     if (shift) {
       LumaHost.run(["wl-copy", "--", root.selectedPath], 6000, 65536)
       Qt.quit()
@@ -126,12 +135,14 @@ Window {
         if (search.rows.length === 0) return
         root.selectedIndex = (root.selectedIndex + 1) % search.rows.length
         var item = search.rows[root.selectedIndex]
+        root.selectedAppId = item.kind === "app" ? item.id : ""
         root.selectedPath = item.kind !== "app" ? item.path : ""
       }
       Keys.onUpPressed: {
         if (search.rows.length === 0) return
         root.selectedIndex = (root.selectedIndex - 1 + search.rows.length) % search.rows.length
         var item = search.rows[root.selectedIndex]
+        root.selectedAppId = item.kind === "app" ? item.id : ""
         root.selectedPath = item.kind !== "app" ? item.path : ""
       }
       Keys.onReturnPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
@@ -175,6 +186,7 @@ Window {
           anchors.fill: parent
           onClicked: {
             root.selectedIndex = index
+            root.selectedAppId = modelData.kind === "app" ? modelData.id : ""
             root.selectedPath = modelData.kind === "app" ? "" : modelData.path
           }
         }
