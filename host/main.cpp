@@ -96,6 +96,13 @@ int main(int argc, char *argv[]) {
       qputenv("XDG_CONFIG_HOME", qmlIsolated.path().toUtf8());
       qputenv("XDG_CACHE_HOME", qmlIsolated.path().toUtf8());
       qputenv("XDG_STATE_HOME", qmlIsolated.path().toUtf8());
+      qputenv("XDG_DATA_HOME", (qmlIsolated.path() + QStringLiteral("/xdgdata")).toUtf8());
+      qputenv("XDG_DATA_DIRS", QStringLiteral("/nonexistent").toUtf8());
+      const QString apps = qmlIsolated.path() + QStringLiteral("/xdgdata/applications");
+      QDir().mkpath(apps);
+      QFile desktop(apps + QStringLiteral("/luma-qml.desktop"));
+      if (desktop.open(QIODevice::WriteOnly))
+        desktop.write("[Desktop Entry]\nType=Application\nName=Probe App\nExec=probe %u\n");
       const QString docs = qmlIsolated.path() + QStringLiteral("/Documents");
       QDir().mkpath(docs);
       QFile probe(docs + QStringLiteral("/probe.txt"));
@@ -131,10 +138,10 @@ int main(int argc, char *argv[]) {
     if (!QMetaObject::invokeMethod(window, "integrationCheck",
                                    Q_RETURN_ARG(QVariant, integrated))
         || !integrated.toBool()) {
-      qCritical() << "integración QML falló: búsqueda, preview o ajustes";
+      qCritical() << "integración QML falló: búsqueda, preview, ajustes o apps";
       return 1;
     }
-    std::cout << "luma-host: QML ok (búsqueda, preview y ajustes)\n";
+    std::cout << "luma-host: QML ok (búsqueda, preview, ajustes y apps)\n";
     return 0;
   }
   if (!configureLayerShell(window)) return 1;

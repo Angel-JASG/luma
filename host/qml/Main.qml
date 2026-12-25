@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import "../DesktopApps.js" as DesktopApps
 
 // Raíz del anfitrión F1: búsqueda y preview de texto sin Quickshell ni Omarchy.
 Window {
@@ -36,7 +37,8 @@ Window {
       && LumaHost.config().features.web === true
       && settings.setFeature("web", false)
       && LumaHost.config().features.web === false
-    return okFlow && okSettings
+    var okApps = DesktopApps.toRows(LumaHost.desktopApps(), "Probe", 5).length === 1
+    return okFlow && okSettings && okApps
   }
 
   Search {
@@ -45,7 +47,8 @@ Window {
     query: input.text
     onRowsChanged: {
       root.selectedIndex = 0
-      root.selectedPath = search.rows.length > 0 ? search.rows[0].path : ""
+      var first = search.rows.length > 0 ? search.rows[0] : null
+      root.selectedPath = first && first.kind !== "app" ? first.path : ""
     }
     onPicked: {
       var result = LumaHost.run(["xdg-open", path], 6000, 65536)
@@ -123,12 +126,14 @@ Window {
       Keys.onDownPressed: {
         if (search.rows.length === 0) return
         root.selectedIndex = (root.selectedIndex + 1) % search.rows.length
-        root.selectedPath = search.rows[root.selectedIndex].path
+        var item = search.rows[root.selectedIndex]
+        root.selectedPath = item.kind !== "app" ? item.path : ""
       }
       Keys.onUpPressed: {
         if (search.rows.length === 0) return
         root.selectedIndex = (root.selectedIndex - 1 + search.rows.length) % search.rows.length
-        root.selectedPath = search.rows[root.selectedIndex].path
+        var item = search.rows[root.selectedIndex]
+        root.selectedPath = item.kind !== "app" ? item.path : ""
       }
       Keys.onReturnPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
       Keys.onEnterPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
@@ -160,7 +165,7 @@ Window {
         Text {
           anchors.fill: parent
           anchors.margins: 8
-          text: modelData.relative
+          text: modelData.kind === "app" ? modelData.name : modelData.relative
           color: "#e8eaed"
           font.pixelSize: 14
           elide: Text.ElideRight
@@ -171,7 +176,7 @@ Window {
           anchors.fill: parent
           onClicked: {
             root.selectedIndex = index
-            root.selectedPath = modelData.path
+            root.selectedPath = modelData.kind === "app" ? "" : modelData.path
           }
         }
       }

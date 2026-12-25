@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QUrl>
 #include <cerrno>
@@ -59,7 +60,8 @@ const QStringList DEFAULT_FEATURES = {
 const QStringList ALLOWED_ENV = {
   QStringLiteral("HOME"), QStringLiteral("XDG_CONFIG_HOME"),
   QStringLiteral("XDG_CACHE_HOME"), QStringLiteral("XDG_STATE_HOME"),
-  QStringLiteral("XDG_RUNTIME_DIR"), QStringLiteral("LANG"), QStringLiteral("LC_ALL")
+  QStringLiteral("XDG_RUNTIME_DIR"), QStringLiteral("XDG_DATA_HOME"),
+  QStringLiteral("LANG"), QStringLiteral("LC_ALL")
 };
 
 bool hasSymLink(const QString &path) {
@@ -154,7 +156,7 @@ QString existingOwnedAncestor(const QString &root) {
 
 int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
                        const QString &trustedRoot, const QString &createFrom,
-                       const QString &chmodRoot = QString()) {
+                       const QString &chmodRoot = QString(), bool allowSystemRoot = false) {
   if (path.isEmpty() || !path.startsWith(QChar('/'))) return -1;
   if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
     return -1;
@@ -187,7 +189,8 @@ int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
     if (next < 0) return -1;
     struct stat st;
     if (::fstat(next, &st) != 0
-        || (insideRoot && st.st_uid != static_cast<uid_t>(::getuid()))) {
+        || (insideRoot && st.st_uid != static_cast<uid_t>(::getuid())
+            && !(allowSystemRoot && st.st_uid == 0))) {
       ::close(next);
       return -1;
     }
@@ -203,6 +206,71 @@ int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
   if (last == "." || last == ".." || last.contains('\0')) { ::close(fd); return -1; }
   *leaf = QString::fromUtf8(last);
   return fd;
+}
+
+QVariantMap parseDesktopFile(const QString &dir, const QString &fileName, bool systemDir) {
+  const QString path = dir + QChar('/') + fileName;
+  QString leaf;
+  const int parent = openVerifiedParent(path, &leaf, false, dir, dir,
+                                        QString(), systemDir);
+  if (parent < 0) return QVariantMap();
+  const int fd = ::openat(parent, leaf.toUtf8().constData(),
+                          O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  ::close(parent);
+  if (fd < 0) return QVariantMap();
+  struct stat st;
+  const uid_t uid = static_cast<uid_t>(::getuid());
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink > 1
+      || st.st_size > 65536
+      || (st.st_uid != uid && !(systemDir && st.st_uid == 0))) {
+    ::close(fd);
+    return QVariantMap();
+  }
+  QFile file;
+  if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+    ::close(fd);
+    return QVariantMap();
+  }
+  const QByteArray data = file.read(65536);
+  const QString text = QString::fromUtf8(data);
+  bool inEntry = false;
+  QString name;
+  QString exec;
+  QString icon;
+  QString type;
+  QString noDisplay;
+  QString hidden;
+  const QStringList lines = text.split(QChar('\n'));
+  for (const QString &raw : lines) {
+    const QString line = raw.trimmed();
+    if (line.isEmpty() || line.startsWith(QChar('#'))) continue;
+    if (line.startsWith(QChar('['))) {
+      inEntry = line == QStringLiteral("[Desktop Entry]");
+      continue;
+    }
+    if (!inEntry) continue;
+    const int eq = line.indexOf(QChar('='));
+    if (eq <= 0) continue;
+    const QString key = line.left(eq).trimmed();
+    const QString value = line.mid(eq + 1).trimmed();
+    if (key == QStringLiteral("Name")) name = value;
+    else if (key == QStringLiteral("Exec")) exec = value;
+    else if (key == QStringLiteral("Icon")) icon = value;
+    else if (key == QStringLiteral("Type")) type = value;
+    else if (key == QStringLiteral("NoDisplay")) noDisplay = value;
+    else if (key == QStringLiteral("Hidden")) hidden = value;
+  }
+  if (name.isEmpty() || (type.size() > 0 && type != QStringLiteral("Application"))
+      || noDisplay.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0
+      || hidden.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0)
+    return QVariantMap();
+  exec = exec.remove(QRegularExpression(QStringLiteral("%[fFuUdDnNickvm]"))).trimmed();
+  return QVariantMap{
+    {QStringLiteral("id"), fileName},
+    {QStringLiteral("name"), name},
+    {QStringLiteral("exec"), exec},
+    {QStringLiteral("icon"), icon}
+  };
 }
 
 bool validArgs(const QString &prog, const QStringList &a, const QStringList &roots) {
@@ -381,6 +449,40 @@ QVariantMap HostBridge::config() const {
   }
   out.insert(QStringLiteral("features"), features);
   if (applied) out.insert(QStringLiteral("source"), QStringLiteral("user"));
+  return out;
+}
+
+QVariantList HostBridge::desktopApps() const {
+  const QString dataHome = env(QStringLiteral("XDG_DATA_HOME"));
+  const QString userDir = dataHome.startsWith(QChar('/'))
+    ? dataHome + QStringLiteral("/applications")
+    : env(QStringLiteral("HOME")) + QStringLiteral("/.local/share/applications");
+  const QStringList dirs = {
+    userDir,
+    QStringLiteral("/usr/local/share/applications"),
+    QStringLiteral("/usr/share/applications")
+  };
+
+  QVariantList out;
+  QSet<QString> seen;
+  for (const QString &dir : dirs) {
+    if (out.size() >= 400) break;
+    const bool systemDir = dir != userDir;
+    const QFileInfo info(dir);
+    if (!info.isDir() || hasSymLink(dir)) continue;
+    if (systemDir && info.ownerId() != 0) continue;
+    const QFileInfoList files = QDir(dir).entryInfoList({QStringLiteral("*.desktop")},
+      QDir::Files | QDir::NoSymLinks, QDir::Name);
+    for (const QFileInfo &file : files) {
+      if (out.size() >= 400) break;
+      const QString id = file.fileName();
+      if (seen.contains(id)) continue;
+      const QVariantMap parsed = parseDesktopFile(dir, id, systemDir);
+      if (parsed.isEmpty()) continue;
+      seen.insert(id);
+      out << parsed;
+    }
+  }
   return out;
 }
 
@@ -616,6 +718,7 @@ int HostBridge::selfTest() {
   const QByteArray oldWayland = qgetenv("WAYLAND_DISPLAY");
   const QByteArray oldDbus = qgetenv("DBUS_SESSION_BUS_ADDRESS");
   const QByteArray oldDesktop = qgetenv("XDG_CURRENT_DESKTOP");
+  const QByteArray oldDataHome = qgetenv("XDG_DATA_HOME");
   qputenv("HOME", isolated.path().toUtf8());
   qputenv("XDG_CONFIG_HOME", isolated.path().toUtf8());
   qputenv("XDG_CACHE_HOME", isolated.path().toUtf8());
@@ -797,7 +900,7 @@ int HostBridge::selfTest() {
         && !ALLOWED_PROGRAMS.contains(QStringLiteral("sh"))
         && !ALLOWED_PROGRAMS.contains(QStringLiteral("timeout")));
   check("allowlist de entorno acotada",
-        ALLOWED_ENV.size() == 7 && !ALLOWED_ENV.contains(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"))
+        ALLOWED_ENV.size() == 8 && !ALLOWED_ENV.contains(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"))
         && !ALLOWED_ENV.contains(QStringLiteral("WAYLAND_DISPLAY")));
   const auto hang = b.run({QStringLiteral("sleep"), QStringLiteral("20")}, 800);
   check("run mata al superar timeout", !hang.value(QStringLiteral("ok")).toBool()
@@ -908,6 +1011,37 @@ int HostBridge::selfTest() {
         b.writeText(configPath, QStringLiteral("{ roto")).value(QStringLiteral("ok")).toBool()
         && b.config().value(QStringLiteral("source")).toString() == QStringLiteral("defaults"));
 
+  const QString dataHome = isolated.path() + QStringLiteral("/xdgdata");
+  const QString appsDir = dataHome + QStringLiteral("/applications");
+  QDir().mkpath(appsDir);
+  {
+    QFile probe(appsDir + QStringLiteral("/luma-probe.desktop"));
+    if (probe.open(QIODevice::WriteOnly))
+      probe.write("[Desktop Entry]\nType=Application\nName=Probe App\nExec=probe %u\nIcon=probe\n");
+    QFile hidden(appsDir + QStringLiteral("/hidden.desktop"));
+    if (hidden.open(QIODevice::WriteOnly))
+      hidden.write("[Desktop Entry]\nType=Application\nName=Hidden App\nNoDisplay=true\nExec=hidden\n");
+  }
+  qputenv("XDG_DATA_HOME", dataHome.toUtf8());
+  const QVariantList apps = b.desktopApps();
+  bool foundProbe = false;
+  bool foundHidden = false;
+  for (const QVariant &entry : apps) {
+    const QVariantMap map = entry.toMap();
+    const QString id = map.value(QStringLiteral("id")).toString();
+    if (id == QStringLiteral("hidden.desktop")) foundHidden = true;
+    if (id == QStringLiteral("luma-probe.desktop")) {
+      foundProbe = map.value(QStringLiteral("name")).toString() == QStringLiteral("Probe App")
+                   && map.value(QStringLiteral("exec")).toString() == QStringLiteral("probe");
+    }
+  }
+  check("desktopApps lee .desktop y omite NoDisplay", foundProbe && !foundHidden);
+  if (QFileInfo(QStringLiteral("/usr/share/applications")).isDir()) {
+    qunsetenv("XDG_DATA_HOME");
+    check("desktopApps lee directorio del sistema", b.desktopApps().size() > 0);
+    qputenv("XDG_DATA_HOME", dataHome.toUtf8());
+  }
+
   qputenv("XDG_CONFIG_HOME", (isolated.path() + QStringLiteral("/nuevo/.config")).toUtf8());
   check("writeText crea padres ausentes bajo HOME",
         b.writeText(b.configHome() + QStringLiteral("/luma/config.json"), QStringLiteral("{}"))
@@ -922,6 +1056,7 @@ int HostBridge::selfTest() {
   qputenv("WAYLAND_DISPLAY", oldWayland);
   qputenv("DBUS_SESSION_BUS_ADDRESS", oldDbus);
   qputenv("XDG_CURRENT_DESKTOP", oldDesktop);
+  qputenv("XDG_DATA_HOME", oldDataHome);
 
   std::cout << "\nhost-bridge: " << passed << " passed, " << failed << " failed\n";
   return failed > 0 ? 1 : 0;

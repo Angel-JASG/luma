@@ -1,4 +1,5 @@
 import QtQuick
+import "../DesktopApps.js" as DesktopApps
 import "../../core/Files.js" as Files
 import "../../core/Preview.js" as Preview
 
@@ -43,9 +44,10 @@ Item {
       }
     }
     var ranked = Files.rank(all, text, root.limit)
-    var out = []
-    for (var k = 0; k < ranked.length; k++) {
+    var out = DesktopApps.toRows(LumaHost.desktopApps(), text, Math.min(12, root.limit))
+    for (var k = 0; k < ranked.length && out.length < root.limit; k++) {
       out.push({
+        kind: "file",
         name: clean(ranked[k].name),
         relative: clean(ranked[k].relative),
         path: clean(ranked[k].path)
