@@ -48,7 +48,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    dibuja el material con `borderStyle`, `stripe`, `specular`, `volume`,
    `bevel`, `sheen`, `sweep`, `borderGradient`, halos y efectos `scanlines` o
    `matrix`; `host/qml/ActionPreview.qml` muestra calc y divisas en una fila
-   compacta con icono SVG y valor a la derecha, y `host/Icons.js` tiñe los
+   compacta con icono SVG y valor a la derecha para calc, divisas, unidades,
+   hora, quicklinks y web, y `host/Icons.js` tiñe los
    SVG con el tema. `HostBridge::appIconPath()` resuelve iconos XDG de apps y
    `LumaImageProvider` sirve iconos y previews de imagen desde fd verificado.
    El cuerpo crece según el contenido, sin cajas vacías.
@@ -81,7 +82,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
    oráculo `core/Config.js`; la UI respeta `files`, `previews` y `calc`, y
-   `currency` se activa por ajustes. Quedan cero imports
+   `currency`, `units`, `time`, `quicklinks` y `web` se activan por ajustes.
+   Quedan cero imports
    de Omarchy y la retirada de `bash -lc` y del espejo del menú.
 5. **Cierre**: verificación local y versión `0.2.0` al terminar F1.
 
