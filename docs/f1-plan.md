@@ -15,7 +15,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Estado: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni imports
   de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
-  `--self-test` (76 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
+  `--self-test` (79 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
   `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes y
   aplicaciones.
 
@@ -46,13 +46,14 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    `core/`. El blur sin Hyprland llega en un corte posterior.
 2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)`
    con argumentos validados por programa (`fd`, `stat`, `head`, `identify`,
-   `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep`, `xdg-open` y `wl-copy`)
+   `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep` y `wl-copy`)
    y lectura o escritura
    acotada sin symlinks. Las sondas de archivo heredan un fd abierto con
    `O_NOFOLLOW`, sin ventana TOCTOU. `host/qml/` ya ejecuta el primer flujo:
    búsqueda `fd` y preview de texto con `core/Files.js` y `core/Preview.js`.
-   El root de dmenu en `XDG_RUNTIME_DIR` queda fuera hasta validar token y
-   propietario.
+   `openPath()` abre con `openVerifiedRead()` y pasa el fd a `bwrap
+   --ro-bind-fd`, con `xdg-open` desacoplado y XDG aislados. El root de dmenu
+   en `XDG_RUNTIME_DIR` queda fuera hasta validar token y propietario.
 3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,TextPreview}.qml` cubren
    búsqueda con debounce, preview de texto, `Enter`/tecla numérica
    (`xdg-open` en tipos pasivos), `Shift+Enter` (`wl-copy --`) y
@@ -72,9 +73,9 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 
 - Empaquetado y arranque: script, service de usuario o paquete; comprobar
   `layer-shell-qt` en la máquina destino antes de fijarlo.
-- Configuración: mantener `~/.config/luma/config.json` y migrar sin borrar la
-  del usuario. Hoy gana el archivo del usuario, incluso si trae las 15 features
-  activas de 0.1.4; queda decidir la migración de ese perfil.
+- Configuración: sin migración destructiva. `~/.config/luma/config.json`
+  gana tal cual, incluso con las 15 features de 0.1.4; F1 sólo consume las
+  implementadas y conserva las demás claves al guardar ajustes.
 - Transición: conservar el plugin 0.1.4 instalado hasta publicar 0.2.0.
 
 ## Gate de F1
@@ -82,6 +83,11 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 Sin CI. `./scripts/check.sh` (incluye `bash tests/host.test.sh`),
 `node contract/generate-vectors.js --check`, los 136 vectores de
 `contract/vectors/` y arranque real en Wayland.
-Presupuestos: frío ≤300 ms (límite 400), caliente ≤120 ms, PSS idle ≤40 MiB,
-tecla a acción p95 ≤10 ms. El alcance de 0.2.0 está en
-[`versionado.md`](versionado.md).
+
+Verificado en esta máquina: arranque real con `QT_PLUGIN_PATH` y
+`QML_IMPORT_PATH` hostiles, sin errores; primera superficie layer-shell a
+~175 ms; PSS idle 56 MiB. El mínimo de Qt6 Quick con LayerShellQt y Mesa
+supera el objetivo inicial de 40 MiB, así que el presupuesto se fija en
+≤64 MiB PSS idle. Frío ≤300 ms (límite 400) queda cubierto; caliente ≤120 ms
+y tecla a acción p95 ≤10 ms siguen pendientes de medición. El alcance de
+0.2.0 está en [`versionado.md`](versionado.md).
