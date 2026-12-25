@@ -16,6 +16,10 @@ target_link_libraries(luma-host PRIVATE
   Qt6::Quick
   LayerShellQt::Interface
 )
+get_filename_component(LUMA_THEMES_INDEX
+  "${CMAKE_CURRENT_SOURCE_DIR}/../themes/index.json" ABSOLUTE)
+
 target_compile_definitions(luma-host PRIVATE
   LUMA_QML_MAIN="${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml"
+  LUMA_THEMES_INDEX="${LUMA_THEMES_INDEX}"
 )

@@ -1,6 +1,8 @@
 #include "HostBridge.hpp"
 
+#include <QCoreApplication>
 #include <QDateTime>
+#include <QJsonArray>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QJsonDocument>
@@ -158,6 +160,7 @@ QString existingOwnedAncestor(const QString &root) {
 int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
                        const QString &trustedRoot, const QString &createFrom,
                        const QString &chmodRoot = QString(), bool allowSystemRoot = false) {
+  const QString rootClean = QDir::cleanPath(trustedRoot);
   if (path.isEmpty() || !path.startsWith(QChar('/'))) return -1;
   if (path.contains(QChar('\0')) || path.contains(QChar('\n')) || path.contains(QChar('\r')))
     return -1;
@@ -172,8 +175,8 @@ int openVerifiedParent(const QString &path, QString *leaf, bool createDirs,
     const QByteArray name = parts[i].toUtf8();
     if (name == "." || name == ".." || name.contains('\0')) { ::close(fd); return -1; }
     current += QChar('/') + parts[i];
-    const bool insideRoot = !trustedRoot.isEmpty()
-      && (current == trustedRoot || current.startsWith(trustedRoot + QChar('/')));
+    const bool insideRoot = !rootClean.isEmpty()
+      && (current == rootClean || current.startsWith(rootClean + QChar('/')));
     int next = ::openat(fd, name.constData(),
                         O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     bool created = false;
@@ -315,6 +318,35 @@ QStringList openWrapArgs(const QString &path, int fd,
   if (command.isEmpty()) wrap << QStringLiteral("xdg-open") << path;
   else wrap << command;
   return wrap;
+}
+
+// Lee un JSON acotado bajo un directorio fijo, sin seguir symlinks y validando
+// uid y nlink en la hoja. Devuelve bytes vacíos si algo falla.
+QByteArray readBoundedJson(const QString &path, const QString &trustedDir,
+                           int maxBytes, bool allowSystemRoot = false) {
+  QString leaf;
+  const QString dirClean = QDir::cleanPath(trustedDir);
+  const int parent = openVerifiedParent(path, &leaf, false, dirClean, dirClean,
+                                        QString(), allowSystemRoot);
+  if (parent < 0) return QByteArray();
+  const int fd = ::openat(parent, leaf.toUtf8().constData(),
+                          O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  ::close(parent);
+  if (fd < 0) return QByteArray();
+  struct stat st;
+  const uid_t uid = static_cast<uid_t>(::getuid());
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink > 1
+      || st.st_size > maxBytes
+      || (st.st_uid != uid && !(allowSystemRoot && st.st_uid == 0))) {
+    ::close(fd);
+    return QByteArray();
+  }
+  QFile file;
+  if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+    ::close(fd);
+    return QByteArray();
+  }
+  return file.read(maxBytes);
 }
 
 struct DesktopEntry {
@@ -722,6 +754,72 @@ QVariantMap HostBridge::config() const {
   out.insert(QStringLiteral("features"), features);
   if (applied) out.insert(QStringLiteral("source"), QStringLiteral("user"));
   return out;
+}
+
+QVariantMap HostBridge::theme() const {
+  const QString binDir = QCoreApplication::applicationDirPath();
+  const QStringList candidates = {
+    QStringLiteral(LUMA_THEMES_INDEX),
+    QDir::cleanPath(binDir + QStringLiteral("/../share/luma/themes/index.json")),
+    QDir::cleanPath(binDir + QStringLiteral("/../themes/index.json"))
+  };
+  QJsonArray themes;
+  for (const QString &index : candidates) {
+    const QString dir = QFileInfo(index).absolutePath();
+    const bool systemIndex = QFileInfo(dir).ownerId() == 0;
+    const QByteArray bytes = readBoundedJson(index, dir, 1024 * 1024, systemIndex);
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes);
+    if (doc.isObject() && doc.object().value(QStringLiteral("themes")).isArray()) {
+      themes = doc.object().value(QStringLiteral("themes")).toArray();
+      break;
+    }
+  }
+  if (themes.isEmpty()) return QVariantMap();
+
+  const QRegularExpression validId(QStringLiteral("^[a-z0-9][a-z0-9._-]*\\z"));
+  const QString configDir = QDir::cleanPath(configHome() + QStringLiteral("/luma"));
+  const QString omarchyDir = QDir::cleanPath(configHome() + QStringLiteral("/omarchy"));
+  QString requested;
+  const QByteArray userCfg = readBoundedJson(
+    configDir + QStringLiteral("/config.json"), configDir, 65536);
+  const QJsonDocument cfgDoc = QJsonDocument::fromJson(userCfg);
+  if (cfgDoc.isObject()) {
+    const QString candidate = cfgDoc.object().value(QStringLiteral("theme")).toString();
+    if (validId.match(candidate).hasMatch()) requested = candidate;
+  }
+  if (requested.isEmpty()) {
+    const QByteArray shellCfg = readBoundedJson(
+      omarchyDir + QStringLiteral("/shell.json"), omarchyDir, 1024 * 1024);
+    const QJsonDocument shellDoc = QJsonDocument::fromJson(shellCfg);
+    if (shellDoc.isObject()) {
+      const QJsonArray plugins = shellDoc.object().value(QStringLiteral("plugins")).toArray();
+      for (const QJsonValue &item : plugins) {
+        if (!item.isObject()) continue;
+        const QJsonObject obj = item.toObject();
+        if (obj.value(QStringLiteral("id")).toString() != QStringLiteral("angel-jasg.luma"))
+          continue;
+        const QString candidate = obj.value(QStringLiteral("theme")).toString();
+        if (validId.match(candidate).hasMatch()) requested = candidate;
+      }
+    }
+  }
+  if (requested.isEmpty()) requested = QStringLiteral("glass");
+
+  QVariantMap found;
+  for (const QJsonValue &item : themes) {
+    if (!item.isObject()) continue;
+    const QJsonObject entry = item.toObject();
+    if (entry.value(QStringLiteral("id")).toString() == requested) {
+      found = entry.value(QStringLiteral("theme")).toVariant().toMap();
+      break;
+    }
+  }
+  if (found.isEmpty() && !themes.isEmpty() && themes.first().isObject()) {
+    found = themes.first().toObject().value(QStringLiteral("theme")).toVariant().toMap();
+    requested = themes.first().toObject().value(QStringLiteral("id")).toString();
+  }
+  found.insert(QStringLiteral("id"), requested);
+  return found;
 }
 
 QVariantList HostBridge::desktopApps() const {
@@ -1455,6 +1553,20 @@ int HostBridge::selfTest() {
   check("config inválido cae a defaults",
         b.writeText(configPath, QStringLiteral("{ roto")).value(QStringLiteral("ok")).toBool()
         && b.config().value(QStringLiteral("source")).toString() == QStringLiteral("defaults"));
+  const auto defaultTheme = b.theme();
+  check("theme carga tokens del catalogo curado",
+        !defaultTheme.isEmpty()
+        && defaultTheme.value(QStringLiteral("palette")).toMap()
+          .value(QStringLiteral("ink")).toString().length() > 0
+        && defaultTheme.value(QStringLiteral("parts")).toMap()
+          .value(QStringLiteral("panel")).toMap()
+          .value(QStringLiteral("background")).toString().length() > 0);
+  check("theme respeta el tema del config de usuario",
+        b.writeText(configPath, QStringLiteral("{\"theme\":\"pixel-art\"}"))
+          .value(QStringLiteral("ok")).toBool()
+        && b.theme().value(QStringLiteral("id")).toString() == QStringLiteral("pixel-art")
+        && b.theme().value(QStringLiteral("palette")).toMap()
+          .value(QStringLiteral("accent")).toString() == QStringLiteral("#4de2ff"));
 
   const QString dataHome = isolated.path() + QStringLiteral("/xdgdata");
   const QString appsDir = dataHome + QStringLiteral("/applications");

@@ -21,6 +21,7 @@ class HostBridge : public QObject {
   Q_INVOKABLE QString runtimeDir() const;
   Q_INVOKABLE QStringList searchRoots() const;
   Q_INVOKABLE QVariantMap config() const;
+  Q_INVOKABLE QVariantMap theme() const;
   Q_INVOKABLE QVariantList desktopApps() const;
 
   Q_INVOKABLE QVariantMap run(const QStringList &argv,

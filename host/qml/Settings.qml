@@ -4,6 +4,8 @@ import QtQuick
 Item {
   id: root
   property var features: ({})
+  property var theme: ({})
+  property string fontFamily: ""
   property string error: ""
   signal close()
   signal saved()
@@ -42,11 +44,21 @@ Item {
     return setFeature(key, !(root.features && root.features[key]))
   }
 
+  readonly property color ink: theme && theme.palette ? theme.palette.ink : "#edf5f0"
+  readonly property color muted: theme && theme.palette ? theme.palette.muted : "#8e9490"
+  readonly property color accent: theme && theme.palette ? theme.palette.accent : "#8fe6c6"
+  readonly property color danger: theme && theme.palette && theme.palette.danger
+    ? theme.palette.danger : "#ef7b8c"
+  readonly property int radius: theme && theme.radius !== undefined ? theme.radius : 12
+
   Rectangle {
     anchors.fill: parent
-    radius: 10
-    color: "#1b1e24"
-    border.color: "#30343c"
+    radius: root.radius
+    color: theme && theme.parts && theme.parts.settings
+      ? theme.parts.settings.background : "#f016181c"
+    border.color: theme && theme.parts && theme.parts.settings
+      && theme.parts.settings.border ? theme.parts.settings.border.color : "#42a79af5"
+    border.width: 1
 
     Column {
       anchors.fill: parent
@@ -56,7 +68,8 @@ Item {
       Text {
         width: parent.width
         text: "Ajustes · funciones"
-        color: "#e8eaed"
+        color: root.accent
+        font.family: root.fontFamily
         font.pixelSize: 16
         textFormat: Text.PlainText
       }
@@ -64,7 +77,8 @@ Item {
       Text {
         width: parent.width
         text: root.error
-        color: "#e58a8a"
+        color: root.danger
+        font.family: root.fontFamily
         font.pixelSize: 12
         textFormat: Text.PlainText
       }
@@ -79,8 +93,12 @@ Item {
         delegate: Rectangle {
           width: list.width
           height: 30
-          radius: 5
-          color: index % 2 === 0 ? "#22262e" : "#1e2229"
+          radius: theme && theme.rowRadius !== undefined ? theme.rowRadius : 5
+          color: root.features && root.features[modelData]
+            ? (theme && theme.parts && theme.parts["row.selected"]
+               ? theme.parts["row.selected"].background : "#298fe6c6")
+            : (theme && theme.parts && theme.parts.row
+               ? theme.parts.row.background : "#08121616")
 
           Row {
             anchors.fill: parent
@@ -91,7 +109,8 @@ Item {
               anchors.verticalCenter: parent.verticalCenter
               width: 150
               text: modelData
-              color: "#e8eaed"
+              color: root.ink
+              font.family: root.fontFamily
               font.pixelSize: 13
               textFormat: Text.PlainText
             }
@@ -99,7 +118,8 @@ Item {
             Text {
               anchors.verticalCenter: parent.verticalCenter
               text: root.features && root.features[modelData] ? "on" : "off"
-              color: root.features && root.features[modelData] ? "#8fd19e" : "#8fa0b5"
+              color: root.features && root.features[modelData] ? root.accent : root.muted
+              font.family: root.fontFamily
               font.pixelSize: 13
               textFormat: Text.PlainText
             }
@@ -115,7 +135,8 @@ Item {
       Text {
         width: parent.width
         text: "Esc para volver"
-        color: "#8fa0b5"
+        color: root.muted
+        font.family: root.fontFamily
         font.pixelSize: 12
         textFormat: Text.PlainText
       }

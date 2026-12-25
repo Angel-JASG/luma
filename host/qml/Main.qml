@@ -2,21 +2,73 @@ import QtQuick
 import QtQuick.Window
 import "../DesktopApps.js" as DesktopApps
 
-// Raíz del anfitrión F1: búsqueda y preview de archivos sin Quickshell ni Omarchy.
+// Raíz del anfitrión F1: búsqueda y preview con los tokens del tema activo.
 Window {
   id: root
   width: 900
   height: 420
-  color: "#16181c"
+  color: "transparent"
   flags: Qt.FramelessWindowHint
 
   property string selectedPath: ""
   property string selectedAppId: ""
   property int selectedIndex: 0
   property var hostConfig: LumaHost.config()
+  property var theme: LumaHost.theme()
   property bool filesEnabled: Boolean(hostConfig.features && hostConfig.features.files)
   property bool previewsEnabled: Boolean(hostConfig.features && hostConfig.features.previews)
   property bool settingsOpen: false
+
+  function part(name, key, fallback) {
+    var group = theme && theme.parts ? theme.parts[name] : null
+    if (!group || group[key] === undefined || group[key] === null) return fallback
+    return group[key]
+  }
+
+  function partBorder(name, key, fallback) {
+    var border = part(name, "border", null)
+    if (!border || border[key] === undefined || border[key] === null) return fallback
+    return border[key]
+  }
+
+  readonly property color ink: theme && theme.palette && theme.palette.ink
+    ? theme.palette.ink : "#edf5f0"
+  readonly property color muted: theme && theme.palette && theme.palette.muted
+    ? theme.palette.muted : "#8e9490"
+  readonly property color accent: theme && theme.palette && theme.palette.accent
+    ? theme.palette.accent : "#8fe6c6"
+  readonly property color panelBg: part("panel", "background", "#f016181c")
+  readonly property color panelBorder: partBorder("panel", "color", "#42a79af5")
+  readonly property int panelRadius: theme && theme.radius !== undefined ? theme.radius : 18
+  readonly property int panelBorderWidth: partBorder("panel", "width", 1)
+  readonly property color fieldBg: part("field", "background", "#0b8fe6c6")
+  readonly property color fieldBorder: partBorder("field", "color", "#3d8fe6c6")
+  readonly property int fieldRadius: theme && theme.fieldRadius !== undefined
+    ? theme.fieldRadius : Math.max(0, panelRadius - 4)
+  readonly property int fieldHeight: theme && theme.fieldHeight !== undefined
+    ? theme.fieldHeight : 52
+  readonly property color listBg: part("list", "background", "#08121616")
+  readonly property color listBorder: partBorder("list", "color", panelBorder)
+  readonly property color previewBg: part("preview", "background", "#08121616")
+  readonly property color previewBorder: partBorder("preview", "color", panelBorder)
+  readonly property color rowBg: part("row", "background", "transparent")
+  readonly property color rowSelectedBg: part("row.selected", "background", "#298fe6c6")
+  readonly property color rowSelectedInk: part("row.selected", "text", ink)
+  readonly property color rowMuted: part("row", "muted", muted)
+  readonly property int rowRadius: theme && theme.rowRadius !== undefined ? theme.rowRadius : 8
+  readonly property int spacing: theme && theme.spacing !== undefined ? theme.spacing : 9
+  readonly property int bodySize: theme && theme.typography && theme.typography.rowSize
+    ? theme.typography.rowSize : 14
+  readonly property int headingSize: theme && theme.typography && theme.typography.size
+    ? theme.typography.size : 20
+  readonly property bool pixelFont: theme && theme.typography
+    && String(theme.typography.family) === "pixel"
+  readonly property string fontFamily: pixelFont ? pixel.name : ""
+
+  FontLoader {
+    id: pixel
+    source: "../../assets/fonts/Silkscreen-Regular.ttf"
+  }
 
   // Comprobación de integración para --check-qml; no se expone a la UI.
   function integrationCheck() {
@@ -60,10 +112,20 @@ Window {
     instant.query = "100 USD a MXN"
     instant.refresh()
     var okCurrency = cacheOk && instant.text === "2000 MXN"
+    var okTheme = Boolean(root.theme && root.theme.id
+      && root.theme.palette && root.theme.parts)
     instant.calcEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.calc)
     instant.currencyEnabled = Boolean(root.hostConfig.features && root.hostConfig.features.currency)
     instant.query = input.text
-    return okFlow && okImage && okSettings && okApps && okCalc && okCurrency
+    return okFlow && okImage && okSettings && okApps && okCalc && okCurrency && okTheme
+  }
+
+  Rectangle {
+    anchors.fill: parent
+    radius: root.panelRadius
+    color: root.panelBg
+    border.color: root.panelBorder
+    border.width: root.panelBorderWidth
   }
 
   Search {
@@ -116,11 +178,13 @@ Window {
     id: settings
     z: 10
     visible: root.settingsOpen
-    x: 20
-    y: 90
-    width: parent.width - 40
-    height: parent.height - 110
+    x: root.spacing + 8
+    y: root.fieldHeight + root.spacing * 2 + 8
+    width: parent.width - (root.spacing + 8) * 2
+    height: parent.height - y - (root.spacing + 8)
     features: root.hostConfig.features
+    theme: root.theme
+    fontFamily: root.fontFamily
     onSaved: root.hostConfig = LumaHost.config()
     onClose: {
       root.settingsOpen = false
@@ -129,21 +193,23 @@ Window {
   }
 
   Rectangle {
-    x: 20
-    y: 18
-    width: parent.width - 40
-    height: 56
-    radius: 10
-    color: "#1f2229"
-    border.color: "#3a3f47"
+    x: root.spacing + 8
+    y: root.spacing + 8
+    width: parent.width - (root.spacing + 8) * 2
+    height: root.fieldHeight
+    radius: root.fieldRadius
+    color: root.fieldBg
+    border.color: root.fieldBorder
+    border.width: 1
 
     TextInput {
       id: input
       anchors.fill: parent
-      anchors.margins: 16
+      anchors.margins: 14
       maximumLength: 512
-      color: "#e8eaed"
-      font.pixelSize: 20
+      color: root.ink
+      font.family: root.fontFamily
+      font.pixelSize: root.headingSize
       focus: true
       onTextChanged: {
         if (text.trim() === "ajustes") {
@@ -180,33 +246,35 @@ Window {
   }
 
   Rectangle {
-    x: 20
-    y: 90
-    width: 360
-    height: parent.height - 110
-    radius: 10
-    color: "#1b1e24"
-    border.color: "#30343c"
+    x: root.spacing + 8
+    y: root.fieldHeight + root.spacing * 2 + 8
+    width: 340
+    height: parent.height - y - (root.spacing + 8)
+    radius: Math.max(0, root.panelRadius - 4)
+    color: root.listBg
+    border.color: root.listBorder
+    border.width: 1
 
     ListView {
       id: list
       anchors.fill: parent
-      anchors.margins: 8
+      anchors.margins: 6
       model: search.rows
       currentIndex: root.selectedIndex
       clip: true
       delegate: Rectangle {
         width: list.width
-        height: 34
-        radius: 6
-        color: index === root.selectedIndex ? "#2b3340" : "transparent"
+        height: root.bodySize + 20
+        radius: root.rowRadius
+        color: index === root.selectedIndex ? root.rowSelectedBg : root.rowBg
 
         Text {
           anchors.fill: parent
           anchors.margins: 8
           text: modelData.kind === "app" ? modelData.name : modelData.relative
-          color: "#e8eaed"
-          font.pixelSize: 14
+          color: index === root.selectedIndex ? root.rowSelectedInk : root.ink
+          font.family: root.fontFamily
+          font.pixelSize: root.bodySize
           elide: Text.ElideRight
           textFormat: Text.PlainText
         }
@@ -224,13 +292,14 @@ Window {
   }
 
   Rectangle {
-    x: 396
-    y: 90
-    width: parent.width - 416
-    height: parent.height - 110
-    radius: 10
-    color: "#1b1e24"
-    border.color: "#30343c"
+    x: root.spacing * 2 + 356
+    y: root.fieldHeight + root.spacing * 2 + 8
+    width: parent.width - x - (root.spacing + 8)
+    height: parent.height - y - (root.spacing + 8)
+    radius: Math.max(0, root.panelRadius - 4)
+    color: root.previewBg
+    border.color: root.previewBorder
+    border.width: 1
 
     Flickable {
       anchors.fill: parent
@@ -241,13 +310,15 @@ Window {
       Column {
         id: body
         width: parent.width
+        spacing: 6
 
         Text {
           visible: instant.text.length > 0
           width: parent.width
           text: instant.text
-          color: "#e8eaed"
-          font.pixelSize: 22
+          color: root.accent
+          font.family: root.fontFamily
+          font.pixelSize: root.headingSize + 4
           wrapMode: Text.WrapAnywhere
           textFormat: Text.PlainText
         }
@@ -256,8 +327,9 @@ Window {
           visible: instant.info.length > 0
           width: parent.width
           text: instant.info
-          color: "#8fa0b5"
-          font.pixelSize: 12
+          color: root.muted
+          font.family: root.fontFamily
+          font.pixelSize: Math.max(10, root.bodySize - 2)
           textFormat: Text.PlainText
         }
 
@@ -265,8 +337,9 @@ Window {
           visible: instant.text.length === 0 && instant.info.length === 0
           width: parent.width
           text: root.selectedPath
-          color: "#8fa0b5"
-          font.pixelSize: 12
+          color: root.muted
+          font.family: root.fontFamily
+          font.pixelSize: Math.max(10, root.bodySize - 2)
           wrapMode: Text.WrapAnywhere
           textFormat: Text.PlainText
         }
@@ -275,8 +348,9 @@ Window {
           visible: instant.text.length === 0 && instant.info.length === 0
           width: parent.width
           text: preview.info
-          color: "#8fa0b5"
-          font.pixelSize: 12
+          color: root.accent
+          font.family: root.fontFamily
+          font.pixelSize: Math.max(10, root.bodySize - 2)
           textFormat: Text.PlainText
         }
 
@@ -284,8 +358,9 @@ Window {
           visible: instant.text.length === 0 && instant.info.length === 0
           width: parent.width
           text: preview.text
-          color: "#e8eaed"
-          font.pixelSize: 13
+          color: root.ink
+          font.family: root.fontFamily
+          font.pixelSize: root.bodySize
           wrapMode: Text.WrapAnywhere
           textFormat: Text.PlainText
         }

@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QTemporaryDir>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -84,18 +85,24 @@ bool configureLayerShell(QQuickWindow *window) {
                 << "ventana invisible a pantalla completa";
     return false;
   }
-  LayerShellQt::Window::Anchors anchors;
-  anchors |= LayerShellQt::Window::AnchorTop;
-  anchors |= LayerShellQt::Window::AnchorBottom;
-  anchors |= LayerShellQt::Window::AnchorLeft;
-  anchors |= LayerShellQt::Window::AnchorRight;
-  shell->setAnchors(anchors);
+  const QScreen *screen = window->screen()
+    ? window->screen() : QGuiApplication::primaryScreen();
+  const QRect area = screen ? screen->geometry() : QRect(0, 0, 1920, 1080);
+  const int width = qMax(240, qMin(window->width(), area.width() - 40));
+  const int height = qMax(200, qMin(window->height(), area.height() - 80));
+  const int left = qMax(0, (area.width() - width) / 2);
+  const int top = qMax(0, area.height() / 10);
+
+  // Sólo ancla arriba: anclar las cuatro esquinas estira la superficie a todo
+  // el monitor. El margen izquierdo centra el panel de 900x420 en Wayland.
+  shell->setAnchors(LayerShellQt::Window::AnchorTop);
+  shell->setMargins(QMargins(left, top, 0, 0));
   shell->setLayer(LayerShellQt::Window::LayerTop);
   shell->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
   shell->setActivateOnShow(false);
   shell->setScope(QStringLiteral("luma"));
   shell->setExclusiveZone(0);
-  shell->setDesiredSize(window->size());
+  shell->setDesiredSize(QSize(width, height));
   return true;
 }
 
