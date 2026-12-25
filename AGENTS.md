@@ -48,8 +48,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   argv, archivos, `openPath()` bajo `bwrap`, `launchApp()` por argv validado y
   defaults de features acotados a QML; `Search` y `FilePreview` usan
   `core/Files.js` y `core/Preview.js`;
-  `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`.
-  0.1.4 sigue en `main`
+  `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`,
+  y `HostBridge.theme()` carga los tokens de `themes/index.json` y del tema
+  activo. 0.1.4 sigue en `main`
   hasta 0.2.0; el corte está en
   [`docs/f1-plan.md`](docs/f1-plan.md).
 - `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.

@@ -17,7 +17,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
   de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
   `--self-test` (85 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
   `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes,
-  aplicaciones, calc y divisas en caché.
+  aplicaciones, calc, divisas en caché y carga del tema activo.
 
 ## Entorno verificado en esta máquina
 
@@ -43,7 +43,10 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 ## Corte propuesto
 
 1. **Anfitrión mínimo**: binario C++ con LayerShellQt y QML propio, sin tocar
-   `core/`. El blur sin Hyprland llega en un corte posterior.
+   `core/`. La superficie se ancla arriba con márgenes centrados (900×420) y
+   aplica los tokens del tema activo de `themes/index.json` (catálogo curado),
+   incluida la fuente pixel si el tema la pide. Los presets y temas de usuario
+   llegan después, igual que el blur sin Hyprland.
 2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)`
    con argumentos validados por programa (`fd`, `stat`, `head`, `identify`,
    `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep` y `wl-copy`)
