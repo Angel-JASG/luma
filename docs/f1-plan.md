@@ -46,17 +46,20 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    `core/`. La superficie cuelga del 22 % de la altura con ancho de tarjeta
    según `Luma.qml`, anclada arriba y centrada. `host/qml/GlassSurface.qml`
    dibuja el material con `borderStyle`, `stripe`, `specular`, `volume`,
-   `bevel`, `sheen`, `sweep`, `borderGradient`, halos y efectos `scanlines` o
-   `matrix`; `host/qml/ActionPreview.qml` muestra en una fila compacta con
-   icono SVG y valor a la derecha calc, divisas, unidades, hora, quicklinks y
-   web, y `host/Icons.js` tiñe los
-   SVG con el tema. `HostBridge::appIconPath()` resuelve iconos XDG de apps y
+   `bevel`, `sheen`, `sweep`, `borderGradient`, `borderKeyframes`, halos,
+   latidos de acción y `host/qml/ThemeBackground.qml` (imagen acotada por
+   `HostBridge::theme()`, `fit`/`position`/`blur`/`dim`/`motion`, `scanlines` y
+   `matrix`); `host/qml/ActionFx.qml` traduce `animations.actions` en
+   `pulse`/`glow`/`flash`/`shake`, y la tarjeta aplica `entrance`/`exit` y
+   respeta `reduceMotion`. `host/qml/ActionPreview.qml` muestra en una fila
+   compacta con icono SVG y valor a la derecha calc, divisas, unidades, hora,
+   quicklinks y web, y `host/Icons.js` tiñe los SVG con el tema.
+   `HostBridge::appIconPath()` resuelve iconos XDG de apps y
    `LumaImageProvider` sirve iconos y previews de imagen desde fd verificado.
    El cuerpo crece según el contenido, sin cajas vacías.
    `host/Theme.js` resuelve JSONC de usuario, catálogo curado,
    presets `{base, overrides}` y built-ins sobre `core/` con `cleanValue`
-   (rangos y enums acotados). Quedan `borderKeyframes`, FX por acción,
-   imágenes de `background` y el blur sin Hyprland.
+   (rangos y enums acotados). Queda el blur de escritorio sin Hyprland.
 2. **Servicios propios**: `HostBridge` ya aporta entorno, rutas, `run(argv)`
    con argumentos validados por programa (`fd`, `stat`, `head`, `identify`,
    `pdfinfo`, `ffprobe`, `curl`, `jq`, `echo`, `sleep` y `wl-copy`)
