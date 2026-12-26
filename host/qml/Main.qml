@@ -1,14 +1,12 @@
 import QtQuick
 import QtQuick.Window
 import "../DesktopApps.js" as DesktopApps
-import "../Icons.js" as Icons
 import "../Theme.js" as Theme
 import "../../core/Color.js" as Color
 import "../../core/Jsonc.js" as Jsonc
 import "../../core/ThemeSpec.js" as ThemeSpec
 import "../../core/Themes.js" as Themes
 import "../../core/Greeting.js" as Greeting
-import "../../core/Preview.js" as Preview
 
 // Raíz del anfitrión F1: tarjeta configurable con el diseño y los tokens de
 // Luma 0.1.4, sin Quickshell ni imports de Omarchy.
@@ -213,6 +211,9 @@ Window {
     preview.refresh()
     var okFlow = preview.info.length > 0
       && preview.text.indexOf("luma-qml-probe") !== -1
+      && preview.title === "probe.txt" && preview.subtitle === "Texto"
+      && preview.size.length > 0 && preview.lines.length > 0
+    previewPane.replay()
     var png = LumaHost.searchRoots()[0] + "/probe.png"
     var imgProbe = LumaHost.run(["identify", "-ping", "-format", "%wx%h", png], 6000, 65536)
     preview.path = png
@@ -714,96 +715,22 @@ Window {
           running: !root.closing
         }
 
-        Flickable {
+        FilePreviewPane {
+          id: previewPane
           anchors.fill: parent
-          anchors.margins: root.previewPad
-          contentHeight: bodyColumn.height
-          clip: true
-
-          Column {
-            id: bodyColumn
-            width: parent.width
-            spacing: 8
-
-            Row {
-              width: parent.width
-              spacing: 8
-              Image {
-                width: 18
-                height: 18
-                anchors.verticalCenter: parent.verticalCenter
-                source: Icons.uri(Icons.forPath(root.selectedPath), root.accent)
-                visible: status === Image.Ready
-                asynchronous: true
-              }
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 26
-                text: {
-                  var slash = root.selectedPath.lastIndexOf("/")
-                  return slash === -1 ? root.selectedPath : root.selectedPath.slice(slash + 1)
-                }
-                color: root.ink
-                font.family: root.fontFamily
-                font.pixelSize: root.bodySize
-                style: root.textEffect
-                styleColor: root.effectColor
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-              }
-            }
-
-            Image {
-              visible: Preview.kindFor(root.selectedPath) === "image"
-                && status === Image.Ready
-              width: parent.width
-              height: 150
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
-              sourceSize.width: Math.round(parent.width * 2)
-              sourceSize.height: 300
-              source: Preview.kindFor(root.selectedPath) === "image"
-                ? "image://luma/file/" + encodeURIComponent(root.selectedPath) : ""
-            }
-
-            Text {
-              visible: true
-              width: parent.width
-              text: root.selectedPath
-              color: root.muted
-              font.family: root.fontFamily
-              font.pixelSize: Math.max(10, root.bodySize - 2)
-              style: root.textEffect
-              styleColor: root.effectColor
-              wrapMode: Text.WrapAnywhere
-              textFormat: Text.PlainText
-            }
-
-            Text {
-              visible: true
-              width: parent.width
-              text: preview.info
-              color: root.accent
-              font.family: root.fontFamily
-              font.pixelSize: Math.max(10, root.bodySize - 2)
-              style: root.textEffect
-              styleColor: root.effectColor
-              textFormat: Text.PlainText
-            }
-
-            Text {
-              visible: true
-              width: parent.width
-              text: preview.text
-              color: root.ink
-              font.family: root.fontFamily
-              font.pixelSize: root.bodySize
-              style: root.textEffect
-              styleColor: root.effectColor
-              wrapMode: Text.WrapAnywhere
-              textFormat: Text.PlainText
-            }
-          }
+          preview: preview
+          ink: root.ink
+          muted: root.muted
+          accent: root.accent
+          fontFamily: root.fontFamily
+          textEffect: root.textEffect
+          effectColor: root.effectColor
+          lineHeight: root.lineHeight
+          bodySize: root.bodySize
+          pad: root.previewPad
+          radius: root.rowRadius
+          reduceMotion: root.reduceMotion
+          motionMs: root.motion(140)
         }
       }
 

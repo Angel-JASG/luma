@@ -72,18 +72,20 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    lanza `.desktop` con `Exec` tokenizado a argv y programa resuelto, sin shell.
    El root de dmenu en `XDG_RUNTIME_DIR` queda fuera hasta validar token y
    propietario.
-3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,FilePreview,ResultList,RevealText}.qml`
-   cubren búsqueda con debounce, preview de tamaño, texto (64 KB), imagen, PDF
-   y vídeo/audio (metadatos), lista con píldora deslizante, escalonado al abrir,
-   hover con cursor, rueda y `PageUp/PageDown` ±5, estado vacío, `focusRule` y
-   saludo reveal centrado verticalmente; `Enter` (`openPath` en tipos pasivos o
+3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,FilePreview,FilePreviewPane,ResultList,RevealText}.qml`
+   cubren búsqueda con debounce y `host/qml/FilePreviewPane.qml` con cabecera
+   de tipo, gutter de líneas, metadatos etiquetados, marco de imagen y
+   transición al cambiar de selección; preview de tamaño, texto (64 KB), imagen,
+   PDF y vídeo/audio (metadatos), lista con píldora deslizante, escalonado al
+   abrir, hover con cursor, rueda y `PageUp/PageDown` ±5, estado vacío,
+   `focusRule` y saludo reveal centrado verticalmente; `Enter` (`openPath` en tipos pasivos o
    `launchApp` en apps), `Shift+Enter` (`wl-copy --`), `host/qml/Instant.qml`
    con calc, divisas, unidades, hora, quicklinks y web sobre el oráculo puro y
    caché `0700/0600`, y `host/qml/Settings.qml` con las 15 features; al guardar
    conserva el resto de claves de `config.json`, y `host/DesktopApps.js` lista
    aplicaciones `.desktop` sin `appLibrary` de Omarchy ni `Exec` en el modelo.
-   Faltan miniaturas de vídeo. Sin cambiar el comportamiento cubierto por los
-   136 vectores.
+   Faltan miniaturas de vídeo e imágenes animadas (GIF/WebP). Sin cambiar el
+   comportamiento cubierto por los 136 vectores.
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
    oráculo `core/Config.js`; la UI respeta `files`, `previews` y `calc`, y
