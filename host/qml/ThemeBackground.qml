@@ -23,7 +23,8 @@ Item {
   readonly property real blur: Math.max(0, Math.min(64, Number(root.bg.blur) || 0))
   readonly property real dim: Math.max(0, Math.min(1, Number(root.bg.dim) || 0))
   readonly property real imageOpacity: root.bg.opacity !== undefined ? Number(root.bg.opacity) : 1
-  readonly property string motion: String(root.bg.motion || "none")
+  readonly property string motion: String(root.bg.motion || "none") === "fixed"
+    ? "none" : String(root.bg.motion || "none")
   readonly property int speed: Math.max(1, Number(root.bg.speed) || 18000)
   readonly property var effect: root.bg.effect || null
   readonly property bool running: root.animationsEnabled && !root.reduceMotion

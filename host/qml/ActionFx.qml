@@ -6,7 +6,7 @@ Item {
   id: root
   property var effects: ({})
   property color accent: "white"
-  property bool enabled: true
+  property bool fxEnabled: true
   property real radius: 0
 
   property real flashOpacity: 0

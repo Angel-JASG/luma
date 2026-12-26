@@ -59,10 +59,12 @@ Window {
   readonly property int cardRadius: Math.max(0, Number(theme.radius) || 0)
   readonly property int fieldRadius: theme.fieldRadius !== undefined
     ? Math.max(0, Number(theme.fieldRadius)) : Math.max(0, cardRadius - 8)
-  readonly property int fieldHeight: Math.max(36, Number(theme.fieldHeight) || 52)
-  readonly property int rowHeight: Math.max(30, Number(theme.typography && theme.typography.rowSize || 14) + 24)
+  readonly property int fieldHeight: theme.fieldHeight !== undefined
+    ? Math.max(36, Number(theme.fieldHeight) || 54) : 54
+  readonly property int rowHeight: 44
   readonly property int rowRadius: Math.max(0, Number(theme.rowRadius) || 0)
-  readonly property int rowGap: Math.max(0, Number(theme.rowGap) || 2)
+  readonly property int rowGap: theme.rowGap !== undefined
+    ? Math.max(0, Number(theme.rowGap) || 0) : 2
   readonly property bool rowJoined: String(theme.rowJoin || "separate") === "joined"
   readonly property int listRadius: theme.listRadius !== undefined
     ? Math.max(0, Number(theme.listRadius)) : rowRadius
@@ -70,12 +72,28 @@ Window {
   readonly property int previewPad: Math.max(0, Number(theme.previewPadding) || 12)
   readonly property int listGap: 6
   readonly property int columnGap: 12
-  readonly property int cardWidth: Math.max(320, Math.min(980, Math.round(Screen.width * 0.64)))
+  readonly property int selectionMs: Math.max(0, Number(
+    theme.selectionMs !== undefined ? theme.selectionMs
+      : (theme.animations && theme.animations.selection !== undefined
+         ? theme.animations.selection : 120)) || 0)
+  readonly property int rowStaggerMs: Math.max(0, Number(
+    theme.rowStaggerMs !== undefined ? theme.rowStaggerMs
+      : (theme.animations && theme.animations.stagger !== undefined
+         ? theme.animations.stagger : 0)) || 0)
+  readonly property bool focusLine: hostConfig.focusLine !== false
+  readonly property int baseCardWidth: Math.max(320, Math.min(980,
+    Math.round(Screen.width * 0.64)))
   readonly property bool actionVisible: (instant.copyValue.length > 0 || instant.error)
     && !settingsOpen
   readonly property bool hasRows: search.rows.length > 0 && !actionVisible && !settingsOpen
+  readonly property bool emptyVisible: input.text.trim().length > 0
+    && !actionVisible && !settingsOpen && !hasRows
   readonly property bool filePreviewVisible: hasRows && root.selectedPath.length > 0
     && root.previewsEnabled
+  readonly property bool previewExpanded: hostConfig.preview === "expand"
+    && filePreviewVisible && baseCardWidth >= 620
+  readonly property int cardWidth: previewExpanded
+    ? Math.min(1180, Math.round(Screen.width * 0.78)) : baseCardWidth
   readonly property bool twoPane: filePreviewVisible && cardWidth >= 620
   readonly property int previewHeight: Math.min(236, root.bodyHeight)
   readonly property int previewWidth: Math.max(220, Math.min(360,
@@ -83,12 +101,13 @@ Window {
   readonly property int listWidth: twoPane
     ? cardWidth - padding * 2 - previewWidth - columnGap
     : cardWidth - padding * 2
-  readonly property int maxRows: Math.max(3, Math.min(10,
+  readonly property int maxRows: Math.max(7, Math.min(12,
     Math.floor(Screen.height * 0.52 / rowHeight)))
   readonly property int listRowsHeight: hasRows
     ? Math.max(rowHeight, Math.min(search.rows.length, maxRows) * rowHeight - rowGap) : 0
   readonly property int bodyHeight: Math.max(
     actionVisible ? rowHeight : 0,
+    emptyVisible ? rowHeight : 0,
     hasRows ? Math.max(listRowsHeight, filePreviewVisible ? 236 : 0) : 0)
   readonly property int cardHeight: Math.max(
     padding * 2 + fieldHeight + (bodyHeight > 0 ? listGap + bodyHeight : 0),
@@ -113,10 +132,23 @@ Window {
   readonly property bool pixelFont: theme && theme.typography
     && String(theme.typography.family) === "pixel"
   readonly property string fontFamily: pixelFont ? pixel.name : ""
-  readonly property int textEffect: theme && theme.typography
-    && String(theme.typography.effect) === "outline" ? Text.Outline : Text.Normal
+  readonly property int textEffect: {
+    var effect = theme && theme.typography ? String(theme.typography.effect || "none") : "none"
+    return effect === "outline" ? Text.Outline
+      : effect === "raised" ? Text.Raised
+      : effect === "sunken" ? Text.Sunken : Text.Normal
+  }
+  readonly property real lineHeight: theme && theme.typography
+    && Number(theme.typography.lineHeight) > 0
+    ? Number(theme.typography.lineHeight) : 1.25
   readonly property color effectColor: theme && theme.typography
     && theme.typography.effectColor ? theme.typography.effectColor : "transparent"
+  readonly property color selectedMuted: part("row.selected", "muted", muted)
+  readonly property string themeBackgroundSource: {
+    var bg = root.theme && root.theme.background
+    if (!bg || !bg.image) return ""
+    return LumaHost.resolveThemeBackground(String(root.theme.id || ""), String(bg.image))
+  }
   readonly property int entranceMs: reduceMotion ? 0
     : (theme && theme.animations
        ? Math.max(0, Number(theme.animations.duration) || 140) : 140)
@@ -133,7 +165,7 @@ Window {
   function motion(ms) { return reduceMotion ? 0 : Math.max(0, Number(ms) || 0) }
   function playFx(name) { if (fx) fx.play(name) }
 
-  function close() {
+  function closeLauncher() {
     if (closing) return
     playFx("close")
     if (glass) glass.stop()
@@ -236,24 +268,54 @@ Window {
       && root.theme.exitStyle === "fall")
     glass.triggerAction(0.2, 120, root.accent)
     fx.play("type")
-    var okFrame = glass.frameAlphaAt(0.5) > 0
+    glass.borderKeyframes = [
+      { at: 0, opacity: 0.4 }, { at: 50, opacity: 1 }, { at: 100, opacity: 0.2 }
+    ]
+    glass.borderLoop = "infinite"
+    glass.borderPhase = 0.25
+    var okFrame = Math.abs(glass.frameAlphaAt(0.25) - 0.7) < 0.001
+      && Math.abs(glass.frameAlpha - 0.7) < 0.001
+    glass.stop()
+    var okStop = glass.pulse === 0
+    glass.replay()
+    glass.borderKeyframes = root.theme.borderKeyframes || []
+    glass.borderLoop = String(root.theme.borderLoop || "none")
+    instant.query = ""
+    instant.refresh()
+    input.text = "zzzz-no-existe-probe"
+    search.query = input.text
+    search.refresh()
+    var bgOk = LumaHost.writeText(
+      LumaHost.configHome() + "/luma/themes/mi-fondo/theme.jsonc",
+      '{"apiVersion":1,"id":"mi-fondo"}').ok
+      && LumaHost.writeText(
+        LumaHost.configHome() + "/luma/themes/mi-fondo/assets/bg.png", "png").ok
+      && LumaHost.resolveThemeBackground("mi-fondo", "assets/bg.png")
+         .indexOf("file://") === 0
+      && LumaHost.resolveThemeBackground("mi-fondo", "assets/../theme.jsonc") === ""
+    var okEmpty = root.emptyVisible && root.bodyHeight === root.rowHeight
+      && root.exitMs > 0 && root.focusLine && root.themeBackgroundSource === "" && bgOk
     LumaHost.writeText(LumaHost.configHome() + "/luma/config.json", "{}")
     root.hostConfig = LumaHost.config()
     instant.features = root.hostConfig.features
     instant.quicklinks = root.hostConfig.quicklinks || ({})
+    input.text = ""
     instant.query = input.text
     preview.path = root.selectedPath
     search.query = input.text
     search.refresh()
     return okFlow && okImage && okSettings && okApps && okCalc && okCurrency
       && okUnits && okTime && okQuick && okWeb && okTheme && okFrame
+      && okStop && okEmpty
   }
 
   onActionVisibleChanged: if (root.actionVisible) root.playFx("resolve")
 
-  onSelectedIndexChanged: if (search.rows.length > 0) {
-    list.positionViewAtIndex(root.selectedIndex, ListView.Contain)
-    root.playFx("select")
+  onSelectedIndexChanged: if (search.rows.length > 0) root.playFx("select")
+
+  Timer {
+    id: burstTimer
+    onTriggered: body.revealBurst = false
   }
 
   Item {
@@ -286,6 +348,9 @@ Window {
 
     Component.onCompleted: Qt.callLater(function() {
       card.revealed = true
+      body.revealBurst = !root.reduceMotion && root.rowStaggerMs > 0
+      burstTimer.interval = Math.max(320, root.rowStaggerMs * 12 + 200)
+      burstTimer.restart()
       glass.replay()
       root.playFx("open")
     })
@@ -324,7 +389,7 @@ Window {
       radius: root.cardRadius
       accent: root.accent
       background: root.theme.background || null
-      backgroundSource: String(root.theme.backgroundSource || "")
+      backgroundSource: root.themeBackgroundSource
       borderKeyframes: root.theme.borderKeyframes || []
       borderLoop: String(root.theme.borderLoop || "none")
       fontFamily: root.fontFamily
@@ -338,7 +403,7 @@ Window {
       radius: root.cardRadius
       effects: root.theme.actions || ({})
       accent: root.accent
-      enabled: !root.reduceMotion
+      fxEnabled: !root.reduceMotion
       onPulseRequested: function(intensity, duration, color) {
         glass.triggerAction(intensity, duration, color)
       }
@@ -363,6 +428,24 @@ Window {
         running: !root.closing
       }
 
+      property bool mouseIgnoredUntilMoved: true
+      property bool revealBurst: false
+
+      function selectIndex(index) {
+        if (search.rows.length === 0) return
+        var next = Math.max(0, Math.min(search.rows.length - 1, index))
+        if (next === root.selectedIndex) return
+        root.selectedIndex = next
+        var item = search.rows[next]
+        root.selectedAppId = item.kind === "app" ? item.id : ""
+        root.selectedPath = item.kind !== "app" ? item.path : ""
+      }
+
+      function moveSelection(delta) {
+        if (root.actionVisible || search.rows.length === 0) return
+        selectIndex(root.selectedIndex + delta)
+      }
+
       TextInput {
         id: input
         anchors.fill: fieldSurface
@@ -372,8 +455,10 @@ Window {
         color: root.fieldText
         font.family: root.fontFamily
         font.pixelSize: root.titleSize
+        verticalAlignment: TextInput.AlignVCenter
         focus: true
         onTextChanged: {
+          body.revealBurst = false
           if (text.trim() === "ajustes") {
             root.settingsOpen = true
             text = ""
@@ -382,60 +467,67 @@ Window {
           }
           root.playFx("type")
         }
-        Keys.onEscapePressed: {
-          if (root.settingsOpen) {
-            root.settingsOpen = false
-            focus = true
-          } else if (input.text.length > 0) {
-            input.text = ""
-            root.playFx("close")
-          } else {
-            root.close()
+        Keys.onPressed: function(event) {
+          if (event.key === Qt.Key_Escape) {
+            if (root.settingsOpen) {
+              root.settingsOpen = false
+              input.focus = true
+            } else if (input.text.length > 0) {
+              input.text = ""
+              root.playFx("close")
+            } else {
+              root.closeLauncher()
+            }
+            event.accepted = true
+          } else if (event.key === Qt.Key_Up) {
+            body.moveSelection(-1)
+            event.accepted = true
+          } else if (event.key === Qt.Key_Down) {
+            body.moveSelection(1)
+            event.accepted = true
+          } else if (event.key === Qt.Key_PageUp) {
+            body.moveSelection(-5)
+            event.accepted = true
+          } else if (event.key === Qt.Key_PageDown) {
+            body.moveSelection(5)
+            event.accepted = true
+          } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            body.activate(Boolean(event.modifiers & Qt.ShiftModifier))
+            event.accepted = true
           }
         }
-        Keys.onDownPressed: {
-          if (root.actionVisible || search.rows.length === 0) return
-          root.selectedIndex = (root.selectedIndex + 1) % search.rows.length
-          var item = search.rows[root.selectedIndex]
-          root.selectedAppId = item.kind === "app" ? item.id : ""
-          root.selectedPath = item.kind !== "app" ? item.path : ""
-        }
-        Keys.onUpPressed: {
-          if (root.actionVisible || search.rows.length === 0) return
-          root.selectedIndex = (root.selectedIndex - 1 + search.rows.length) % search.rows.length
-          var item = search.rows[root.selectedIndex]
-          root.selectedAppId = item.kind === "app" ? item.id : ""
-          root.selectedPath = item.kind !== "app" ? item.path : ""
-        }
-        Keys.onReturnPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
-        Keys.onEnterPressed: activate(Boolean(event.modifiers & Qt.ShiftModifier))
       }
 
-      Text {
+      RevealText {
         anchors.left: fieldSurface.left
         anchors.leftMargin: 15
         anchors.right: fieldSurface.right
         anchors.rightMargin: 15
-        anchors.verticalCenter: fieldSurface.verticalCenter
+        anchors.top: fieldSurface.top
+        anchors.bottom: fieldSurface.bottom
         visible: input.text.length === 0 && !root.settingsOpen
         text: root.greeting
         color: root.fieldMuted
-        font.family: root.fontFamily
-        font.pixelSize: root.titleSize
-        style: root.textEffect
-        styleColor: root.effectColor
+        fontFamily: root.fontFamily
+        pixelSize: root.titleSize
+        textEffect: root.textEffect
+        effectColor: root.effectColor
+        step: root.reduceMotion ? 0 : 18
         opacity: 0.88
-        textFormat: Text.PlainText
       }
 
       Rectangle {
+        visible: root.focusLine
         anchors.top: fieldSurface.bottom
         anchors.topMargin: 7
         anchors.horizontalCenter: fieldSurface.horizontalCenter
         width: Math.max(0, fieldSurface.width - 30)
         height: 1
         color: root.accent
-        opacity: 0.55
+        opacity: input.activeFocus ? 0.55 : 0.18
+        Behavior on opacity {
+          NumberAnimation { duration: root.motion(140) }
+        }
       }
 
       Search {
@@ -449,9 +541,10 @@ Window {
           root.selectedPath = first && first.kind !== "app" ? first.path : ""
         }
         onPicked: {
+          if (root.closing) return
           if (LumaHost.openPath(path)) {
             root.playFx("execute")
-            root.close()
+            root.closeLauncher()
           } else root.playFx("error")
         }
       }
@@ -470,10 +563,11 @@ Window {
       }
 
       function activate(shift) {
+        if (root.closing) return
         if (root.actionVisible && instant.copyValue.length > 0) {
           LumaHost.run(["wl-copy", "--", instant.copyValue], 6000, 65536)
           root.playFx("copy")
-          root.close()
+          root.closeLauncher()
           return
         }
         if (root.actionVisible && instant.error) {
@@ -485,7 +579,7 @@ Window {
           if (shift) return
           if (LumaHost.launchApp(root.selectedAppId)) {
             root.playFx("execute")
-            root.close()
+            root.closeLauncher()
           } else root.playFx("error")
           return
         }
@@ -493,7 +587,7 @@ Window {
         if (shift) {
           LumaHost.run(["wl-copy", "--", root.selectedPath], 6000, 65536)
           root.playFx("copy")
-          root.close()
+          root.closeLauncher()
         } else {
           search.picked(root.selectedPath)
         }
@@ -513,7 +607,7 @@ Window {
         icon: instant.icon
         accent: root.accent
         ink: root.selectedInk
-        muted: part("row.selected", "muted", root.muted)
+        muted: root.selectedMuted
         background: root.selectedBg
         border: root.selectedBorder
         borderWidth: root.selectedBorderWidth
@@ -531,8 +625,9 @@ Window {
         anchors.topMargin: root.listGap
         anchors.left: parent.left
         width: root.listWidth
-        height: root.listRowsHeight
-        visible: root.hasRows && (root.twoPane || !root.filePreviewVisible)
+        height: root.emptyVisible ? root.rowHeight : root.listRowsHeight
+        visible: (root.hasRows || root.emptyVisible)
+          && (root.twoPane || !root.filePreviewVisible)
 
         GlassSurface {
           anchors.fill: parent
@@ -544,73 +639,50 @@ Window {
           running: !root.closing
         }
 
-        ListView {
-          id: list
+        ResultList {
+          id: resultList
           anchors.fill: parent
           anchors.margins: root.listPad
-          model: search.rows
-          currentIndex: root.selectedIndex
-          spacing: root.rowGap
-          clip: true
-          delegate: Rectangle {
-            x: root.rowJoined ? 0 : 2
-            width: list.width - (root.rowJoined ? 0 : 4)
-            height: root.rowHeight - root.rowGap
-            radius: root.rowJoined && index !== root.selectedIndex ? 0 : root.rowRadius
-            color: index === root.selectedIndex ? root.selectedBg : root.rowBg
-            border.color: index === root.selectedIndex ? root.selectedBorder : root.rowBorder
-            border.width: index === root.selectedIndex
-              ? root.selectedBorderWidth : partBorder("row", "width", 0)
-
-            Image {
-              id: rowAppIcon
-              x: 10
-              anchors.verticalCenter: parent.verticalCenter
-              width: 16
-              height: 16
-              source: modelData.kind === "app"
-                ? "image://luma/app/" + modelData.id : ""
-              sourceSize.width: 32
-              sourceSize.height: 32
-              visible: modelData.kind === "app" && status === Image.Ready
-              asynchronous: true
-            }
-
-            Image {
-              x: 10
-              anchors.verticalCenter: parent.verticalCenter
-              width: 16
-              height: 16
-              source: Icons.uri(Icons.forRow(modelData),
-                index === root.selectedIndex ? root.selectedInk : root.accent)
-              visible: status === Image.Ready
-                && (modelData.kind !== "app" || rowAppIcon.status !== Image.Ready)
-              asynchronous: true
-            }
-
-            Text {
-              anchors.fill: parent
-              anchors.leftMargin: 34
-              anchors.rightMargin: 10
-              text: modelData.kind === "app" ? modelData.name : modelData.relative
-              color: index === root.selectedIndex ? root.selectedInk : root.rowText
-              font.family: root.fontFamily
-              font.pixelSize: root.bodySize
-              style: root.textEffect
-              styleColor: root.effectColor
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              onClicked: {
-                root.selectedIndex = index
-                root.selectedAppId = modelData.kind === "app" ? modelData.id : ""
-                root.selectedPath = modelData.kind === "app" ? "" : modelData.path
-              }
-            }
+          rows: root.emptyVisible ? [] : search.rows
+          emptyText: root.emptyVisible ? "Sin coincidencias" : ""
+          emptyColor: root.muted
+          selectedIndex: root.selectedIndex
+          rowHeight: root.rowHeight
+          rowGap: root.rowGap
+          rowRadius: root.rowRadius
+          listRadius: root.listRadius
+          listPadding: 0
+          rowJoined: root.rowJoined
+          revealBurst: body.revealBurst
+          selectionMs: root.selectionMs
+          rowStaggerMs: root.rowStaggerMs
+          reduceMotion: root.reduceMotion
+          fontFamily: root.fontFamily
+          textSize: root.bodySize
+          captionSize: Math.max(9, root.bodySize - 2)
+          textEffect: root.textEffect
+          effectColor: root.effectColor
+          ink: root.rowText
+          muted: root.muted
+          accent: root.accent
+          selectedInk: root.selectedInk
+          selectedMuted: root.selectedMuted
+          rowBackground: root.rowBg
+          rowBorder: root.rowBorder
+          rowBorderWidth: partBorder("row", "width", 0)
+          selectedBackground: root.selectedBg
+          selectedBorder: root.selectedBorder
+          selectedBorderWidth: root.selectedBorderWidth
+          onActivated: function(index) {
+            if (root.closing) return
+            body.selectIndex(index)
+            body.activate(false)
           }
+          onHovered: function(index) {
+            if (!body.mouseIgnoredUntilMoved) body.selectIndex(index)
+          }
+          onMouseMoved: body.mouseIgnoredUntilMoved = false
+          onWheel: function(delta) { body.moveSelection(delta) }
         }
       }
 
@@ -619,7 +691,7 @@ Window {
         x: root.listWidth + root.columnGap / 2
         y: fieldSurface.bottom + root.listGap
         width: 1
-        height: root.twoPane ? root.previewHeight : 0
+        height: root.twoPane ? root.bodyHeight : 0
         color: root.ink
         opacity: 0.10
       }

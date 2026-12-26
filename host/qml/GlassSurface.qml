@@ -89,11 +89,10 @@ Item {
   function stop() {
     lightSweep.stop()
     root.pulse = 0
-    root.sweep = 0
   }
 
   function replay() {
-    root.sweep = 0
+    root.pulse = 0
     if (root.sheen && !root.reduceMotion) lightSweep.restart()
   }
 

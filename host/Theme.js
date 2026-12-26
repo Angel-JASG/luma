@@ -32,7 +32,7 @@ var LIMITS = {
   rimAlpha: [0, 1], sweepGain: [0, 1], duration: [0, 20000],
   selectionMs: [0, 2000], rowStaggerMs: [0, 200], exitMs: [0, 20000], opacity: [0, 1],
   size: [8, 48], rowSize: [8, 36], lineHeight: [0.8, 3],
-  blur: [0, 64], dim: [0, 1], speed: [0, 200000], density: [0, 128],
+  blur: [0, 64], dim: [0, 1], speed: [4000, 120000], density: [4, 64],
   intensity: [0, 1]
 }
 
@@ -46,7 +46,7 @@ var ENUMS = {
   type: ["scanlines", "matrix"],
   fit: ["cover", "contain", "tile", "stretch"],
   position: ["center", "left", "right", "top", "bottom"],
-  motion: ["none", "kenburns", "parallax"],
+  motion: ["none", "fixed", "kenburns", "parallax"],
   entrance: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],
   exit: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],
   entranceStyle: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],

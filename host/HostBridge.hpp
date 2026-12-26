@@ -24,6 +24,8 @@ class HostBridge : public QObject {
   Q_INVOKABLE QStringList searchRoots() const;
   Q_INVOKABLE QVariantMap config() const;
   Q_INVOKABLE QVariantMap theme() const;
+  Q_INVOKABLE QString resolveThemeBackground(const QString &id,
+                                             const QString &image) const;
   Q_INVOKABLE QString localTime(const QString &zone) const;
   Q_INVOKABLE QVariantList desktopApps() const;
   // Sólo para el proveedor de imágenes local; no se exponen a QML.

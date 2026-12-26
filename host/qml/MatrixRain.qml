@@ -26,8 +26,13 @@ Item {
   Repeater {
     model: Math.max(1, Math.min(64, Number(root.density) || 26))
     delegate: Text {
+      property int columnDuration: 9000
       readonly property real columnWidth: root.width / Math.max(1, root.density)
-      readonly property int columnDuration: Math.round(root.speed * (0.7 + Math.random() * 0.6))
+
+      Component.onCompleted: {
+        var base = Math.max(1000, Number(root.speed) || 9000)
+        columnDuration = Math.round(base * (0.7 + Math.random() * 0.6))
+      }
 
       textFormat: Text.PlainText
       text: root.randomColumn()

@@ -829,21 +829,35 @@ QVariantMap HostBridge::config() const {
   return out;
 }
 
-// Sólo imágenes bajo `assets/` del tema activo, sin symlinks ni propiedad
-// ajena; QML recibe una URL ya verificada y no construye rutas.
-QString themeBackgroundSource(const QString &id, const QVariantMap &themeObj) {
-  const QString image = themeObj.value(QStringLiteral("background")).toMap()
-    .value(QStringLiteral("image")).toString();
-  if (image.isEmpty() || !image.startsWith(QStringLiteral("assets/"))
-      || image.contains(QStringLiteral("..")) || image.contains(QChar('\\'))
-      || image.size() > 256) return QString();
-  const QString base = QFileInfo(QStringLiteral(LUMA_QML_MAIN)).absolutePath()
-    + QStringLiteral("/../../themes/") + id;
-  const QString path = QDir::cleanPath(base + QChar('/') + image);
-  const QFileInfo info(path);
-  if (!info.isFile() || info.isSymLink() || hasSymLink(path)) return QString();
-  if (info.ownerId() != 0 && info.ownerId() != static_cast<uint>(::getuid())) return QString();
-  return QUrl::fromLocalFile(path).toString();
+// Ningún componente bajo `root` puede ser un symlink; los directorios que
+// contienen al propio tema (HOME o checkout enlazado) sí pueden serlo.
+bool hasSymLinkUnder(const QString &path, const QString &root) {
+  const QString base = QDir::cleanPath(root);
+  const QString clean = QDir::cleanPath(path);
+  if (!clean.startsWith(base + QChar('/')) || QFileInfo(base).isSymLink()) return true;
+  QString current = clean;
+  while (current.size() > base.size()) {
+    if (QFileInfo(current).isSymLink()) return true;
+    const int slash = current.lastIndexOf(QChar('/'));
+    if (slash <= base.size()) break;
+    current = current.left(slash);
+  }
+  return false;
+}
+
+QString themeRootFor(const QString &id, const QString &configDir) {
+  const QString userRoot = QDir::cleanPath(configDir + QStringLiteral("/luma/themes/") + id);
+  const QFileInfo userSpec(userRoot + QStringLiteral("/theme.jsonc"));
+  if (userSpec.isFile() && !QFileInfo(userRoot).isSymLink() && ownedByUser(userRoot))
+    return userRoot;
+  const QString catalogRoot = QDir::cleanPath(
+    QFileInfo(QStringLiteral(LUMA_QML_MAIN)).absolutePath()
+    + QStringLiteral("/../../themes/") + id);
+  const QFileInfo dir(catalogRoot);
+  if (dir.isDir() && !dir.isSymLink()
+      && (dir.ownerId() == 0 || ownedByUser(catalogRoot)))
+    return catalogRoot;
+  return QString();
 }
 
 QVariantMap HostBridge::theme() const {
@@ -926,9 +940,34 @@ QVariantMap HostBridge::theme() const {
   found.insert(QStringLiteral("catalog"), catalog);
   found.insert(QStringLiteral("custom"), custom);
   found.insert(QStringLiteral("spec"), QString::fromUtf8(spec));
-  found.insert(QStringLiteral("backgroundSource"),
-               themeBackgroundSource(requested, found));
   return found;
+}
+
+// Resuelve `background.image` contra el tema activo real (spec de usuario,
+// catálogo o preset) y devuelve una URL local ya validada: raster <= 8 MiB,
+// sin `..`, sin symlinks bajo la raíz del tema ni propietario ajeno.
+QString HostBridge::resolveThemeBackground(const QString &id,
+                                           const QString &image) const {
+  static const QRegularExpression validId(QStringLiteral("^[a-z0-9][a-z0-9._-]*\\z"));
+  if (!validId.match(id).hasMatch()) return QString();
+  if (image.isEmpty() || !image.startsWith(QStringLiteral("assets/"))
+      || image.contains(QStringLiteral("..")) || image.contains(QChar('\\'))
+      || image.size() > 256) return QString();
+  const QString ext = QFileInfo(image).suffix().toLower();
+  if (ext != QStringLiteral("png") && ext != QStringLiteral("jpg")
+      && ext != QStringLiteral("jpeg") && ext != QStringLiteral("webp")
+      && ext != QStringLiteral("avif") && ext != QStringLiteral("gif"))
+    return QString();
+  const QString root = themeRootFor(id, configHome());
+  if (root.isEmpty()) return QString();
+  const QString path = QDir::cleanPath(root + QChar('/') + image);
+  if (!path.startsWith(root + QChar('/'))) return QString();
+  const QFileInfo info(path);
+  if (hasSymLinkUnder(path, root) || !info.isFile() || info.isSymLink()
+      || info.size() > 8 * 1024 * 1024) return QString();
+  if (info.ownerId() != 0 && info.ownerId() != static_cast<uint>(::getuid()))
+    return QString();
+  return QUrl::fromLocalFile(path).toString();
 }
 
 QVariantList HostBridge::desktopApps() const {
@@ -1787,9 +1826,7 @@ int HostBridge::selfTest() {
           .value(QStringLiteral("ink")).toString().length() > 0
         && defaultTheme.value(QStringLiteral("parts")).toMap()
           .value(QStringLiteral("panel")).toMap()
-          .value(QStringLiteral("background")).toString().length() > 0
-        && defaultTheme.contains(QStringLiteral("backgroundSource"))
-        && defaultTheme.value(QStringLiteral("backgroundSource")).toString().isEmpty());
+          .value(QStringLiteral("background")).toString().length() > 0);
   check("theme respeta el tema del config de usuario",
         b.writeText(configPath, QStringLiteral("{\"theme\":\"pixel-art\"}"))
           .value(QStringLiteral("ok")).toBool()
@@ -1810,6 +1847,17 @@ int HostBridge::selfTest() {
            .contains(QStringLiteral("mi-tema"))
         && b.theme().value(QStringLiteral("custom")).toMap()
            .contains(QStringLiteral("mi-preset")));
+  check("resolveThemeBackground valida imagen del tema de usuario y rechaza escapes",
+        b.writeText(dir + QStringLiteral("/themes/mi-tema/assets/bg.png"),
+                    QStringLiteral("png")).value(QStringLiteral("ok")).toBool()
+        && b.resolveThemeBackground(QStringLiteral("mi-tema"),
+             QStringLiteral("assets/bg.png")).endsWith(QStringLiteral("/assets/bg.png"))
+        && b.resolveThemeBackground(QStringLiteral("mi-tema"),
+             QStringLiteral("assets/../theme.jsonc")).isEmpty()
+        && b.resolveThemeBackground(QStringLiteral("mi-tema"),
+             QStringLiteral("assets/bg.svg")).isEmpty()
+        && b.resolveThemeBackground(QStringLiteral("../escape"),
+             QStringLiteral("assets/bg.png")).isEmpty());
   check("theme no suplanta presets ni built-ins en el catalogo",
         b.writeText(configPath, QStringLiteral("{\"theme\":\"glass\"}"))
           .value(QStringLiteral("ok")).toBool()
