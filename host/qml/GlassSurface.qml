@@ -88,14 +88,22 @@ Item {
 
   function stop() {
     lightSweep.stop()
+    glowPulse.stop()
+    borderPhaseAnim.stop()
     root.pulse = 0
   }
 
   function replay() {
     root.pulse = 0
-    if (root.sheen && !root.reduceMotion) lightSweep.restart()
+    if (root.reduceMotion) return
+    if (root.sheen) lightSweep.restart()
+    else if (root.glow) glowPulse.restart()
+    if (root.borderKeyframes.length >= 2 && root.borderLoop !== "none")
+      borderPhaseAnim.restart()
   }
 
+  readonly property bool glowRunning: glowPulse.running
+  readonly property bool borderPhaseRunning: borderPhaseAnim.running
   readonly property color tint: field("background", "transparent")
   readonly property color borderColor: borderField("color", "transparent")
   readonly property int borderWidth: Number(borderField("width", 0)) || 0
@@ -139,6 +147,7 @@ Item {
   }
 
   NumberAnimation {
+    id: glowPulse
     target: root
     property: "pulse"
     from: 0
@@ -150,6 +159,7 @@ Item {
   }
 
   NumberAnimation {
+    id: borderPhaseAnim
     target: root
     property: "borderPhase"
     from: 0

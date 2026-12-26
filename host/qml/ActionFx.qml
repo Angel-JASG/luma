@@ -20,7 +20,7 @@ Item {
   signal pulseRequested(real intensity, int duration, var color)
 
   function play(name) {
-    if (!root.enabled) return
+    if (!root.fxEnabled) return
     var action = root.effects ? root.effects[String(name)] : null
     if (!action || action.effect === "none") return
 

@@ -213,11 +213,18 @@ Window {
       && preview.text.indexOf("luma-qml-probe") !== -1
       && preview.title === "probe.txt" && preview.subtitle === "Texto"
       && preview.size.length > 0 && preview.lines.length > 0
+      && previewPane.kind === "text" && previewPane.lineCount >= 1
+      && previewPane.metaRows().length >= 3
     previewPane.replay()
+    body.moveSelection(5)
+    var okKeys = root.selectedIndex === Math.min(5, search.rows.length - 1)
+      && focusRule.anchors.bottomMargin === 7 && typeof body.revealBurst === "boolean"
+    body.moveSelection(-5)
     var png = LumaHost.searchRoots()[0] + "/probe.png"
     var imgProbe = LumaHost.run(["identify", "-ping", "-format", "%wx%h", png], 6000, 65536)
     preview.path = png
-    var okImage = !imgProbe.ok || preview.info.indexOf("2x3") !== -1
+    var okImage = (!imgProbe.ok || preview.info.indexOf("2x3") !== -1)
+      && previewPane.source === "image://luma/file/" + encodeURIComponent(png)
     preview.path = path
     var okSettings = settings.setFeature("web", true)
       && LumaHost.config().features.web === true
@@ -268,7 +275,13 @@ Window {
       && root.theme.actions && root.theme.background === null
       && root.theme.exitStyle === "fall")
     glass.triggerAction(0.2, 120, root.accent)
+    fx.effects = { type: { effect: "flash", duration: 120, intensity: 0.2, color: "#ffffff" } }
+    fx.fxEnabled = false
     fx.play("type")
+    var okFxOff = fx.flashDuration === 140
+    fx.fxEnabled = !root.reduceMotion
+    fx.play("type")
+    var okFx = okFxOff && fx.flashDuration === 120
     glass.borderKeyframes = [
       { at: 0, opacity: 0.4 }, { at: 50, opacity: 1 }, { at: 100, opacity: 0.2 }
     ]
@@ -277,7 +290,8 @@ Window {
     var okFrame = Math.abs(glass.frameAlphaAt(0.25) - 0.7) < 0.001
       && Math.abs(glass.frameAlpha - 0.7) < 0.001
     glass.stop()
-    var okStop = glass.pulse === 0
+    var okStop = glass.pulse === 0 && !glass.glowRunning
+      && !glass.borderPhaseRunning
     glass.replay()
     glass.borderKeyframes = root.theme.borderKeyframes || []
     glass.borderLoop = String(root.theme.borderLoop || "none")
@@ -302,12 +316,13 @@ Window {
     instant.quicklinks = root.hostConfig.quicklinks || ({})
     input.text = ""
     instant.query = input.text
+    fx.effects = root.theme.actions || ({})
     preview.path = root.selectedPath
     search.query = input.text
     search.refresh()
-    return okFlow && okImage && okSettings && okApps && okCalc && okCurrency
-      && okUnits && okTime && okQuick && okWeb && okTheme && okFrame
-      && okStop && okEmpty
+    return okFlow && okKeys && okImage && okSettings && okApps && okCalc
+      && okCurrency && okUnits && okTime && okQuick && okWeb && okTheme
+      && okFrame && okFx && okStop && okEmpty
   }
 
   onActionVisibleChanged: if (root.actionVisible) root.playFx("resolve")
@@ -518,12 +533,14 @@ Window {
       }
 
       Rectangle {
+        id: focusRule
         visible: root.focusLine
-        anchors.top: fieldSurface.bottom
-        anchors.topMargin: 7
+        anchors.bottom: fieldSurface.bottom
+        anchors.bottomMargin: 7
         anchors.horizontalCenter: fieldSurface.horizontalCenter
         width: Math.max(0, fieldSurface.width - 30)
         height: 1
+        radius: height / 2
         color: root.accent
         opacity: input.activeFocus ? 0.55 : 0.18
         Behavior on opacity {

@@ -32,8 +32,7 @@ var LIMITS = {
   rimAlpha: [0, 1], sweepGain: [0, 1], duration: [0, 20000],
   selectionMs: [0, 2000], rowStaggerMs: [0, 200], exitMs: [0, 20000], opacity: [0, 1],
   size: [8, 48], rowSize: [8, 36], lineHeight: [0.8, 3],
-  blur: [0, 64], dim: [0, 1], speed: [4000, 120000], density: [4, 64],
-  intensity: [0, 1]
+  blur: [0, 64], dim: [0, 1], intensity: [0, 1]
 }
 
 var ENUMS = {
@@ -187,11 +186,27 @@ function synthesize(Color, tokens) {
   }
 }
 
-// Los fotogramas del borde viven en un array: cleanValue no conoce el rango de
-// cada campo, así que se acotan aquí antes de llegar a QML.
+function clamp(value, min, max, fallback) {
+  var n = Number(value)
+  return isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback
+}
+
+// Los fotogramas del borde viven en un array y `speed`/`density` tienen rangos
+// distintos según su ruta: cleanValue no los conoce, así que se acotan aquí.
 function normalizeTheme(Color, theme) {
   var clean = cleanValue(Color, theme, 0)
   if (!clean || typeof clean !== "object") return clean
+  if (clean.background && typeof clean.background === "object") {
+    if (clean.background.speed !== undefined)
+      clean.background.speed = clamp(clean.background.speed, 4000, 120000, 18000)
+    var effect = clean.background.effect
+    if (effect && typeof effect === "object") {
+      if (effect.speed !== undefined)
+        effect.speed = clamp(effect.speed, 1000, 60000, 9000)
+      if (effect.density !== undefined)
+        effect.density = Math.round(clamp(effect.density, 4, 64, 26))
+    }
+  }
   if (Array.isArray(clean.borderKeyframes)) {
     var frames = []
     for (var i = 0; i < clean.borderKeyframes.length && frames.length < 16; i++) {

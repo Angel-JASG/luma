@@ -109,6 +109,23 @@ test("acota fotogramas de borde fuera de rango", () => {
   eq(t.borderKeyframes[1].opacity, 0)
 })
 
+test("acota background y effect segun su ruta", () => {
+  const hacker = catalog["hacker"]
+  const bg = Object.assign({}, hacker.background, {
+    speed: 1000,
+    effect: Object.assign({}, hacker.background.effect, { speed: 2000, density: 200 })
+  })
+  const t = Theme.resolve(data({
+    requested: "hacker",
+    catalog: Object.assign({}, catalog, {
+      hacker: Object.assign({}, hacker, { background: bg })
+    })
+  }), mods)
+  eq(t.background.speed, 4000)
+  eq(t.background.effect.speed, 2000)
+  eq(t.background.effect.density, 64)
+})
+
 test("un preset conserva identidad material de su base", () => {
   const t = Theme.resolve(data({ requested: "glass", catalog: {} }), mods)
   eq(t.sheen, true)

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 // Entrada carácter a carácter del saludo: una sola animación mueve `progress` y
@@ -14,7 +16,7 @@ Item {
   property real progress: 0
   property int step: 20
 
-  readonly property var chars: String(root.text).split("")
+  readonly property var chars: Array.from(String(root.text))
 
   NumberAnimation on progress {
     from: 0

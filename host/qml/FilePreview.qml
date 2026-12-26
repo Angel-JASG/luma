@@ -17,6 +17,7 @@ Item {
   property string duration: ""
   property string pages: ""
   property string lines: ""
+  property string folder: ""
   property bool previewEnabled: true
 
   function clean(value) {
@@ -47,12 +48,14 @@ Item {
     root.duration = ""
     root.pages = ""
     root.lines = ""
+    root.folder = ""
     if (!root.previewEnabled || root.path.length === 0) return
     var kind = Preview.kindFor(root.path)
     root.kind = kind
     root.subtitle = labelFor(kind, root.path)
     var slash = root.path.lastIndexOf("/")
-    root.title = slash === -1 ? root.path : root.path.slice(slash + 1)
+    root.title = clean(slash === -1 ? root.path : root.path.slice(slash + 1))
+    root.folder = clean(slash > 0 ? root.path.slice(0, slash) : root.path)
     var parts = []
     var sizeResult = LumaHost.run(["stat", "-L", "-c", "%s", root.path], 6000, 65536)
     if (sizeResult.ok) {

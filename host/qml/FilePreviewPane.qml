@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import "../Icons.js" as Icons
 
@@ -36,10 +38,8 @@ Item {
     if (root.preview.duration) rows.push({ label: "Duración", value: String(root.preview.duration) })
     if (root.preview.pages) rows.push({ label: "Páginas", value: String(root.preview.pages) })
     if (root.preview.lines) rows.push({ label: "Líneas", value: String(root.preview.lines) })
-    if (root.path.length > 0) {
-      var slash = root.path.lastIndexOf("/")
-      rows.push({ label: "Carpeta", value: slash > 0 ? root.path.slice(0, slash) : root.path })
-    }
+    if (root.preview && String(root.preview.folder || "").length > 0)
+      rows.push({ label: "Carpeta", value: String(root.preview.folder) })
     return rows
   }
 
@@ -153,13 +153,16 @@ Item {
 
     Image {
       anchors.fill: parent
-      anchors.bottomMargin: root.preview && String(root.preview.size || "").length > 0 ? 18 : 0
+      anchors.bottomMargin: root.preview
+        && (String(root.preview.size || "").length > 0
+            || String(root.preview.dimensions || "").length > 0) ? 18 : 0
       visible: root.kind === "image" && status === Image.Ready
       source: root.source
       sourceSize.width: Math.round(width * 2)
       sourceSize.height: Math.round(height * 2)
       fillMode: Image.PreserveAspectFit
       asynchronous: true
+      cache: false
     }
 
     Text {
@@ -207,7 +210,6 @@ Item {
         font.family: root.fontFamily
         font.pixelSize: Math.max(9, root.bodySize - 2)
         lineHeight: root.lineHeight
-        lineHeightMode: Text.Multiple
         horizontalAlignment: Text.AlignRight
         textFormat: Text.PlainText
       }
@@ -223,7 +225,6 @@ Item {
         font.family: root.fontFamily
         font.pixelSize: Math.max(9, root.bodySize - 2)
         lineHeight: root.lineHeight
-        lineHeightMode: Text.Multiple
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
         textFormat: Text.PlainText
@@ -329,11 +330,13 @@ Item {
       Repeater {
         model: root.metaRows()
         delegate: Row {
+          id: metaRow
+          required property var modelData
           width: parent.width
           spacing: 8
           Text {
             width: 78
-            text: modelData.label
+            text: metaRow.modelData.label
             color: root.muted
             font.family: root.fontFamily
             font.pixelSize: Math.max(9, root.bodySize - 2)
@@ -341,7 +344,7 @@ Item {
           }
           Text {
             width: parent.width - 86
-            text: modelData.value
+            text: metaRow.modelData.value
             color: root.ink
             opacity: 0.8
             font.family: root.fontFamily
