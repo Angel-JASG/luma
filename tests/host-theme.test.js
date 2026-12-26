@@ -87,6 +87,38 @@ test("acota rangos y descarta enums invalidos del catalogo", () => {
   eq(t.parts.panel.border.style, undefined)
 })
 
+test("conserva keyframes, fondo y acciones del tema curado", () => {
+  const t = Theme.resolve(data({ requested: "hacker" }), mods)
+  assert.ok(Array.isArray(t.borderKeyframes) && t.borderKeyframes.length >= 2)
+  eq(t.borderLoop, "infinite")
+  eq(t.background.effect.type, "matrix")
+  eq(t.actions.type.effect, "glow")
+})
+
+test("acota fotogramas de borde fuera de rango", () => {
+  const bad = Object.assign({}, catalog["hacker"], {
+    borderKeyframes: [{ at: -10, opacity: 4 }, { at: 500, opacity: -1 }]
+  })
+  const t = Theme.resolve(data({
+    requested: "hacker",
+    catalog: Object.assign({}, catalog, { hacker: bad })
+  }), mods)
+  eq(t.borderKeyframes[0].at, 0)
+  eq(t.borderKeyframes[0].opacity, 1)
+  eq(t.borderKeyframes[1].at, 100)
+  eq(t.borderKeyframes[1].opacity, 0)
+})
+
+test("un preset conserva identidad material de su base", () => {
+  const t = Theme.resolve(data({ requested: "glass", catalog: {} }), mods)
+  eq(t.sheen, true)
+  eq(t.glow, true)
+  eq(t.exitStyle, "fall")
+  eq(t.borderLoop, "pulse")
+  assert.ok(t.actions && typeof t.actions === "object" && !Array.isArray(t.actions))
+  eq(t.background, null)
+})
+
 test("sin modulo devuelve vacio", () => {
   eq(Theme.resolve(data()), {})
 })

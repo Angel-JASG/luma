@@ -829,6 +829,23 @@ QVariantMap HostBridge::config() const {
   return out;
 }
 
+// Sólo imágenes bajo `assets/` del tema activo, sin symlinks ni propiedad
+// ajena; QML recibe una URL ya verificada y no construye rutas.
+QString themeBackgroundSource(const QString &id, const QVariantMap &themeObj) {
+  const QString image = themeObj.value(QStringLiteral("background")).toMap()
+    .value(QStringLiteral("image")).toString();
+  if (image.isEmpty() || !image.startsWith(QStringLiteral("assets/"))
+      || image.contains(QStringLiteral("..")) || image.contains(QChar('\\'))
+      || image.size() > 256) return QString();
+  const QString base = QFileInfo(QStringLiteral(LUMA_QML_MAIN)).absolutePath()
+    + QStringLiteral("/../../themes/") + id;
+  const QString path = QDir::cleanPath(base + QChar('/') + image);
+  const QFileInfo info(path);
+  if (!info.isFile() || info.isSymLink() || hasSymLink(path)) return QString();
+  if (info.ownerId() != 0 && info.ownerId() != static_cast<uint>(::getuid())) return QString();
+  return QUrl::fromLocalFile(path).toString();
+}
+
 QVariantMap HostBridge::theme() const {
   const QString binDir = QCoreApplication::applicationDirPath();
   const QStringList candidates = {
@@ -909,6 +926,8 @@ QVariantMap HostBridge::theme() const {
   found.insert(QStringLiteral("catalog"), catalog);
   found.insert(QStringLiteral("custom"), custom);
   found.insert(QStringLiteral("spec"), QString::fromUtf8(spec));
+  found.insert(QStringLiteral("backgroundSource"),
+               themeBackgroundSource(requested, found));
   return found;
 }
 
@@ -1768,7 +1787,9 @@ int HostBridge::selfTest() {
           .value(QStringLiteral("ink")).toString().length() > 0
         && defaultTheme.value(QStringLiteral("parts")).toMap()
           .value(QStringLiteral("panel")).toMap()
-          .value(QStringLiteral("background")).toString().length() > 0);
+          .value(QStringLiteral("background")).toString().length() > 0
+        && defaultTheme.contains(QStringLiteral("backgroundSource"))
+        && defaultTheme.value(QStringLiteral("backgroundSource")).toString().isEmpty());
   check("theme respeta el tema del config de usuario",
         b.writeText(configPath, QStringLiteral("{\"theme\":\"pixel-art\"}"))
           .value(QStringLiteral("ok")).toBool()

@@ -30,17 +30,27 @@ var LIMITS = {
   borderGradientSpeed: [0, 60000], borderGradientGlow: [0, 1],
   specularAlpha: [0, 1], innerBevelAlpha: [0, 1], volumeAlpha: [0, 1],
   rimAlpha: [0, 1], sweepGain: [0, 1], duration: [0, 20000],
-  selectionMs: [0, 2000], rowStaggerMs: [0, 200], opacity: [0, 1],
-  size: [8, 48], rowSize: [8, 36], lineHeight: [0.8, 3]
+  selectionMs: [0, 2000], rowStaggerMs: [0, 200], exitMs: [0, 20000], opacity: [0, 1],
+  size: [8, 48], rowSize: [8, 36], lineHeight: [0.8, 3],
+  blur: [0, 64], dim: [0, 1], speed: [0, 200000], density: [0, 128],
+  intensity: [0, 1]
 }
 
 var ENUMS = {
   style: ["hairline", "soft", "double", "dashed", "dotted", "none"],
   borderStyle: ["hairline", "soft", "double", "dashed", "dotted", "none"],
+  borderLoop: ["none", "once", "pulse", "infinite"],
   rowJoin: ["separate", "joined"],
   family: ["sans", "pixel"],
+  effect: ["none", "pulse", "glow", "flash", "shake"],
+  type: ["scanlines", "matrix"],
+  fit: ["cover", "contain", "tile", "stretch"],
+  position: ["center", "left", "right", "top", "bottom"],
+  motion: ["none", "kenburns", "parallax"],
   entrance: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],
-  exit: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"]
+  exit: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],
+  entranceStyle: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"],
+  exitStyle: ["fade", "rise", "scale", "fall", "shrink", "pop", "slide-left", "slide-right", "none"]
 }
 
 // Copia recursiva y acotada: normaliza colores, acota rangos numéricos, valida
@@ -103,7 +113,7 @@ function synthesize(Color, tokens) {
     palette: {
       canvas: canvas, ink: ink, accent: accent, muted: muted, selection: selected
     },
-    typography: { family: "sans", size: 15, rowSize: 14 },
+    typography: { family: "sans", size: 15, rowSize: 14, lineHeight: 1.25 },
     radius: radius,
     rowRadius: Number(tokens.rowRadius) || 8,
     spacing: Number(tokens.spacing) || 9,
@@ -115,19 +125,34 @@ function synthesize(Color, tokens) {
     previewPadding: 12,
     rowJoin: "separate",
     rowGap: 2,
-    borderStyle: "hairline",
+    borderStyle: tokens.borderStyle || "hairline",
     borderWidth: Number(tokens.borderWidth) || 1,
     specularAlpha: Number(tokens.specularAlpha) || 0,
     innerBevelAlpha: Number(tokens.innerBevelAlpha) || 0,
     volumeAlpha: Number(tokens.volumeAlpha) || 0,
-    sheen: false,
-    sweepGain: 0,
-    stripeTint: "",
+    sheen: Boolean(tokens.sheen),
+    sweepGain: tokens.sheen ? 0.07 : 0,
+    glow: Boolean(tokens.glow),
+    glowMs: Number(tokens.glowMs) || 4200,
+    rimTint: typeof tokens.rimTint === "string" && tokens.rimTint.length > 0
+      ? tokens.rimTint : accent,
+    rimAlpha: Number(tokens.borderAlpha) * 0.6,
+    stripeTint: typeof tokens.stripeTint === "string" ? tokens.stripeTint : "",
     borderGradientColors: [],
+    borderKeyframes: [],
+    borderLoop: "pulse",
+    background: null,
+    actions: {},
+    entranceStyle: tokens.entranceStyle || "fade",
+    exitStyle: tokens.exitStyle || "fade",
+    exitMs: Number(tokens.exitMs) || Number(tokens.entranceMs) || 120,
     animations: {
       entrance: tokens.entranceStyle || "fade",
       exit: tokens.exitStyle || "fade",
-      duration: Number(tokens.entranceMs) || 120
+      duration: Number(tokens.entranceMs) || 120,
+      exitMs: Number(tokens.exitMs) || Number(tokens.entranceMs) || 120,
+      selection: Number(tokens.selectionMs) || 120,
+      stagger: Number(tokens.rowStaggerMs) || 0
     },
     parts: {
       panel: {
@@ -162,6 +187,29 @@ function synthesize(Color, tokens) {
   }
 }
 
+// Los fotogramas del borde viven en un array: cleanValue no conoce el rango de
+// cada campo, así que se acotan aquí antes de llegar a QML.
+function normalizeTheme(Color, theme) {
+  var clean = cleanValue(Color, theme, 0)
+  if (!clean || typeof clean !== "object") return clean
+  if (Array.isArray(clean.borderKeyframes)) {
+    var frames = []
+    for (var i = 0; i < clean.borderKeyframes.length && frames.length < 16; i++) {
+      var frame = clean.borderKeyframes[i]
+      if (!frame || typeof frame !== "object") continue
+      var at = Number(frame.at)
+      var opacity = Number(frame.opacity)
+      if (!isFinite(at) || !isFinite(opacity)) continue
+      frames.push({
+        at: Math.max(0, Math.min(100, at)),
+        opacity: Math.max(0, Math.min(1, opacity))
+      })
+    }
+    clean.borderKeyframes = frames
+  }
+  return clean
+}
+
 function resolve(data, mods) {
   if (!data || typeof data !== "object" || !mods) return {}
   var Color = mods.Color
@@ -174,22 +222,25 @@ function resolve(data, mods) {
     var parsed = Jsonc.parse(specText)
     if (parsed.ok && String(parsed.value.id) === id) {
       var resolved = ThemeSpec.resolve(parsed.value, Themes.THEMES, Color)
-      if (resolved.ok) return cleanValue(Color, resolved.theme, 0)
+      if (resolved.ok) return normalizeTheme(Color, resolved.theme)
     }
   }
   var catalog = data.catalog || {}
-  if (own(catalog, id)) return cleanValue(Color, catalog[id], 0)
+  if (own(catalog, id)) return normalizeTheme(Color, catalog[id])
   var custom = data.custom || {}
   if (own(custom, id) || own(Themes.THEMES, id)) {
     var merged = Themes.resolve(id, custom, null)
     var built = synthesize(Color, merged)
     built.id = id
     built.name = merged.name || id
-    return cleanValue(Color, built, 0)
+    return normalizeTheme(Color, built)
   }
   return {}
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { resolve: resolve, synthesize: synthesize, cleanValue: cleanValue }
+  module.exports = {
+    resolve: resolve, synthesize: synthesize, cleanValue: cleanValue,
+    normalizeTheme: normalizeTheme
+  }
 }

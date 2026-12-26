@@ -29,6 +29,8 @@ Window {
   property bool filesEnabled: Boolean(hostConfig.features && hostConfig.features.files)
   property bool previewsEnabled: Boolean(hostConfig.features && hostConfig.features.previews)
   property bool settingsOpen: false
+  property bool closing: false
+  readonly property bool reduceMotion: hostConfig.animations === false
 
   function part(name, key, fallback) {
     var group = theme && theme.parts ? theme.parts[name] : null
@@ -50,8 +52,9 @@ Window {
     && theme.borderGradientColors.length >= 2)
   readonly property int glowPad: hasGradientHalo ? 40 : 0
   readonly property int entrancePad: {
-    var style = String(theme.animations && theme.animations.entrance || "")
-    return style.indexOf("slide-") === 0 ? 40 : 0
+    var ent = String(theme.animations && theme.animations.entrance || "")
+    var ex = String(theme.exitStyle || (theme.animations && theme.animations.exit) || "")
+    return ent.indexOf("slide-") === 0 || ex.indexOf("slide-") === 0 ? 40 : 0
   }
   readonly property int cardRadius: Math.max(0, Number(theme.radius) || 0)
   readonly property int fieldRadius: theme.fieldRadius !== undefined
@@ -114,8 +117,35 @@ Window {
     && String(theme.typography.effect) === "outline" ? Text.Outline : Text.Normal
   readonly property color effectColor: theme && theme.typography
     && theme.typography.effectColor ? theme.typography.effectColor : "transparent"
-  readonly property int entranceMs: theme && theme.animations
-    ? Math.max(0, Number(theme.animations.duration) || 140) : 140
+  readonly property int entranceMs: reduceMotion ? 0
+    : (theme && theme.animations
+       ? Math.max(0, Number(theme.animations.duration) || 140) : 140)
+  readonly property int exitMs: {
+    if (reduceMotion) return 0
+    var ms = theme && theme.exitMs !== undefined ? theme.exitMs
+      : (theme && theme.animations ? theme.animations.exitMs : undefined)
+    return Math.max(0, Number(ms !== undefined ? ms : entranceMs) || 0)
+  }
+  readonly property string exitStyle: theme && theme.exitStyle
+    ? String(theme.exitStyle) : (theme && theme.animations
+      ? String(theme.animations.exit || "fade") : "fade")
+
+  function motion(ms) { return reduceMotion ? 0 : Math.max(0, Number(ms) || 0) }
+  function playFx(name) { if (fx) fx.play(name) }
+
+  function close() {
+    if (closing) return
+    playFx("close")
+    if (glass) glass.stop()
+    closing = true
+    closeTimer.interval = exitMs
+    closeTimer.restart()
+  }
+
+  Timer {
+    id: closeTimer
+    onTriggered: Qt.quit()
+  }
 
   FontLoader {
     id: pixel
@@ -201,7 +231,12 @@ Window {
     var okWeb = instant.value === "www.google.com" && instant.icon === "search"
     var okTheme = Boolean(root.theme && root.theme.id === "glass"
       && root.theme.parts && root.theme.parts.panel
-      && root.theme.parts.panel.border && root.theme.animations)
+      && root.theme.parts.panel.border && root.theme.animations
+      && root.theme.actions && root.theme.background === null
+      && root.theme.exitStyle === "fall")
+    glass.triggerAction(0.2, 120, root.accent)
+    fx.play("type")
+    var okFrame = glass.frameAlphaAt(0.5) > 0
     LumaHost.writeText(LumaHost.configHome() + "/luma/config.json", "{}")
     root.hostConfig = LumaHost.config()
     instant.features = root.hostConfig.features
@@ -211,83 +246,102 @@ Window {
     search.query = input.text
     search.refresh()
     return okFlow && okImage && okSettings && okApps && okCalc && okCurrency
-      && okUnits && okTime && okQuick && okWeb && okTheme
+      && okUnits && okTime && okQuick && okWeb && okTheme && okFrame
   }
 
-  onSelectedIndexChanged: if (search.rows.length > 0)
+  onActionVisibleChanged: if (root.actionVisible) root.playFx("resolve")
+
+  onSelectedIndexChanged: if (search.rows.length > 0) {
     list.positionViewAtIndex(root.selectedIndex, ListView.Contain)
+    root.playFx("select")
+  }
 
   Item {
     id: card
-    x: entrancePad + glowPad + windowPad
-    y: glowPad + windowPad
+    property bool revealed: false
+    readonly property string entranceStyle: String(root.theme.animations
+      && root.theme.animations.entrance || "fade")
+    readonly property int baseX: root.entrancePad + root.glowPad + root.windowPad
+    readonly property int baseY: root.glowPad + root.windowPad
+    readonly property int startScale: entranceStyle === "pop" ? 0.86
+      : (entranceStyle === "scale" || entranceStyle === "shrink" ? 0.96 : 1)
+    readonly property int startDx: entranceStyle === "slide-left" ? 36
+      : entranceStyle === "slide-right" ? -36 : 0
+    readonly property int startDy: entranceStyle === "rise" ? 10
+      : entranceStyle === "fall" ? -10 : 0
+    readonly property int endScale: root.exitStyle === "pop" ? 0.86
+      : (root.exitStyle === "scale" || root.exitStyle === "shrink" ? 0.96 : 1)
+    readonly property int endDx: root.exitStyle === "slide-left" ? -36
+      : root.exitStyle === "slide-right" ? 36 : 0
+    readonly property int endDy: root.exitStyle === "rise" ? -10
+      : root.exitStyle === "fall" ? 10 : 0
+    x: root.closing ? baseX + endDx : (revealed ? baseX : baseX + startDx)
+    y: root.closing ? baseY + endDy : (revealed ? baseY : baseY + startDy)
     width: root.cardWidth
     height: root.cardHeight
-    opacity: 0
-    scale: 0.96
+    opacity: root.closing || !revealed ? 0 : 1
+    scale: root.closing ? endScale : (revealed ? 1 : startScale)
+    transformOrigin: Item.Center
+    transform: Translate { x: fx.shakeOffset }
 
-    Component.onCompleted: reveal()
+    Component.onCompleted: Qt.callLater(function() {
+      card.revealed = true
+      glass.replay()
+      root.playFx("open")
+    })
 
-    function reveal() {
-      var style = String(root.theme.animations && root.theme.animations.entrance || "fade")
-      var baseX = root.entrancePad + root.glowPad + root.windowPad
-      var baseY = root.glowPad + root.windowPad
-      card.scale = style === "pop" ? 0.86
-        : (style === "scale" || style === "shrink" ? 0.96 : 1)
-      card.x = baseX + (style === "slide-left" ? 36 : style === "slide-right" ? -36 : 0)
-      card.y = baseY + (style === "rise" ? 10 : style === "fall" ? -10 : 0)
-      card.opacity = 0
-      fade.duration = root.entranceMs
-      grow.duration = root.entranceMs
-      slideX.duration = root.entranceMs
-      slideY.duration = root.entranceMs
-      fade.to = 1
-      grow.to = 1
-      slideX.to = baseX
-      slideY.to = baseY
-      fade.start()
-      grow.start()
-      slideX.start()
-      slideY.start()
+    Behavior on opacity {
+      NumberAnimation {
+        duration: root.closing ? root.exitMs : root.entranceMs
+        easing.type: Easing.OutCubic
+      }
     }
-
-    PropertyAnimation {
-      id: fade
-      target: card
-      property: "opacity"
-      from: 0
-      to: 1
-      duration: root.entranceMs
-      easing.type: Easing.OutCubic
+    Behavior on scale {
+      NumberAnimation {
+        duration: root.closing ? root.exitMs : root.entranceMs
+        easing.type: (!root.closing && card.entranceStyle === "pop")
+          ? Easing.OutBack : Easing.OutCubic
+      }
     }
-    PropertyAnimation {
-      id: grow
-      target: card
-      property: "scale"
-      to: 1
-      duration: root.entranceMs
-      easing.type: Easing.OutCubic
+    Behavior on x {
+      NumberAnimation {
+        duration: root.closing ? root.exitMs : root.entranceMs
+        easing.type: Easing.OutCubic
+      }
     }
-    PropertyAnimation {
-      id: slideX
-      target: card
-      property: "x"
-      duration: root.entranceMs
-      easing.type: Easing.OutCubic
-    }
-    PropertyAnimation {
-      id: slideY
-      target: card
-      property: "y"
-      duration: root.entranceMs
-      easing.type: Easing.OutCubic
+    Behavior on y {
+      NumberAnimation {
+        duration: root.closing ? root.exitMs : root.entranceMs
+        easing.type: Easing.OutCubic
+      }
     }
 
     GlassSurface {
+      id: glass
       anchors.fill: parent
       theme: root.theme
       part: "panel"
       radius: root.cardRadius
+      accent: root.accent
+      background: root.theme.background || null
+      backgroundSource: String(root.theme.backgroundSource || "")
+      borderKeyframes: root.theme.borderKeyframes || []
+      borderLoop: String(root.theme.borderLoop || "none")
+      fontFamily: root.fontFamily
+      reduceMotion: root.reduceMotion
+      running: !root.closing
+    }
+
+    ActionFx {
+      id: fx
+      anchors.fill: parent
+      radius: root.cardRadius
+      effects: root.theme.actions || ({})
+      accent: root.accent
+      enabled: !root.reduceMotion
+      onPulseRequested: function(intensity, duration, color) {
+        glass.triggerAction(intensity, duration, color)
+      }
     }
 
     Item {
@@ -304,6 +358,9 @@ Window {
         theme: root.theme
         part: "field"
         radius: root.fieldRadius
+        accent: root.accent
+        reduceMotion: root.reduceMotion
+        running: !root.closing
       }
 
       TextInput {
@@ -321,14 +378,19 @@ Window {
             root.settingsOpen = true
             text = ""
             focus = false
+            return
           }
+          root.playFx("type")
         }
         Keys.onEscapePressed: {
           if (root.settingsOpen) {
             root.settingsOpen = false
             focus = true
+          } else if (input.text.length > 0) {
+            input.text = ""
+            root.playFx("close")
           } else {
-            Qt.quit()
+            root.close()
           }
         }
         Keys.onDownPressed: {
@@ -387,7 +449,10 @@ Window {
           root.selectedPath = first && first.kind !== "app" ? first.path : ""
         }
         onPicked: {
-          if (LumaHost.openPath(path)) Qt.quit()
+          if (LumaHost.openPath(path)) {
+            root.playFx("execute")
+            root.close()
+          } else root.playFx("error")
         }
       }
 
@@ -407,18 +472,28 @@ Window {
       function activate(shift) {
         if (root.actionVisible && instant.copyValue.length > 0) {
           LumaHost.run(["wl-copy", "--", instant.copyValue], 6000, 65536)
-          Qt.quit()
+          root.playFx("copy")
+          root.close()
+          return
+        }
+        if (root.actionVisible && instant.error) {
+          root.playFx("error")
           return
         }
         if (!root.filesEnabled) return
         if (root.selectedAppId.length > 0) {
-          if (!shift && LumaHost.launchApp(root.selectedAppId)) Qt.quit()
+          if (shift) return
+          if (LumaHost.launchApp(root.selectedAppId)) {
+            root.playFx("execute")
+            root.close()
+          } else root.playFx("error")
           return
         }
         if (root.selectedPath.length === 0) return
         if (shift) {
           LumaHost.run(["wl-copy", "--", root.selectedPath], 6000, 65536)
-          Qt.quit()
+          root.playFx("copy")
+          root.close()
         } else {
           search.picked(root.selectedPath)
         }
@@ -464,6 +539,9 @@ Window {
           theme: root.theme
           part: "list"
           radius: root.listRadius
+          accent: root.accent
+          reduceMotion: root.reduceMotion
+          running: !root.closing
         }
 
         ListView {
@@ -559,6 +637,9 @@ Window {
           theme: root.theme
           part: "preview"
           radius: root.rowRadius
+          accent: root.accent
+          reduceMotion: root.reduceMotion
+          running: !root.closing
         }
 
         Flickable {
