@@ -7,14 +7,17 @@
 <p align="center"><strong>Lanzador de comandos para Omarchy.</strong><br>
 Se abre con un atajo. Escribes y Luma muestra lo que hará Enter.</p>
 
-<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.4</p>
+<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.4 publicada · 0.2.0-dev en desarrollo</p>
 
-Hoy funciona como plugin de `omarchy-shell`. El plan para hacerla aplicación
-independiente está en [`docs/versionado.md`](docs/versionado.md).
+La versión publicada sigue siendo el plugin 0.1.4 de `omarchy-shell`. En `main`
+se construye además el anfitrión independiente de F1 (`luma-host 0.2.0-dev`),
+sin romper el plugin ni tocar `core/`. El plan está en
+[`docs/f1-plan.md`](docs/f1-plan.md) y la estrategia de versiones en
+[`docs/versionado.md`](docs/versionado.md).
 
-- **Propósito**: instalar, usar y verificar Luma hoy.
-- **Estado**: vigente para 0.1.4.
-- **Última revisión**: 2026-12-24.
+- **Propósito**: instalar, usar y verificar Luma hoy, y probar F1 desde el repo.
+- **Estado**: vigente para 0.1.4; F1 en desarrollo, sin publicar.
+- **Última revisión**: 2026-12-28.
 - **Verificación**: `./scripts/check.sh`.
 
 La ventana es una caja de texto en el centro de la pantalla. Sirve para abrir
@@ -188,12 +191,45 @@ luma setup-blur / remove-blur
 `bin/luma` no compila nada: habla con `omarchy-shell` y solo edita bloques marcados en tus
 archivos.
 
-## Verificación
+## Anfitrión independiente (F1, en desarrollo)
 
-No hay CI. Las pruebas se corren en la máquina donde está el plugin:
+`host/` compila un binario C++ con Qt6 Quick y `layer-shell-qt` que carga
+`host/qml/` sin Quickshell ni imports de Omarchy. 0.1.4 sigue instalado y
+funcionando en paralelo hasta publicar 0.2.0.
+
+Requiere `cmake`, `g++`, Qt6 (`Core`, `Gui`, `Qml`, `Quick`), `layer-shell-qt` y
+una sesión Wayland:
 
 ```bash
-./scripts/check.sh                # suite, qmllint, JSON, bash y manifiesto
+cmake -S host -B /tmp/opencode/luma-host-build
+cmake --build /tmp/opencode/luma-host-build
+/tmp/opencode/luma-host-build/luma-host             # Esc cierra
+/tmp/opencode/luma-host-build/luma-host --check-qml  # integración QML sin Wayland
+/tmp/opencode/luma-host-build/luma-host --self-test  # 96 aserciones de HostBridge
+```
+
+Ya funcionan búsqueda de archivos y apps `.desktop`, preview de texto con
+números de línea, imagen, PDF y metadatos de vídeo/audio, las intenciones puras
+de `core/` (calc, divisas en caché, unidades, hora, quicklinks y web), los
+trece temas curados y los de usuario con `background`, `borderKeyframes`,
+`animations.actions` y `reduceMotion`, saludo reveal, lista con píldora
+deslizante, hover, rueda y `PageUp/PageDown`, y Ajustes sobre `config.json`.
+
+Todavía no están las miniaturas de vídeo, los GIF/WebP animados en el preview
+de archivo, la galería de temas ni el idioma en Ajustes, ni `qr`, `color`,
+`shell`, `agents`, `system`, `commands` o `extensions`, ni la apertura de URLs
+de `web`/`quicklinks`, el blur sin Hyprland o el protocolo dmenu. El detalle y
+los pendientes están en [`docs/f1-plan.md`](docs/f1-plan.md); el modelo de
+seguridad del anfitrión está en
+[`docs/decisiones-seguridad.md`](docs/decisiones-seguridad.md).
+
+## Verificación
+
+No hay CI. El gate local cubre el plugin y el anfitrión:
+
+```bash
+./scripts/check.sh   # suite Node y shell, 136 vectores, host, qmllint, JSON, bash,
+                     # temas, índice, espacios, guiones y manifiesto
 omarchy plugin validate .
 omarchy-shell shell toggle angel-jasg.luma
 journalctl --user -t omarchy-shell -n 100 | grep -i luma
