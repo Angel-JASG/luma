@@ -6,7 +6,7 @@ manifiesto en F0.
 
 - **Propósito**: fijar qué sube la versión y qué entra en 0.2.0.
 - **Estado**: vigente.
-- **Última revisión**: 2026-12-24.
+- **Última revisión**: 2026-12-28.
 - **Verificación**: `cat manifest.json`, `./scripts/check.sh`.
 
 ## Estrategia SemVer
@@ -41,11 +41,15 @@ numérica de F4.
 - `Luma.qml` partido en hojas; cero imports de Omarchy.
 - `core/` congelado como oráculo y ejecutable en Node sin Quickshell.
 - Vectores dorados en `contract/vectors/`: 136 casos de 19 módulos, verificados
-  con `node tests/vectors.test.js`. Gate local en 300/300.
-- Por defecto, como máximo tres features activas; el resto se activa a mano.
+  con `node tests/vectors.test.js`; 96 aserciones en `HostBridge::selfTest` y
+  13 en `tests/host-theme.test.js`, todo dentro de `./scripts/check.sh`.
+- En F1, `HostBridge::config()` activa tres features (`files`, `previews`,
+  `calc`) sin tocar `core/Config.js`, que conserva las 15 activas de 0.1.4;
+  Ajustes ofrece las 15 y el usuario activa las implementadas a mano.
 - Sin telemetría, sin red salvo la consulta HTTPS de divisas y sin CI.
 - Presupuestos de F1: arranque frío ≤300 ms (límite 400), caliente ≤120 ms,
-  PSS idle ≤40 MiB, tecla a acción p95 ≤10 ms.
+  PSS idle ≤64 MiB (medido 56 MiB; el mínimo de Qt6 Quick supera los 40 MiB
+  iniciales), tecla a acción p95 ≤10 ms.
 
 Queda fuera de 0.2.0: Store local (F2), núcleo Rust y `luma-cutout` (F3), GPUI
 y adaptadores macOS/Windows (F4).

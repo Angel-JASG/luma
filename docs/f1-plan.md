@@ -1,23 +1,33 @@
 # Plan de F1: anfitrión Linux independiente
 
 F1 saca Luma de `omarchy-shell` y la deja corriendo por su cuenta en Wayland.
-Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto.
+El anfitrión compila y funciona con las funciones principales; quedan puntos
+de paridad y empaquetado antes de publicar 0.2.0.
 
-- **Propósito**: delimitar el corte de F1 y sus decisiones abiertas.
-- **Estado**: borrador.
-- **Última revisión**: 2026-12-25.
-- **Verificación**: `./scripts/check.sh`.
+- **Propósito**: delimitar el corte de F1, lo ya implementado y sus pendientes.
+- **Estado**: en desarrollo (`luma-host 0.2.0-dev`); 0.1.4 sigue vigente.
+- **Última revisión**: 2026-12-28.
+- **Verificación**: `./scripts/check.sh` (incluye `bash tests/host.test.sh`).
 
 ## Decisiones tomadas
 
-- Anfitrión: binario C++ con `QGuiApplication`, `QQmlApplicationEngine` y
-  `LayerShellQt::Window`.
+- Anfitrión: binario C++ `luma-host 0.2.0-dev` con `QGuiApplication`,
+  `QQmlApplicationEngine` y `LayerShellQt::Window`.
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
-- Estado: `host/` compila y carga `host/qml/Main.qml` sin Quickshell ni imports
-  de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml` y
-  `--self-test` (96 aserciones de `HostBridge`, con `umask 022` y `HOME` aislado).
-  `--check-qml` ejecuta una integración aislada de búsqueda, preview, ajustes,
-  aplicaciones, intenciones, divisas en caché y carga del tema activo.
+- Estado: `host/` compila y carga 13 hojas en `host/qml/` sin Quickshell ni
+  imports de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml`
+  y `--self-test` (96 aserciones de `HostBridge`, con `umask 022` y `HOME`
+  aislado), y `tests/host-theme.test.js` añade 13 aserciones del intérprete de
+  temas. `--check-qml` ejecuta una integración aislada de búsqueda, preview,
+  ajustes, aplicaciones, intenciones, divisas en caché, FX, keyframes, cierre,
+  fondo de tema y carga del tema activo.
+- Cierre: `closeLauncher()` aplica `animations.exit` y `animations.actions.close`
+  antes de `Qt.quit()`; `Qt.quit()` directo se usa solo en `--check-qml`.
+- Fondo de tema: `HostBridge::resolveThemeBackground()` resuelve `assets/`
+  contra el tema de usuario o el catálogo y solo devuelve URL de raster
+  `png/jpg/jpeg/webp/avif/gif` ≤8 MiB, sin `..`, symlinks bajo la raíz del
+  tema ni propietario ajeno; `ThemeBackground.qml` dibuja imagen, tinte, dim,
+  `kenburns`/`parallax` y efectos `scanlines`/`matrix` del tema.
 
 ## Entorno verificado en esta máquina
 
@@ -40,7 +50,7 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - `Luma.qml:1216` ejecuta `bash -lc` sobre acciones del menú de Omarchy.
 - `core/Config.js:7` deja las 15 features activas por defecto.
 
-## Corte propuesto
+## Corte en curso
 
 1. **Anfitrión mínimo**: binario C++ con LayerShellQt y QML propio, sin tocar
    `core/`. La superficie cuelga del 22 % de la altura con ancho de tarjeta
@@ -48,8 +58,8 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    dibuja el material con `borderStyle`, `stripe`, `specular`, `volume`,
    `bevel`, `sheen`, `sweep`, `borderGradient`, `borderKeyframes`, halos,
    latidos de acción y `host/qml/ThemeBackground.qml` (imagen acotada por
-   `HostBridge::theme()`, `fit`/`position`/`blur`/`dim`/`motion`, `scanlines` y
-   `matrix`); `host/qml/ActionFx.qml` traduce `animations.actions` en
+   `HostBridge::resolveThemeBackground()`, `fit`/`position`/`blur`/`dim`/
+   `motion`, imágenes GIF/WebP animadas y efectos `scanlines`/`matrix`); `host/qml/ActionFx.qml` traduce `animations.actions` en
    `pulse`/`glow`/`flash`/`shake`, y la tarjeta aplica `entrance`/`exit` y
    respeta `reduceMotion`. `host/qml/ActionPreview.qml` muestra en una fila
    compacta con icono SVG y valor a la derecha calc, divisas, unidades, hora,
@@ -72,27 +82,32 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
    lanza `.desktop` con `Exec` tokenizado a argv y programa resuelto, sin shell.
    El root de dmenu en `XDG_RUNTIME_DIR` queda fuera hasta validar token y
    propietario.
-3. **Dividir `Luma.qml`**: `host/qml/{Main,Search,FilePreview,FilePreviewPane,ResultList,RevealText}.qml`
-   cubren búsqueda con debounce y `host/qml/FilePreviewPane.qml` con cabecera
-   de tipo, gutter de líneas, metadatos etiquetados, marco de imagen y
-   transición al cambiar de selección; preview de tamaño, texto (64 KB), imagen,
-   PDF y vídeo/audio (metadatos), lista con píldora deslizante, escalonado al
-   abrir, hover con cursor, rueda y `PageUp/PageDown` ±5, estado vacío,
-   `focusRule` y saludo reveal centrado verticalmente; `Enter` (`openPath` en tipos pasivos o
-   `launchApp` en apps), `Shift+Enter` (`wl-copy --`), `host/qml/Instant.qml`
-   con calc, divisas, unidades, hora, quicklinks y web sobre el oráculo puro y
-   caché `0700/0600`, y `host/qml/Settings.qml` con las 15 features; al guardar
-   conserva el resto de claves de `config.json`, y `host/DesktopApps.js` lista
-   aplicaciones `.desktop` sin `appLibrary` de Omarchy ni `Exec` en el modelo.
-   Faltan miniaturas de vídeo e imágenes animadas (GIF/WebP). Sin cambiar el
-   comportamiento cubierto por los 136 vectores.
+3. **Dividir `Luma.qml`**: las 13 hojas de `host/qml/` cubren búsqueda con
+   debounce; `FilePreviewPane.qml` con cabecera de tipo, gutter de líneas,
+   metadatos etiquetados, marco de imagen/vídeo/audio y transición al cambiar
+   de selección; preview de tamaño, texto (64 KB), imagen, PDF y vídeo/audio
+   (metadatos); `ResultList.qml` con píldora deslizante, escalonado al abrir,
+   hover con cursor, rueda y `PageUp/PageDown` ±5; `RevealText.qml` con saludo
+   centrado, `focusRule` y estado vacío; `Enter` (`openPath` en tipos pasivos o
+   `launchApp` en apps), `Shift+Enter` (`wl-copy --`), `Instant.qml` con calc,
+   divisas, unidades, hora, quicklinks y web sobre el oráculo puro y caché
+   `0700/0600`, y `Settings.qml` con las 15 features; al guardar conserva el
+   resto de claves de `config.json`, y `host/DesktopApps.js` lista aplicaciones
+   `.desktop` sin `appLibrary` de Omarchy ni `Exec` en el modelo. Faltan
+   miniaturas de vídeo y GIF/WebP animados en el preview de archivo (el fondo
+   de tema sí anima GIF/WebP). Sin cambiar el comportamiento cubierto por los
+   136 vectores.
 4. **Defaults y limpieza**: `HostBridge.config()` activa tres features
    (`files`, `previews`, `calc`) sobre la capa del anfitrión, sin tocar el
    oráculo `core/Config.js`; la UI respeta `files`, `previews` y `calc`, y
    `currency`, `units`, `time`, `quicklinks` y `web` se activan por ajustes.
    Quedan cero imports
    de Omarchy y la retirada de `bash -lc` y del espejo del menú.
-5. **Cierre**: verificación local y versión `0.2.0` al terminar F1.
+5. **Cierre**: pendientes de paridad (miniaturas de vídeo, GIF/WebP animados en
+   el preview, galería de temas e i18n en Ajustes, `qr`, `color`, `shell`,
+   `agents`, `system`, `commands`, `extensions`, apertura de URLs de
+   `web`/`quicklinks`, blur sin Hyprland e IPC dmenu), empaquetado,
+   verificación local y versión `0.2.0`.
 
 ## Decisiones abiertas
 
@@ -101,13 +116,16 @@ Ya hay anfitrión C++ mínimo con LayerShellQt; el resto del corte sigue abierto
 - Configuración: sin migración destructiva. `~/.config/luma/config.json`
   gana tal cual, incluso con las 15 features de 0.1.4; F1 sólo consume las
   implementadas y conserva las demás claves al guardar ajustes.
+- Apertura de URLs: método acotado en `HostBridge` (`http(s)` sin credenciales
+  ni redirecciones) separado de `openPath()` de archivos locales.
 - Transición: conservar el plugin 0.1.4 instalado hasta publicar 0.2.0.
 
 ## Gate de F1
 
-Sin CI. `./scripts/check.sh` (incluye `bash tests/host.test.sh`),
-`node contract/generate-vectors.js --check`, los 136 vectores de
-`contract/vectors/` y arranque real en Wayland.
+Sin CI. `./scripts/check.sh` (incluye `bash tests/host.test.sh`,
+`node tests/host-theme.test.js`, `node tests/host-icons.test.js`,
+`node scripts/themes-index.js --check` y `node contract/generate-vectors.js
+--check`), los 136 vectores de `contract/vectors/` y arranque real en Wayland.
 
 Verificado en esta máquina: arranque real con `QT_PLUGIN_PATH` y
 `QML_IMPORT_PATH` hostiles, sin errores; primera superficie layer-shell a

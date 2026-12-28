@@ -1,12 +1,13 @@
-# Decisiones de seguridad de F0
+# Decisiones de seguridad de F0 y F1
 
 Decisiones sobre las excepciones de shell, `commands.jsonc` y rutas, más el
-estado de la revisión de F0. Los cambios que dependen de F1 quedan documentados,
-no implementados.
+modelo de riesgo del anfitrión F1. Las dos excepciones de shell siguen en 0.1.4
+y quedan retiradas en F1; el anfitrión compila y corre con los controles de
+esta tabla.
 
 - **Propósito**: dejar por escrito el modelo de riesgo vigente y sus límites.
-- **Estado**: vigente para 0.1.4; pendiente F1 para las excepciones de shell.
-- **Última revisión**: 2026-12-24.
+- **Estado**: vigente para 0.1.4 y F1 (`luma-host 0.2.0-dev`).
+- **Última revisión**: 2026-12-28.
 - **Verificación**: `./scripts/check.sh`.
 
 ## Dos excepciones de shell
@@ -46,12 +47,12 @@ El resto del lanzador ejecuta argv separado: sin `sh -c`, `eval` ni `Function`.
 | `commands.jsonc`: argv y preview | ok | `core/Commands.js:4-24,59`, `Luma.qml:1187,1505-1519` | Mantener argv separado; seguir fuera de `bwrap` |
 | Symlinks y rutas | ok | `core/Dmenu.js:80-92`, `bin/luma:409,454,586,628` | Mantener token y hash; fijar `0600` en `done` en F1 |
 | Host de extensiones | ok | `scripts/extensions-host.js:18-19,157,214-215` | Mantener `bwrap`, `--permission`, 6 s y tope de salida |
-| Red de divisas | ok | `core/Currency.js:39-50`, `host/HostBridge.cpp:596-620`, `host/qml/Instant.qml` | Sólo dos hosts HTTPS con `curl -q` sin redirecciones, códigos de la lista cerrada, caché `0700/0600` enlazada a la URL y caducidad de 6 h |
+| Red de divisas | ok | `core/Currency.js:39-50`, `HostBridge::run()` (argv de `curl`), `host/qml/Instant.qml` | Sólo dos hosts HTTPS con `curl -q` sin redirecciones, códigos de la lista cerrada, caché `0700/0600` enlazada a la URL y caducidad de 6 h |
 | Preview y escape HTML | ok | `core/Preview.js:7`, `core/Highlight.js:65-70`, `ui/ActionPreview.qml:85,97,115,134` | Mantener 64 KB y `Text.PlainText` |
 | IPC `open()` | ok | `Luma.qml:660` | Mantener filtro `^\s*[>%!]`; `@` solo abre quicklink |
-| Permisos de estado y producto | ok | `bin/luma:125,478,516`, `host/HostBridge.cpp:1018-1040` | F1 fija `0700` en padres existentes o creados y `0600` en hojas; 0.1.4 mantiene su umask |
-| Anfitrión F1 (QML y entorno Qt) | ok | `host/main.cpp:25-51,66-79,81-121,220` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; al arrancar borra `QT_*`, `QML*`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `XDG_DATA_DIRS` y `XDG_CONFIG_DIRS`, fija `wayland` (`offscreen` en `--check-qml`) y configura layer-shell con el tema resuelto por QML |
-| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp:17-45,82-830,860-950` | argv validado por programa (`wl-copy --` sin controles; `xdg-open` retirado de `run()`), `openPath()` desacoplado bajo `/usr/bin/bwrap` con `--clearenv`, `--ro-bind-fd`, XDG en tmpfs y sin D-Bus, `launchApp()` con `Exec` tokenizado a argv y programa resuelto sin shell ni intérpretes, lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema sin `Exec`, `loadImage()` y `appIconPath()` abren imágenes e iconos con fd verificado
+| Permisos de estado y producto | ok | `bin/luma:125,478,516`, `HostBridge::writeText()` | F1 fija `0700` en padres existentes o creados y `0600` en hojas; 0.1.4 mantiene su umask |
+| Anfitrión F1 (QML y entorno Qt) | ok | `host/main.cpp`: `scrubHostEnv()`, `qmlMainPath()`, `configureLayerShell()` | Sin override de ruta ni symlinks en el camino, fallo cerrado sin layer-shell; al arrancar borra `QT_*`, `QML*`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `XDG_DATA_DIRS` y `XDG_CONFIG_DIRS`, fija `wayland` (`offscreen` en `--check-qml`) y configura layer-shell con el tema resuelto por QML |
+| Servicios del anfitrión (`HostBridge`) | riesgo | `host/HostBridge.cpp`: `run()`, `openPath()`, `launchApp()`, `theme()`, `readText()`, `writeText()`, `loadImage()` | argv validado por programa (`wl-copy --` sin controles; `xdg-open` retirado de `run()`), `openPath()` desacoplado bajo `/usr/bin/bwrap` con `--clearenv`, `--ro-bind-fd`, XDG en tmpfs y sin D-Bus, `launchApp()` con `Exec` tokenizado a argv y programa resuelto sin shell ni intérpretes, lectura y sondas limitadas a `previewRoots`, `desktopApps()` en `$HOME/.local/share/applications` y dos directorios fijos del sistema sin `Exec`, `loadImage()` y `appIconPath()` abren imágenes e iconos con fd verificado
 (`O_NOFOLLOW`, `uid`, `st_nlink == 1`, 8 MB) bajo `previewRoots` y cuatro
 directorios fijos de iconos, servidos por `LumaImageProvider` sin pasar rutas
 del sistema a QML, con `QImageReader::setAllocationLimit(32)`, formatos
@@ -59,6 +60,8 @@ permitidos y decodificación escalada en el proceso anfitrión (riesgo residual:
 decodificación in-process sin `bwrap`); `theme()` lee `themes/index.json`, `$XDG_CONFIG_HOME/luma/config.json`, `$XDG_CONFIG_HOME/omarchy/shell.json` y `$XDG_CONFIG_HOME/luma/themes/<id>/theme.jsonc` con `openat(O_NOFOLLOW)` y `uid`/`st_nlink` (uid 0 sólo para el catálogo fijo), y `Main.qml` resuelve el mapa con `host/Theme.js` (`core/ThemeSpec.js` y
 `cleanValue`, que acota rangos, enums y claves dentro del motor QML); escritura
 y `config()` a roots de config, `curl` a dos hosts HTTPS, entorno limpio en `run()` salvo variables de sesión sólo para `wl-copy`; `launchApp()` pasa variables de sesión a las apps GUI, grupo de procesos, `setrlimit` (128 MiB, 512 MiB para `ffprobe`, 6 s, 64 KB), `openat`/`renameat` con `O_NOFOLLOW` en padres y `0700/0600` al crear, `st_uid == getuid()` y `st_nlink == 1` en la hoja leída (uid 0 sólo en directorios fijos del sistema), fd verificado heredado a las sondas; quedan la carrera de `fd`, el visor desacoplado de `openPath()` y las apps lanzadas fuera de `bwrap` |
+
+| Fondos de tema y cierre | ok | `HostBridge::resolveThemeBackground()`, `Main.qml:closeLauncher()` | `background.image` resuelto a `assets/` raster ≤8 MiB sin `..`, symlinks bajo la raíz del tema ni propietario ajeno; `closeLauncher()` aplica `animations.exit` y `Qt.quit()` sin sombrear `QQuickWindow::close()` |
 
 ## Detalle de los puntos en riesgo
 
@@ -134,3 +137,20 @@ reemplazan con `renameat`, sin seguir symlinks en ningún componente.
 `desktopApps()` lee sólo `$HOME/.local/share/applications`,
 `/usr/local/share/applications` y `/usr/share/applications`, sin seguir
 `XDG_DATA_DIRS` arbitrarias, y no devuelve `Exec` a QML.
+
+`resolveThemeBackground()` resuelve `background.image` contra la raíz del tema
+activo (spec de usuario o catálogo) y devuelve una URL `file://` ya verificada:
+prefijo `assets/`, extensión raster (`png`, `jpg`, `jpeg`, `webp`, `avif`,
+`gif`), ≤8 MiB, sin `..`, sin symlinks bajo la raíz del tema y sin propietario
+ajeno (root o usuario). `Main.qml` no construye rutas: pasa el `id` y la
+imagen resuelta por `host/Theme.js`, así un `spec` que sobrescribe
+`background.image` gana sobre el catálogo. Pueden existir symlinks en los
+directorios que contienen al tema (HOME o checkout enlazado); no dentro de la
+raíz del tema.
+
+El cierre del anfitrión usa `closeLauncher()` y no `close()`, porque `close()`
+resuelve a `QQuickWindow::close()` en QML y dejaría el proceso vivo. Los
+efectos de `animations.actions`, los keyframes del borde y las transiciones se
+detienen con `reduceMotion` (`config.animations === false`) y al cerrar
+(`GlassSurface::stop()`). La apertura de URLs de `web`/`quicklinks` sigue
+pendiente y exigirá un método acotado distinto de `openPath()`.

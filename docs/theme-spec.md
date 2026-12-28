@@ -5,7 +5,7 @@ práctico y el prompt, abre [`theme-guide.md`](theme-guide.md).
 
 - **Propósito**: fijar el esquema que interpretan `core/ThemeSpec.js` y `theme.schema.json`.
 - **Estado**: vigente.
-- **Última revisión**: 2026-12-24.
+- **Última revisión**: 2026-12-28.
 - **Verificación**: `./bin/luma theme validate --repo`.
 
 Un tema es un archivo `theme.jsonc` declarativo. No ejecuta código, no abre
@@ -330,8 +330,10 @@ con una línea `nota <id>`.
   (png, jpg, webp, avif o gif); `fit` es `cover`, `contain`, `tile` o `stretch`;
   `position` es `center`, `top`, `bottom`, `left` o `right`; `motion` es `none`,
   `fixed`, `parallax` o `kenburns`; `dim`, `tint` y `blur` controlan el velo.
-  `effect.type` permite `matrix` o `scanlines` sin imagen. `speed` va de 4000 a
-  120000 ms y `effect.density` de 4 a 64 columnas.
+  `effect.type` permite `matrix` o `scanlines` sin imagen. `animated: true`
+  reproduce GIF/WebP animados en el fondo del tema. `speed` va de 4000 a
+  120000 ms, `effect.speed` de 1000 a 60000 ms y `effect.density` de 4 a 64
+  columnas.
 - `parts.list` define la superficie interior opcional de los resultados:
   fondo, borde y `muted` del texto vacío.
 - `parts.row` y `parts.row.selected` definen fondos, bordes, texto y `muted`
@@ -347,8 +349,9 @@ con una línea `nota <id>`.
 - `typography.size` y `typography.rowSize` ajustan campo y filas.
 - `typography.effect` (`outline`, `raised`, `sunken`) y `effectColor` se aplican
   a filas y preview.
-- `typography.family`: `"pixel"` usa la fuente Silkscreen incluida en el plugin;
-  cualquier otro valor conserva la familia de Omarchy para no romper Nerd Font.
+- `typography.family`: `"pixel"` usa la fuente Silkscreen incluida en el repo;
+  `"sans"` y cualquier otro valor conservan la familia del shell en 0.1.4 y la
+  del sistema en F1 (sin Omarchy), para no romper Nerd Font.
 - Guardados para el motor, sin efecto en el renderer QML actual: los shaders,
   `borderFallback`, `glow.radius` y el `inset` de bordes que no sean `panel`.
 

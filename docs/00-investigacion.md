@@ -6,12 +6,18 @@ Sirven de base para el acoplamiento actual; el plan vigente está en
 
 - **Propósito**: registrar cómo funciona `omarchy-shell` y Omarchy Find.
 - **Estado**: vigente como referencia de hechos; describe la versión auditada.
-- **Última revisión**: 2026-12-24.
+- **Última revisión**: 2026-12-28.
 - **Verificación**: n/a (auditoría de 2026-12-01).
 
 Entorno auditado: **Omarchy 4.5.0-3**, **Hyprland 0.56.2** (configuración en Lua),
 **Quickshell 0.3.2** (distribuido por Omarchy), **Qt 6.12**, `LANG=es_MX.UTF-8`,
 `~/.config/omarchy/language` ausente (Omarchy cae a inglés por ahora).
+
+Estos hechos describen el acoplamiento de 0.1.4 con `omarchy-shell`. El
+anfitrión F1 (`host/`, `luma-host 0.2.0-dev`) no depende de `appLibrary`, IPC
+del shell ni `shell.json` salvo para leer el tema: lista `.desktop` con
+`HostBridge::desktopApps()` y `host/DesktopApps.js`, y guarda su configuración
+en `~/.config/luma/config.json`.
 
 ## 0. Resumen ejecutivo
 
@@ -189,7 +195,7 @@ veces al día.
 
 | Necesidad | Mecanismo oficial | Uso en Luma |
 |---|---|---|
-| Listar/lanzar apps | `shell.appLibrary` (facade `menu`) | Fuente única de apps |
+| Listar/lanzar apps | `shell.appLibrary` (facade `menu`) | Fuente única en 0.1.4; en F1, `.desktop` vía `HostBridge::desktopApps()` |
 | Abrir apps del escritorio | `omarchy.dock apps`, `omarchy.menu` ruta `apps` | Referencia; Luma no duplica el dock |
 | Navegador | `xdg-settings` / `omarchy launch browser` | Abrir URLs |
 | Terminal | `omarchy launch terminal` | "Abrir terminal aquí" |
@@ -262,7 +268,7 @@ el plan vigente está en [`versionado.md`](versionado.md).
 | 1 | Backend en Rust con IPC JSON | `omarchy plugin add` clona archivos y **no ejecuta hooks**: un binario no se puede distribuir así | UI/dominio en QML+JS; motor Rust **opcional** empaquetado aparte (PKGBUILD). Decisión pendiente (§7) |
 | 2 | Launcher universal | `SUPER+SPACE` ya está tomado por `omarchy.menu` | Luma en `ALT+SPACE` (como Find) o rebind explícito de `SUPER+SPACE` |
 | 3 | Accesos rápidos, dashboard | Filosofía del shell: la barra y el menú ya cubren eso | Luma abre vacío, sólo saludo + input + borde |
-| 4 | Configuración propia (`config.json`) | "Settings are inline on the entry. No `config:` sub-object" | Ajustes en la entrada de `shell.json`; cachés en `$XDG_CACHE_HOME/luma` |
+| 4 | Configuración propia (`config.json`) | "Settings are inline on the entry. No `config:` sub-object" | En 0.1.4 el tema se lee de la entrada de `shell.json` y los ajustes viven en `~/.config/luma/config.json`; F1 hace lo mismo; cachés en `$XDG_CACHE_HOME/luma` |
 | 5 | Español e inglés | Omarchy ya trae 50 idiomas con fallback por catálogo | `i18n/es.json`, `i18n/es-MX.json`, `i18n/en.json` con la misma forma que `Commons.Translations`, leídos por Luma para poder caer al locale del sistema |
 | 6 | Detectar agentes instalados | Ya hay `~/.config/omarchy/defaults/agent` y `omarchy-agent-*` | Leer lo oficial primero; alias propio sólo como capa |
 | 7 | Reproducción multimedia en preview | Coste, superficie de ataque y ruido | Fuera de v1; metadatos y miniatura sí |

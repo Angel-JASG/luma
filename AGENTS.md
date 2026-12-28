@@ -41,11 +41,13 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   runner por extensión con `node --permission` dentro de
   `bwrap --unshare-net --unshare-pid --die-with-parent` (obligatorio); no hay eval en el shell
   ni red para las extensiones.
-- `host/`: anfitrión F1 en C++ (`main.cpp`, `HostBridge.{hpp,cpp}`,
-  `CMakeLists.txt`) con LayerShellQt y
-  `host/qml/{Main,Search,FilePreview,Instant,ActionPreview,Settings,GlassSurface}.qml`
-  sin Quickshell ni imports de Omarchy. `HostBridge` expone entorno, rutas,
-  argv, archivos, `openPath()` bajo `bwrap`, `launchApp()` por argv validado y
+- `host/`: anfitrión F1 (`luma-host 0.2.0-dev`) en C++ (`main.cpp`,
+  `HostBridge.{hpp,cpp}`, `CMakeLists.txt`) con LayerShellQt y 13 hojas en
+  `host/qml/`: `Main`, `Search`, `FilePreview`, `FilePreviewPane`, `ResultList`,
+  `RevealText`, `Instant`, `ActionPreview`, `ActionFx`, `Settings`,
+  `GlassSurface`, `ThemeBackground` y `MatrixRain`, sin Quickshell ni imports
+  de Omarchy. `HostBridge` expone entorno, rutas, argv, archivos, `openPath()`
+  bajo `bwrap`, `launchApp()` por argv validado, `resolveThemeBackground()` y
   defaults de features acotados a QML; `Search` y `FilePreview` usan
   `core/Files.js` y `core/Preview.js`;
   `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`,
@@ -54,7 +56,7 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `GlassSurface.qml` pinta los tokens del tema activo, `Icons.js` genera SVG
   teñidos, `appIconPath()` resuelve iconos XDG y `LumaImageProvider` sirve
   iconos y previews de imagen por fd verificado.
-  0.1.4 sigue en `main` hasta 0.2.0; el corte está en
+  0.1.4 sigue en `main` hasta 0.2.0; el corte y sus pendientes están en
   [`docs/f1-plan.md`](docs/f1-plan.md).
 - `contract/`: casos, resolvedor y 136 vectores dorados de `core/` en Node.
   `contract/README.md` fija la regla de congelación; F3 debe reproducirlos.

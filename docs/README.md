@@ -5,13 +5,13 @@ conviene abrirlo. Las decisiones del plan maestro están en `versionado.md`.
 
 - **Propósito**: orientar al lector sin duplicar contenido entre archivos.
 - **Estado**: vigente.
-- **Última revisión**: 2026-12-24.
-- **Verificación**: `./scripts/check.sh`.
+- **Última revisión**: 2026-12-28.
+- **Verificación**: `./scripts/check.sh` (incluye `tests/host.test.sh`).
 
 ## Vigente
 
 - [`versionado.md`](versionado.md): SemVer, estrategia de versiones y alcance de 0.2.0.
-- [`f1-plan.md`](f1-plan.md): corte propuesto de F1 y decisiones abiertas (borrador).
+- [`f1-plan.md`](f1-plan.md): estado de F1, anfitrión Linux y pendientes del corte.
 - [`decisiones-seguridad.md`](decisiones-seguridad.md): shell, `commands.jsonc`,
   rutas y checklist de F0.
 - [`00-investigacion.md`](00-investigacion.md): hechos medidos del shell de Omarchy.
@@ -20,6 +20,15 @@ conviene abrirlo. Las decisiones del plan maestro están en `versionado.md`.
 - [`theme-spec.md`](theme-spec.md): formato del `theme.jsonc` y tokens.
 - [`theme-guide.md`](theme-guide.md): flujo práctico y prompt para crear temas.
 - [`release.md`](release.md): checklist local para etiquetar y publicar.
+
+## Anfitrión F1 (en desarrollo)
+
+- [`../host/CMakeLists.txt`](../host/CMakeLists.txt): build de `luma-host` con
+  Qt6 Quick y `layer-shell-qt`.
+- `bash tests/host.test.sh` compila y corre `--version`, `--check-qml` y
+  `--self-test` (96 aserciones de `HostBridge`).
+- `node tests/host-theme.test.js` y `node tests/host-icons.test.js` prueban el
+  intérprete de temas y los SVG del anfitrión sin QML.
 
 ## Histórico
 
