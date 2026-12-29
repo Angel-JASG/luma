@@ -151,6 +151,7 @@ raíz del tema.
 El cierre del anfitrión usa `closeLauncher()` y no `close()`, porque `close()`
 resuelve a `QQuickWindow::close()` en QML y dejaría el proceso vivo. Los
 efectos de `animations.actions`, los keyframes del borde y las transiciones se
-detienen con `reduceMotion` (`config.animations === false`) y al cerrar
+detienen con `reduceMotion` (`HostBridge::config()` expone `animations` como
+booleano desde `config.json`, `true` por defecto) y al cerrar
 (`GlassSurface::stop()`). La apertura de URLs de `web`/`quicklinks` sigue
 pendiente y exigirá un método acotado distinto de `openPath()`.

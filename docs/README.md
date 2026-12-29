@@ -26,7 +26,7 @@ conviene abrirlo. Las decisiones del plan maestro están en `versionado.md`.
 - [`../host/CMakeLists.txt`](../host/CMakeLists.txt): build de `luma-host` con
   Qt6 Quick y `layer-shell-qt`.
 - `bash tests/host.test.sh` compila y corre `--version`, `--check-qml` y
-  `--self-test` (96 aserciones de `HostBridge`).
+  `--self-test` (97 aserciones de `HostBridge`).
 - `node tests/host-theme.test.js` y `node tests/host-icons.test.js` prueban el
   intérprete de temas y los SVG del anfitrión sin QML.
 

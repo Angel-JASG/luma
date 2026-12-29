@@ -16,13 +16,14 @@ de paridad y empaquetado antes de publicar 0.2.0.
 - Transición: 0.1.4 sigue instalado y funcionando en `main` hasta 0.2.0.
 - Estado: `host/` compila y carga 13 hojas en `host/qml/` sin Quickshell ni
   imports de Omarchy; `tests/host.test.sh` comprueba `--version`, `--check-qml`
-  y `--self-test` (96 aserciones de `HostBridge`, con `umask 022` y `HOME`
-  aislado), y `tests/host-theme.test.js` añade 13 aserciones del intérprete de
+  y `--self-test` (97 aserciones de `HostBridge`, con `umask 022` y `HOME`
+  aislado), y `tests/host-theme.test.js` añade 13 casos del intérprete de
   temas. `--check-qml` ejecuta una integración aislada de búsqueda, preview,
   ajustes, aplicaciones, intenciones, divisas en caché, FX, keyframes, cierre,
   fondo de tema y carga del tema activo.
 - Cierre: `closeLauncher()` aplica `animations.exit` y `animations.actions.close`
-  antes de `Qt.quit()`; `Qt.quit()` directo se usa solo en `--check-qml`.
+  antes de `Qt.quit()`, que vive en `closeTimer` de `Main.qml`; `--check-qml`
+  termina con `return 0` en `main.cpp` sin llamar a `Qt.quit()`.
 - Fondo de tema: `HostBridge::resolveThemeBackground()` resuelve `assets/`
   contra el tema de usuario o el catálogo y solo devuelve URL de raster
   `png/jpg/jpeg/webp/avif/gif` ≤8 MiB, sin `..`, symlinks bajo la raíz del

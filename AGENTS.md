@@ -47,9 +47,9 @@ se instala como plugin (`manifest.json`, id `angel-jasg.luma`) y corre dentro de
   `RevealText`, `Instant`, `ActionPreview`, `ActionFx`, `Settings`,
   `GlassSurface`, `ThemeBackground` y `MatrixRain`, sin Quickshell ni imports
   de Omarchy. `HostBridge` expone entorno, rutas, argv, archivos, `openPath()`
-  bajo `bwrap`, `launchApp()` por argv validado, `resolveThemeBackground()` y
-  defaults de features acotados a QML; `Search` y `FilePreview` usan
-  `core/Files.js` y `core/Preview.js`;
+  bajo `bwrap`, `launchApp()` por argv validado, `resolveThemeBackground()`,
+  `config()` con features, quicklinks y `animations`, y defaults acotados a QML;
+  `Search` y `FilePreview` usan `core/Files.js` y `core/Preview.js`;
   `host/DesktopApps.js` ordena los `.desktop` de `HostBridge.desktopApps()`,
   y `HostBridge.theme()` entrega el catálogo, preset y JSONC del tema activo;
   `Main.qml` los resuelve con `host/Theme.js` y `core/ThemeSpec.js`, y

@@ -205,7 +205,7 @@ cmake -S host -B /tmp/opencode/luma-host-build
 cmake --build /tmp/opencode/luma-host-build
 /tmp/opencode/luma-host-build/luma-host             # Esc cierra
 /tmp/opencode/luma-host-build/luma-host --check-qml  # integración QML sin Wayland
-/tmp/opencode/luma-host-build/luma-host --self-test  # 96 aserciones de HostBridge
+/tmp/opencode/luma-host-build/luma-host --self-test  # 97 aserciones de HostBridge
 ```
 
 Ya funcionan búsqueda de archivos y apps `.desktop`, preview de texto con

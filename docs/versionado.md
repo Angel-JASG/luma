@@ -41,8 +41,8 @@ numérica de F4.
 - `Luma.qml` partido en hojas; cero imports de Omarchy.
 - `core/` congelado como oráculo y ejecutable en Node sin Quickshell.
 - Vectores dorados en `contract/vectors/`: 136 casos de 19 módulos, verificados
-  con `node tests/vectors.test.js`; 96 aserciones en `HostBridge::selfTest` y
-  13 en `tests/host-theme.test.js`, todo dentro de `./scripts/check.sh`.
+  con `node tests/vectors.test.js`; 97 aserciones en `HostBridge::selfTest` y
+  13 casos en `tests/host-theme.test.js`, todo dentro de `./scripts/check.sh`.
 - En F1, `HostBridge::config()` activa tres features (`files`, `previews`,
   `calc`) sin tocar `core/Config.js`, que conserva las 15 activas de 0.1.4;
   Ajustes ofrece las 15 y el usuario activa las implementadas a mano.
