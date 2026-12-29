@@ -782,6 +782,7 @@ QVariantMap HostBridge::config() const {
   QVariantMap out;
   out.insert(QStringLiteral("features"), features);
   out.insert(QStringLiteral("quicklinks"), QVariantMap());
+  out.insert(QStringLiteral("animations"), true);
   out.insert(QStringLiteral("source"), QStringLiteral("defaults"));
 
   const QString path = configHome() + QStringLiteral("/luma/config.json");
@@ -802,6 +803,10 @@ QVariantMap HostBridge::config() const {
     }
   }
   out.insert(QStringLiteral("features"), features);
+  if (root.value(QStringLiteral("animations")).isBool()) {
+    out.insert(QStringLiteral("animations"), root.value(QStringLiteral("animations")).toBool());
+    applied = true;
+  }
   if (applied) out.insert(QStringLiteral("source"), QStringLiteral("user"));
 
   QVariantMap links;
@@ -1871,6 +1876,13 @@ int HostBridge::selfTest() {
         && b.config().value(QStringLiteral("quicklinks")).toMap()
            .value(QStringLiteral("@gh")).toString() == QStringLiteral("https://github.com")
         && b.config().value(QStringLiteral("quicklinks")).toMap().size() == 1);
+  check("config expone animations para reduceMotion",
+        b.writeText(configPath, QStringLiteral("{\"animations\":false}"))
+          .value(QStringLiteral("ok")).toBool()
+        && b.config().value(QStringLiteral("animations")).toBool() == false
+        && b.writeText(configPath, QStringLiteral("{\"animations\":\"no\"}"))
+           .value(QStringLiteral("ok")).toBool()
+        && b.config().value(QStringLiteral("animations")).toBool() == true);
 
   const QString dataHome = isolated.path() + QStringLiteral("/xdgdata");
   const QString appsDir = dataHome + QStringLiteral("/applications");

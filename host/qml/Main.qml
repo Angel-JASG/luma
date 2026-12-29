@@ -279,7 +279,7 @@ Window {
     fx.fxEnabled = false
     fx.play("type")
     var okFxOff = fx.flashDuration === 140
-    fx.fxEnabled = !root.reduceMotion
+    fx.fxEnabled = Qt.binding(function() { return !root.reduceMotion })
     fx.play("type")
     var okFx = okFxOff && fx.flashDuration === 120
     glass.borderKeyframes = [
@@ -310,6 +310,10 @@ Window {
       && LumaHost.resolveThemeBackground("mi-fondo", "assets/../theme.jsonc") === ""
     var okEmpty = root.emptyVisible && root.bodyHeight === root.rowHeight
       && root.exitMs > 0 && root.focusLine && root.themeBackgroundSource === "" && bgOk
+    var okMotionCfg = LumaHost.writeText(LumaHost.configHome() + "/luma/config.json",
+      '{"animations":false}').ok
+    root.hostConfig = LumaHost.config()
+    var okReduce = okMotionCfg && root.reduceMotion && !fx.fxEnabled && glass.reduceMotion
     LumaHost.writeText(LumaHost.configHome() + "/luma/config.json", "{}")
     root.hostConfig = LumaHost.config()
     instant.features = root.hostConfig.features
@@ -322,7 +326,7 @@ Window {
     search.refresh()
     return okFlow && okKeys && okImage && okSettings && okApps && okCalc
       && okCurrency && okUnits && okTime && okQuick && okWeb && okTheme
-      && okFrame && okFx && okStop && okEmpty
+      && okFrame && okFx && okStop && okEmpty && okReduce
   }
 
   onActionVisibleChanged: if (root.actionVisible) root.playFx("resolve")
