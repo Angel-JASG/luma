@@ -3,9 +3,15 @@
 Índice único de docs. Aquí está cada documento vigente, su estado y cuándo
 conviene abrirlo. Las decisiones del plan maestro están en `versionado.md`.
 
+Hoy Luma se ejecuta de dos formas: el **plugin 0.1.4 de `omarchy-shell`**, que
+es la versión publicada e instalable, y el **anfitrión independiente F1**
+(`luma-host 0.2.0-dev`, en `host/`), que corre en Wayland con Qt6 y
+`layer-shell-qt` sin Omarchy y aún no se publica. El resumen comparado está en
+[`../README.md`](../README.md).
+
 - **Propósito**: orientar al lector sin duplicar contenido entre archivos.
 - **Estado**: vigente.
-- **Última revisión**: 2026-12-28.
+- **Última revisión**: 2026-12-30.
 - **Verificación**: `./scripts/check.sh` (incluye `tests/host.test.sh`).
 
 ## Vigente

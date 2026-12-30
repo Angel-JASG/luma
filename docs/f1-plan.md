@@ -1,12 +1,14 @@
 # Plan de F1: anfitrión Linux independiente
 
-F1 saca Luma de `omarchy-shell` y la deja corriendo por su cuenta en Wayland.
-El anfitrión compila y funciona con las funciones principales; quedan puntos
-de paridad y empaquetado antes de publicar 0.2.0.
+F1 es la aplicación independiente de Luma: `luma-host`, un binario C++ con
+Qt6 Quick y `layer-shell-qt` que corre en Wayland sin `omarchy-shell` ni
+Quickshell. **0.1.4 sigue siendo la versión publicada** (el plugin de
+`omarchy-shell`); F1 se construye en `main` como `0.2.0-dev`, con las
+funciones principales ya operativas y puntos de paridad y empaquetado pendientes.
 
 - **Propósito**: delimitar el corte de F1, lo ya implementado y sus pendientes.
 - **Estado**: en desarrollo (`luma-host 0.2.0-dev`); 0.1.4 sigue vigente.
-- **Última revisión**: 2026-12-28.
+- **Última revisión**: 2026-12-30.
 - **Verificación**: `./scripts/check.sh` (incluye `bash tests/host.test.sh`).
 
 ## Decisiones tomadas

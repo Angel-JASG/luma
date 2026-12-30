@@ -4,27 +4,38 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><strong>Lanzador de comandos para Omarchy.</strong><br>
+<p align="center"><strong>Lanzador de comandos para Linux Wayland.</strong><br>
 Se abre con un atajo. Escribes y Luma muestra lo que hará Enter.</p>
 
-<p align="center"><strong>Plugin de Omarchy</strong> · MIT · 0.1.4 publicada · 0.2.0-dev en desarrollo</p>
+<p align="center">MIT · <strong>0.1.4 publicada</strong> · <strong>luma-host 0.2.0-dev</strong> en desarrollo</p>
 
-La versión publicada sigue siendo el plugin 0.1.4 de `omarchy-shell`. En `main`
-se construye además el anfitrión independiente de F1 (`luma-host 0.2.0-dev`),
-sin romper el plugin ni tocar `core/`. El plan está en
-[`docs/f1-plan.md`](docs/f1-plan.md) y la estrategia de versiones en
-[`docs/versionado.md`](docs/versionado.md).
+## Qué es Luma hoy
 
-- **Propósito**: instalar, usar y verificar Luma hoy, y probar F1 desde el repo.
-- **Estado**: vigente para 0.1.4; F1 en desarrollo, sin publicar.
-- **Última revisión**: 2026-12-28.
-- **Verificación**: `./scripts/check.sh`.
+En este repositorio conviven **dos formas de ejecutar Luma**, para no romper la
+instalación actual mientras se construye la aplicación independiente:
 
-La ventana es una caja de texto en el centro de la pantalla. Sirve para abrir
-aplicaciones y archivos, calcular, convertir divisas y unidades, ver la hora,
-buscar en la web, lanzar agentes y abrir los ajustes.
+| | Plugin publicado (0.1.4) | Anfitrión independiente (F1, `0.2.0-dev`) |
+|---|---|---|
+| Qué es | Plugin de `omarchy-shell` (Quickshell/QML) | Binario C++ `luma-host` con Qt6 Quick y `layer-shell-qt` |
+| Estado | Instalable y vigente en el marketplace | En desarrollo en `main`, **sin publicar** |
+| Cómo se abre | `luma` o `omarchy-shell shell toggle angel-jasg.luma` | `luma-host` en Wayland (`--check-qml` sin Wayland) |
+| Dependencias | `omarchy-shell`, Hyprland, Quickshell | Qt6, `layer-shell-qt`, Wayland; **sin Omarchy** |
+| Funciones | Apps, archivos, intenciones, agentes, `>`, QR, color, captura, extensiones, Ajustes completos y menú de Omarchy | Búsqueda y preview, apps `.desktop`, calc/divisas/unidades/hora/quicklinks/web, temas y Ajustes; pendientes más abajo |
+| Configuración | `~/.config/luma/config.json` y `shell.json` (tema) | El mismo `config.json`; `shell.json` solo aporta el tema |
 
-## Instalar
+**Si quieres instalar Luma**, sigue [«Instalar el plugin publicado»](#instalar-el-plugin-publicado-014).
+**Si vienes a desarrollar o probar la app independiente**, compila `host/`
+([«Anfitrión independiente»](#anfitrión-independiente-f1-en-desarrollo)).
+El plan del corte está en [`docs/f1-plan.md`](docs/f1-plan.md), la estrategia
+de versiones en [`docs/versionado.md`](docs/versionado.md) y el índice en
+[`docs/README.md`](docs/README.md).
+
+- **Propósito**: instalar y usar 0.1.4 hoy; compilar y verificar F1 desde el repo.
+- **Estado**: 0.1.4 vigente; F1 en desarrollo, sin publicar.
+- **Última revisión**: 2026-12-30.
+- **Verificación**: `./scripts/check.sh` (cubre ambos caminos).
+
+## Instalar el plugin publicado (0.1.4)
 
 Añade el plugin desde su repositorio público de GitHub:
 
@@ -90,7 +101,7 @@ del menú), `curl` (divisas del BCE), `qrencode` (QR), `ffprobe` y `ffmpeg` (ví
 las básicas el uso diario se rompe; si falta una de las otras, esa función no aparece
 o se degrada.
 
-## Qué escribes y qué pasa
+## Qué escribes y qué pasa (plugin 0.1.4)
 
 | Escribes | Pasa |
 |---|---|
@@ -193,9 +204,10 @@ archivos.
 
 ## Anfitrión independiente (F1, en desarrollo)
 
-`host/` compila un binario C++ con Qt6 Quick y `layer-shell-qt` que carga
-`host/qml/` sin Quickshell ni imports de Omarchy. 0.1.4 sigue instalado y
-funcionando en paralelo hasta publicar 0.2.0.
+Esta es la columna derecha de [«Qué es Luma hoy»](#qué-es-luma-hoy): la app
+independiente que se construye en `host/`, aún sin publicar y sin sustituir al
+plugin 0.1.4. Compila un binario C++ con Qt6 Quick y `layer-shell-qt` que carga
+`host/qml/` sin Quickshell ni imports de Omarchy.
 
 Requiere `cmake`, `g++`, Qt6 (`Core`, `Gui`, `Qml`, `Quick`), `layer-shell-qt` y
 una sesión Wayland:
